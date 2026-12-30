@@ -594,7 +594,7 @@ A interface é a janela do jogo. Mostra o estado e transforma cliques em acçõe
 
 Para jogar: `python -m ecocity`.
 
-### 7.1 A sessão separa a decisão do desenho 📝
+### 7.1 A sessão separa a decisão do desenho ✅
 
 **O que é.** A `Sessao` recebe pedidos simples: escolher um edifício, clicar numa casa, passar o tempo. Guarda o estado actual e a mensagem a mostrar. O desenho só lê a sessão.
 
@@ -604,7 +604,7 @@ Para jogar: `python -m ecocity`.
 
 **Exemplo.** O jogador clica numa casa do rival. A sessão tenta a acção, o núcleo recusa com `AccaoIlegal`, e a sessão mostra o motivo. O estado não muda.
 
-### 7.2 A interface pergunta ao núcleo o que é legal 📝
+### 7.2 A interface pergunta ao núcleo o que é legal ✅
 
 **O que é.** Ao escolher um edifício, as casas onde ele pode ficar ganham destaque e as outras escurecem. Com o rato por cima vê-se a estrada nova e o custo total, ou o motivo da recusa.
 
@@ -614,7 +614,7 @@ Para jogar: `python -m ecocity`.
 
 **Exemplo.** Uma habitação a 3 casas da rua mostra `60 + 10 de estrada = 70 moedas`.
 
-### 7.3 O rival espera um pouco antes de jogar 📝
+### 7.3 O rival espera um pouco antes de jogar ✅
 
 **O que é.** O rival joga 0,7 segundos depois do jogador. A casa onde construiu fica marcada até à jogada seguinte. O tempo está em `config/interface.toml`.
 
@@ -622,13 +622,13 @@ Para jogar: `python -m ecocity`.
 
 **Durante a espera** os cliques no mapa não fazem nada, por isso um duplo clique não gasta dois turnos.
 
-### 7.4 Depois de cada jogada, a escolha é limpa 📝
+### 7.4 Depois de cada jogada, a escolha é limpa ✅
 
 **O que é.** Construído um edifício, é preciso escolher outro no menu. O botão direito e a tecla Esc também limpam a escolha.
 
 **Porquê.** São só 20 acções numa partida. Um clique a mais por engano sai caro, sobretudo a demolir.
 
-### 7.5 Tamanho fixo por dentro, janela de qualquer tamanho por fora 📝
+### 7.5 Tamanho fixo por dentro, janela de qualquer tamanho por fora ✅
 
 **O que é.** O jogo desenha sempre em 1280 × 720. O Pygame estica a imagem até ao tamanho da janela e converte a posição do rato.
 
@@ -636,17 +636,29 @@ Para jogar: `python -m ecocity`.
 
 **Rejeitado.** Recalcular tudo para cada tamanho. É trabalho sem ganho para um jogo com um mapa fixo.
 
-### 7.6 As cores não são a única pista 📝
+### 7.6 As cores não são a única pista ✅
 
 **O que é.** O jogador é azul e o rival é laranja. Cada edifício tem um desenho próprio. Todos os indicadores mostram também o número.
 
 **Porquê.** Cerca de 1 em cada 12 homens distingue mal o vermelho do verde. Azul e laranja distinguem-se bem.
 
-### 7.7 O lugar do Raio-X já está reservado 📝
+### 7.7 O lugar do Raio-X já está reservado ✅
 
 **O que é.** O painel tem o seu espaço à direita, com o tamanho pedido pela [secção 3.4](#34-o-que-o-painel-mostra). Por agora mostra as últimas jogadas e diz que o rival joga ao acaso.
 
 **Porquê.** Na Parte 7 basta preencher o painel, sem mudar a janela. E o jogo não finge ter uma IA que ainda não existe.
+
+### 7.8 O que medimos nesta parte ✅
+
+| Medida | Resultado |
+|---|---|
+| Imagens por segundo no computador do autor | cerca de 250, sem limite; o jogo usa no máximo 60 |
+| Cliques, movimentos e teclas ao acaso | 16 000, durante várias partidas, sem nenhum erro |
+| Módulos fora de `interface/` que importam Pygame | nenhum |
+
+**Como se testa sem janela.** Os testes criam eventos falsos do rato e desenham numa imagem em memória. Estão em `testes/test_sessao.py` e `testes/test_interface.py`.
+
+**O que falta.** Uma pessoa de fora tem de terminar uma partida sem ajuda no controlo.
 
 ---
 

@@ -488,9 +488,9 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Validação:**
 - [ ] Uma pessoa de fora termina uma partida sem ajuda no controlo
-- [ ] 30 imagens por segundo ou mais no computador do autor
-- [ ] Nenhum módulo fora de `interface/` importa Pygame (teste automático)
-- [ ] Clicar em qualquer sítio, a qualquer momento, não faz o jogo falhar
+- [x] 30 imagens por segundo ou mais no computador do autor
+- [x] Nenhum módulo fora de `interface/` importa Pygame (teste automático)
+- [x] Clicar em qualquer sítio, a qualquer momento, não faz o jogo falhar
 
 **Commits previstos:** `feat(interface): desenha mapa` · `feat(interface): adiciona menu de construção` · `feat(interface): mostra indicadores` · `test: impede Pygame fora da interface`
 
