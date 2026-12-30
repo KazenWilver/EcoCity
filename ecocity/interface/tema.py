@@ -1,0 +1,81 @@
+"""Cores, letras e texto partilhados por todos os desenhos."""
+
+from functools import cache, lru_cache
+
+import pygame
+
+FUNDO = (18, 38, 43)
+PAINEL = (27, 53, 59)
+PAINEL_CLARO = (38, 71, 78)
+CONTORNO = (64, 104, 110)
+TEXTO = (238, 243, 236)
+TEXTO_FRACO = (166, 190, 188)
+DESTAQUE = (255, 214, 92)
+RECUSA = (255, 138, 120)
+
+# Azul e laranja distinguem-se mesmo por quem confunde vermelho e verde.
+JOGADORES = ((74, 144, 226), (240, 140, 50))
+
+TERRA = ((205, 220, 178), (218, 214, 176))
+AREIA = (232, 210, 156)
+RIO_LIMPO = (66, 158, 200)
+RIO_MORTO = (104, 88, 62)
+ESTRADA = (108, 114, 120)
+PONTE = (142, 104, 70)
+
+LETRAS = "trebuchetms,verdana,arial"
+
+
+@cache
+def letra(tamanho: int, negrito: bool = False) -> pygame.font.Font:
+    return pygame.font.SysFont(LETRAS, tamanho, bold=negrito)
+
+
+@lru_cache(maxsize=512)
+def _imagem(texto: str, tamanho: int, cor: tuple, negrito: bool) -> pygame.Surface:
+    return letra(tamanho, negrito).render(texto, True, cor)
+
+
+def escrever(
+    ecra: pygame.Surface,
+    texto: str,
+    posicao: tuple[int, int],
+    tamanho: int = 15,
+    cor: tuple = TEXTO,
+    negrito: bool = False,
+    ancora: str = "topleft",
+) -> pygame.Rect:
+    """Escreve uma linha. ``ancora`` é o ponto do texto que fica em ``posicao``."""
+    imagem = _imagem(texto, tamanho, cor, negrito)
+    return ecra.blit(imagem, imagem.get_rect(**{ancora: posicao}))
+
+
+def partir(texto: str, largura: int, tamanho: int, negrito: bool = False) -> list[str]:
+    """Divide o texto em linhas que cabem na largura."""
+    linhas = [""]
+    for palavra in texto.split():
+        tentativa = f"{linhas[-1]} {palavra}".strip()
+        if linhas[-1] and letra(tamanho, negrito).size(tentativa)[0] > largura:
+            linhas.append(palavra)
+        else:
+            linhas[-1] = tentativa
+    return linhas
+
+
+def misturar(a: tuple, b: tuple, parte: float) -> tuple[int, int, int]:
+    """Cor entre ``a`` (parte 0) e ``b`` (parte 1)."""
+    return tuple(round(x + (y - x) * parte) for x, y in zip(a, b, strict=True))
+
+
+def numero(valor: float) -> str:
+    """Uma casa decimal, com vírgula."""
+    return f"{valor:.1f}".replace(".", ",")
+
+
+def moedas(valor: int) -> str:
+    return f"{valor} moedas".replace("-", "−")
+
+
+def com_sinal(valor: float) -> str:
+    texto = f"{valor:+.1f}" if isinstance(valor, float) else f"{valor:+}"
+    return texto.replace("-", "−").replace(".", ",")
