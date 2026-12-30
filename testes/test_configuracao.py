@@ -1,0 +1,53 @@
+import pytest
+
+from ecocity.configuracao import ErroConfiguracao, carregar
+
+CAMPOS = {"nome", "custo", "manutencao", "energia", "agua", "moradores", "empregos", "poluicao"}
+
+# Cidade de referência da secção 3.3 do plano.
+CIDADE = {
+    "habitacao": 6, "comercio": 2, "industria": 1, "central_gasoleo": 1,
+    "parque_solar": 2, "eta": 2, "parque": 2, "escola": 1, "clinica": 1,
+    "paragem": 1, "reciclagem": 1,
+}  # fmt: skip
+
+
+def test_todos_os_edificios_tem_os_mesmos_campos():
+    edificios = carregar("jogo")["edificios"]
+    assert set(edificios) == set(CIDADE)
+    for nome, dados in edificios.items():
+        assert set(dados) == CAMPOS, nome
+
+
+def test_zonas_do_mapa_somam_a_largura():
+    mapa = carregar("jogo")["mapa"]
+    soma = 2 * mapa["colunas_distrito"] + 2 * mapa["colunas_margem"] + mapa["colunas_rio"]
+    assert soma == mapa["colunas"]
+
+
+@pytest.mark.parametrize(
+    ("campo", "esperado"),
+    [("custo", 1710), ("energia", 5), ("agua", 6), ("moradores", 24), ("empregos", 31)],
+)
+def test_cidade_de_referencia_e_viavel(campo, esperado):
+    edificios = carregar("jogo")["edificios"]
+    assert sum(edificios[e][campo] * n for e, n in CIDADE.items()) == esperado
+
+
+def test_parametros_de_ia_estao_nos_limites():
+    ia = carregar("ia")
+    assert ia["pesquisa"]["algoritmo"] in {"bfs", "dfs", "ucs", "gulosa", "a_estrela"}
+    assert ia["pesquisa"]["peso_heuristica"] >= 0
+    assert 0 < ia["qlearning"]["alfa"] <= 1
+    assert 0 <= ia["qlearning"]["gama"] < 1
+
+
+def test_ficheiro_em_falta_da_erro_claro(tmp_path):
+    with pytest.raises(ErroConfiguracao, match="Falta o ficheiro"):
+        carregar("jogo", tmp_path)
+
+
+def test_toml_invalido_da_erro_claro(tmp_path):
+    (tmp_path / "ia.toml").write_text("alfa = = 1", encoding="utf-8")
+    with pytest.raises(ErroConfiguracao, match="tem um erro"):
+        carregar("ia", tmp_path)
