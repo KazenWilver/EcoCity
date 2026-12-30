@@ -471,12 +471,12 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** mapa e zonas; catálogo de edifícios lido de `jogo.toml`; estado e `aplicar_accao`; economia, água, energia, poluição e rio; os seis indicadores e o IDS; condições de fim; agente aleatório; ligação à estrada numa versão provisória.
 
 **Validação:**
-- [ ] 1000 partidas aleatórias terminam sem excepções
-- [ ] A mesma semente repetida dá exactamente o mesmo estado final
-- [ ] Os indicadores e o IDS ficam sempre entre 0 e 100
-- [ ] Os dois exemplos de IDS da secção 3.4 dão 60,8 e 75
-- [ ] `aplicar_accao` não altera o estado recebido
-- [ ] Acções ilegais (casa ocupada, sem dinheiro, zona do adversário) são recusadas com o motivo
+- [x] 1000 partidas aleatórias terminam sem excepções
+- [x] A mesma semente repetida dá exactamente o mesmo estado final
+- [x] Os indicadores e o IDS ficam sempre entre 0 e 100
+- [x] Os dois exemplos de IDS da secção 3.4 dão 60,8 e 75
+- [x] `aplicar_accao` não altera o estado recebido
+- [x] Acções ilegais (casa ocupada, sem dinheiro, zona do adversário) são recusadas com o motivo
 
 **Commits previstos:** um por sistema, por exemplo `feat(nucleo): adiciona mapa e zonas` · `feat(nucleo): calcula balanço de água e energia` · `feat(nucleo): calcula IDS`
 

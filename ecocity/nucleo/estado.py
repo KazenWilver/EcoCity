@@ -1,0 +1,58 @@
+"""Fotografia completa da partida num momento. Nunca se altera: cria-se outra."""
+
+from dataclasses import dataclass, field
+
+from ecocity.nucleo.mapa import Casa
+from ecocity.nucleo.regras import Regras
+
+
+@dataclass(frozen=True)
+class Edificio:
+    tipo: str
+    dono: int
+
+
+@dataclass(frozen=True)
+class Cidade:
+    saldo: int
+    turnos_negativos: int = 0
+
+
+@dataclass(frozen=True)
+class Resultado:
+    """``vencedor`` é 0, 1 ou ``None`` se ninguém ganhou."""
+
+    motivo: str
+    vencedor: int | None
+
+
+@dataclass(frozen=True)
+class Estado:
+    regras: Regras = field(repr=False, compare=False)
+    turno: int
+    jogador: int  # quem joga agora: 0 ou 1
+    cidades: tuple[Cidade, Cidade]
+    edificios: dict[Casa, Edificio]  # nunca alterar no sítio; copiar primeiro
+    estradas: frozenset[Casa]
+    rio: float
+    resultado: Resultado | None = None
+
+    def do_jogador(self, jogador: int) -> list[tuple[Casa, str]]:
+        """Edifícios de um jogador como pares ``(casa, tipo)``."""
+        return [(c, e.tipo) for c, e in self.edificios.items() if e.dono == jogador]
+
+    def livre(self, casa: Casa) -> bool:
+        return casa not in self.edificios and casa not in self.estradas
+
+
+def estado_inicial(regras: Regras) -> Estado:
+    cidade = Cidade(saldo=regras["economia"]["saldo_inicial"])
+    return Estado(
+        regras=regras,
+        turno=1,
+        jogador=0,
+        cidades=(cidade, cidade),
+        edificios={},
+        estradas=regras.mapa.ruas_iniciais(),
+        rio=float(regras["rio"]["saude_inicial"]),
+    )

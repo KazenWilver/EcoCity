@@ -1,0 +1,122 @@
+"""Acções de um presidente. O estado só muda por ``aplicar_accao``."""
+
+from dataclasses import dataclass, replace
+
+from ecocity.nucleo.estado import Edificio, Estado
+from ecocity.nucleo.estradas import estrada_nova, explorar
+from ecocity.nucleo.mapa import Casa, Zona
+from ecocity.nucleo.simulacao import viver_turno
+
+
+@dataclass(frozen=True)
+class Construir:
+    tipo: str
+    casa: Casa
+
+
+@dataclass(frozen=True)
+class Demolir:
+    casa: Casa
+
+
+@dataclass(frozen=True)
+class Poupar:
+    pass
+
+
+Accao = Construir | Demolir | Poupar
+
+
+class AccaoIlegal(Exception):
+    """A acção não é permitida. A mensagem diz o motivo ao jogador."""
+
+
+@dataclass(frozen=True)
+class Obra:
+    """O que uma construção custa, com a estrada incluída."""
+
+    estrada: tuple[Casa, ...]
+    custo: int
+
+
+def planear_obra(estado: Estado, accao: Construir) -> Obra:
+    """Estrada e custo de uma construção. Lança ``AccaoIlegal`` se não for possível."""
+    regras, casa = estado.regras, accao.casa
+    if accao.tipo not in regras.edificios:
+        raise AccaoIlegal(f"Não existe o edifício {accao.tipo!r}")
+    if not regras.mapa.contem(casa):
+        raise AccaoIlegal("Essa casa fica fora do mapa")
+    if regras.mapa.zona(casa) is Zona.RIO:
+        raise AccaoIlegal("Não se constrói no rio")
+    if not regras.mapa.pode_construir(estado.jogador, casa):
+        raise AccaoIlegal("Essa casa é do distrito do adversário")
+    if not estado.livre(casa):
+        raise AccaoIlegal("Essa casa já está ocupada")
+
+    estrada = estrada_nova(estado, explorar(estado, estado.jogador), casa)
+    if estrada is None:
+        raise AccaoIlegal("Não há caminho livre até à estrada")
+    custo = regras.edificios[accao.tipo].custo
+    custo += regras["economia"]["custo_estrada"] * len(estrada)
+    saldo = estado.cidades[estado.jogador].saldo
+    if custo > saldo:
+        raise AccaoIlegal(f"Custa {custo} moedas e só tens {saldo}")
+    return Obra(tuple(estrada), custo)
+
+
+def _construir(estado: Estado, accao: Construir) -> Estado:
+    obra = planear_obra(estado, accao)
+    cidades = list(estado.cidades)
+    cidade = cidades[estado.jogador]
+    cidades[estado.jogador] = replace(cidade, saldo=cidade.saldo - obra.custo)
+    return replace(
+        estado,
+        cidades=tuple(cidades),
+        edificios={**estado.edificios, accao.casa: Edificio(accao.tipo, estado.jogador)},
+        estradas=estado.estradas.union(obra.estrada),
+    )
+
+
+def _demolir(estado: Estado, accao: Demolir) -> Estado:
+    edificio = estado.edificios.get(accao.casa)
+    if edificio is None:
+        raise AccaoIlegal("Não há nenhum edifício nessa casa")
+    if edificio.dono != estado.jogador:
+        raise AccaoIlegal("Esse edifício é do adversário")
+    return replace(estado, edificios={c: e for c, e in estado.edificios.items() if c != accao.casa})
+
+
+def aplicar_accao(estado: Estado, accao: Accao) -> Estado:
+    """Devolve um estado novo. Depois do jogador 2, a cidade vive um turno."""
+    if estado.resultado:
+        raise AccaoIlegal("A partida já acabou")
+    match accao:
+        case Construir():
+            novo = _construir(estado, accao)
+        case Demolir():
+            novo = _demolir(estado, accao)
+        case Poupar():
+            novo = estado
+        case _:
+            raise TypeError(f"Acção desconhecida: {accao!r}")
+    return replace(novo, jogador=1) if estado.jogador == 0 else viver_turno(novo)
+
+
+def accoes_legais(estado: Estado) -> list[Accao]:
+    """Todas as acções permitidas. Explora o mapa uma só vez."""
+    if estado.resultado:
+        return []
+    anterior = explorar(estado, estado.jogador)
+    legais: list[Accao] = [Poupar()]
+    legais += [Demolir(casa) for casa, _ in estado.do_jogador(estado.jogador)]
+
+    saldo = estado.cidades[estado.jogador].saldo
+    custo_estrada = estado.regras["economia"]["custo_estrada"]
+    for casa in anterior:
+        disponivel = saldo - custo_estrada * len(estrada_nova(estado, anterior, casa))
+        legais += [
+            Construir(tipo.id, casa)
+            for tipo in estado.regras.edificios.values()
+            if tipo.custo <= disponivel
+        ]
+    return legais

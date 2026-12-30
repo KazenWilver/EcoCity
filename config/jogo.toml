@@ -1,11 +1,16 @@
 # Regras e números do jogo. Ver docs/PLANO.md, secção 3.
 
+[partida]
+turnos = 20
+
 [mapa]
 colunas = 20
 linhas = 12
 colunas_distrito = 8      # de cada lado
 colunas_margem = 1        # de cada lado do rio
 colunas_rio = 2
+linha_ponte = 6           # a contar de 0
+avenida = 3               # casas de rua já feitas em cada distrito
 
 [economia]
 saldo_inicial = 600
@@ -13,6 +18,40 @@ imposto_por_morador = 3
 imposto_por_empregado = 6
 custo_estrada = 5
 turnos_falencia = 3       # turnos seguidos com saldo negativo
+
+[procura]                 # moradores que querem casa = inicial + por_turno * turno
+inicial = 4
+por_turno = 1
+
+[rio]                     # saúde de 0 a 100
+saude_inicial = 100
+recuperacao = 1.0         # por turno
+recuperacao_mangal = 1.0  # por turno e por parque nas margens
+dano_poluicao = 0.2       # por unidade de poluição das duas cidades
+limiar_agua = 50          # abaixo disto, as ETA produzem menos
+
+[ar]
+alcance = 4               # a esta distância a poluição já não chega
+perda_por_unidade = 12    # pontos de qualidade do ar
+
+[distancias]              # máximo, em casas, até uma habitação
+verde = 3
+paragem = 4
+escola = 5
+comercio = 5
+clinica = 6
+
+[indicadores]
+trajecto_maximo = 12      # trajecto que vale 0 em Transportes
+bonus_renovavel = 0.2     # parte da nota de Energia que exige fontes limpas
+peso_ar = 0.6             # em Espaços verdes; o resto é cobertura verde
+
+[cidadao_medio]           # média dos 4 perfis; soma 1
+trajecto = 0.225
+ar_verde = 0.1875
+servicos = 0.275
+emprego = 0.125
+agua_luz = 0.1875
 
 [ids]
 peso_media = 0.7

@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 0 de 12: fundações. O jogo ainda não é jogável.
+Parte 1 de 12: núcleo da simulação. Já corre uma partida completa entre dois agentes aleatórios, ainda sem janela.
 
 ## Instalar e testar
 
@@ -16,6 +16,12 @@ Requer Windows e Python 3.12.
 py -3.12 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
 .venv\Scripts\python -m pytest
+```
+
+Para ver uma partida na consola:
+
+```powershell
+.venv\Scripts\python -m scripts.simular --semente 7
 ```
 
 Para só jogar, basta instalar `requirements.txt`.
