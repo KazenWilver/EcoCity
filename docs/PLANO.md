@@ -362,7 +362,7 @@ scripts/           gerar dados, treinar, torneio, experiências
 modelos/           modelos treinados e respectivas métricas
 dados/             conjuntos de dados pequenos e reprodutíveis
 testes/            um ficheiro por módulo
-docs/              plano, relatório, figuras, guião de defesa
+docs/              plano, decisões explicadas, relatório, figuras, guião de defesa
 ```
 
 ### 5.3 Regras de arquitectura
@@ -405,8 +405,28 @@ Além dos critérios próprios, **todas** as partes exigem:
 - [ ] `pytest` passa por completo
 - [ ] O jogo arranca sem erros (a partir da Parte 2)
 - [ ] O autor consegue explicar o código da parte sem o ler
-- [ ] As notas para o relatório ficaram escritas em `docs/`
+- [ ] [`docs/DECISOES.md`](DECISOES.md) actualizado: decisões da parte, porquês e exemplos com valores reais
 - [ ] Fusão em `main` e etiqueta criadas
+
+### 6.3 Documento de decisões
+
+[`docs/DECISOES.md`](DECISOES.md) explica cada decisão em linguagem simples. Serve para estudar e defender o projecto. É um documento vivo, que acompanha todas as partes:
+
+1. **No início da parte, antes do código:** escrever as decisões, o porquê e o que foi rejeitado. Estado 📝.
+2. **Durante a parte:** se uma decisão mudar, corrigir o texto no mesmo commit e dizer o que mudou e porquê.
+3. **No fim da parte:** trocar exemplos simplificados por valores reais, indicar os ficheiros e passar o estado a ✅.
+
+**Forma de cada decisão:** o que é, porquê, exemplo, pergunta provável com resposta.
+
+**Regras de escrita** (princípios do ASD-STE100 aplicados ao português):
+
+- Uma ideia por frase, com 20 a 25 palavras no máximo.
+- Voz activa e verbos simples.
+- A mesma palavra para a mesma coisa; termos novos entram no glossário.
+- Um exemplo com números sempre que houver uma fórmula.
+- Curto, mas completo: se o texto levanta uma pergunta óbvia, responde-lhe logo.
+
+**Prioridade:** o Raio-X da IA é a secção mais cuidada. Cada técnica que passe a escrever no `RegistoDecisao` obriga a actualizá-la.
 
 ---
 
@@ -556,6 +576,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [ ] Em 200 partidas (100 sementes, lados trocados), o Minimax vence o Aleatório em 90 % ou mais e o de Utilidade em 60 % ou mais
 - [ ] A jogada do rival demora menos de 2 segundos
 - [ ] O Raio-X explica cada jogada e coincide com o que foi jogado
+- [ ] O exemplo do Raio-X em `DECISOES.md` passa a ser uma jogada real, com a semente indicada
 - [ ] Uma demonstração completa corre sem intervenção
 
 **Commits previstos:** `feat(agentes): adiciona presidente reactivo` · `feat(pesquisa): adiciona Minimax` · `perf(pesquisa): adiciona cortes alfa-beta` · `feat(interface): adiciona modo demonstração` · `feat(interface): adiciona Raio-X da IA`
@@ -636,6 +657,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Validação:**
 - [ ] O jogo corre num computador limpo, seguindo só o `README`
+- [ ] Todas as decisões em `DECISOES.md` estão no estado ✅ e coincidem com o código
 - [ ] Os seis desafios da secção 9 foram ensaiados com cronómetro, duas vezes
 - [ ] O autor explica qualquer módulo escolhido ao acaso, com o código à frente
 - [ ] Todos os requisitos R1 a R16 têm prova indicada no relatório
@@ -719,5 +741,4 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 | Entrega | Código, executável, relatório, vídeo e apresentação; sem limite de páginas | Autor |
 | Uso de ferramentas de IA | Nenhuma regra no PDF, nos infográficos nem na página do Classroom | Verificado a 30-12-2026 |
 | Bibliotecas | Algoritmos próprios; bibliotecas sugeridas como apoio e árbitro ([secção 5.1](#51-tecnologias)) | Infográficos |
-
-**Ainda por esclarecer:** se o tema precisa de aprovação do docente. O PDF diz que a escolha fica "sujeita à aprovação" e que não se podem repetir projectos por inteiro.
+| Aprovação do tema | EcoCity aprovado pelo docente | Autor |
