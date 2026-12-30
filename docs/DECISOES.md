@@ -21,7 +21,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 4. [As técnicas de IA, uma a uma](#4-as-técnicas-de-ia-uma-a-uma)
 5. [Parte 0: fundações](#5-parte-0-fundações)
 6. [Parte 1: núcleo da simulação](#6-parte-1-núcleo-da-simulação)
-7. [Resumo para rever antes da defesa](#7-resumo-para-rever-antes-da-defesa)
+7. [Parte 2: interface mínima jogável](#7-parte-2-interface-mínima-jogável)
+8. [Resumo para rever antes da defesa](#8-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -41,6 +42,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Heurística** | Uma estimativa rápida de quanto falta |
 | **Candidata** | Uma jogada que o rival está a considerar |
 | **Modelo** | O que o computador aprendeu com dados |
+| **Interface** | A janela do jogo: o que se vê e onde se clica |
+| **Sessão** | A partida em curso vista pela interface: estado, escolha e mensagem |
 
 ---
 
@@ -578,7 +581,76 @@ Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
 ---
 
-## 7. Resumo para rever antes da defesa
+## 7. Parte 2: interface mínima jogável
+
+A interface é a janela do jogo. Mostra o estado e transforma cliques em acções. **Não tem regras do jogo:** essas ficam todas no núcleo.
+
+| Ficheiro em `ecocity/interface/` | O que faz |
+|---|---|
+| `sessao.py` | Sabe de quem é a vez, o edifício escolhido e o que dizer ao jogador. Não usa Pygame |
+| `disposicao.py`, `tema.py` | Onde fica cada zona da janela; cores e letras |
+| `icones.py`, `mapa.py`, `menu.py`, `paineis.py`, `janelas.py` | Desenham cada zona |
+| `app.py` | Abre a janela, lê o rato e o teclado, desenha |
+
+Para jogar: `python -m ecocity`.
+
+### 7.1 A sessão separa a decisão do desenho 📝
+
+**O que é.** A `Sessao` recebe pedidos simples: escolher um edifício, clicar numa casa, passar o tempo. Guarda o estado actual e a mensagem a mostrar. O desenho só lê a sessão.
+
+**Porquê.** O comportamento testa-se sem abrir uma janela. O rato, o teclado e, mais tarde, o tutorial usam as mesmas funções.
+
+**Rejeitado.** Tratar o clique dentro do código que desenha. É mais curto, mas só se testa a olhar para o ecrã.
+
+**Exemplo.** O jogador clica numa casa do rival. A sessão tenta a acção, o núcleo recusa com `AccaoIlegal`, e a sessão mostra o motivo. O estado não muda.
+
+### 7.2 A interface pergunta ao núcleo o que é legal 📝
+
+**O que é.** Ao escolher um edifício, as casas onde ele pode ficar ganham destaque e as outras escurecem. Com o rato por cima vê-se a estrada nova e o custo total, ou o motivo da recusa.
+
+**Porquê.** O destaque vem de `accoes_legais` e o custo vem de `planear_obra`. São as funções que a própria jogada usa. O que se vê é sempre o que acontece.
+
+**Rejeitado.** Repetir as regras na interface. Quando uma regra mudasse, o ecrã e o jogo podiam discordar.
+
+**Exemplo.** Uma habitação a 3 casas da rua mostra `60 + 10 de estrada = 70 moedas`.
+
+### 7.3 O rival espera um pouco antes de jogar 📝
+
+**O que é.** O rival joga 0,7 segundos depois do jogador. A casa onde construiu fica marcada até à jogada seguinte. O tempo está em `config/interface.toml`.
+
+**Porquê.** O computador decide em milésimos de segundo. Sem espera, duas coisas mudavam ao mesmo tempo e ninguém percebia a jogada do rival.
+
+**Durante a espera** os cliques no mapa não fazem nada, por isso um duplo clique não gasta dois turnos.
+
+### 7.4 Depois de cada jogada, a escolha é limpa 📝
+
+**O que é.** Construído um edifício, é preciso escolher outro no menu. O botão direito e a tecla Esc também limpam a escolha.
+
+**Porquê.** São só 20 acções numa partida. Um clique a mais por engano sai caro, sobretudo a demolir.
+
+### 7.5 Tamanho fixo por dentro, janela de qualquer tamanho por fora 📝
+
+**O que é.** O jogo desenha sempre em 1280 × 720. O Pygame estica a imagem até ao tamanho da janela e converte a posição do rato.
+
+**Porquê.** Cada zona tem uma posição fixa e simples. O jogo cabe num portátil e num projector.
+
+**Rejeitado.** Recalcular tudo para cada tamanho. É trabalho sem ganho para um jogo com um mapa fixo.
+
+### 7.6 As cores não são a única pista 📝
+
+**O que é.** O jogador é azul e o rival é laranja. Cada edifício tem um desenho próprio. Todos os indicadores mostram também o número.
+
+**Porquê.** Cerca de 1 em cada 12 homens distingue mal o vermelho do verde. Azul e laranja distinguem-se bem.
+
+### 7.7 O lugar do Raio-X já está reservado 📝
+
+**O que é.** O painel tem o seu espaço à direita, com o tamanho pedido pela [secção 3.4](#34-o-que-o-painel-mostra). Por agora mostra as últimas jogadas e diz que o rival joga ao acaso.
+
+**Porquê.** Na Parte 7 basta preencher o painel, sem mudar a janela. E o jogo não finge ter uma IA que ainda não existe.
+
+---
+
+## 8. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
