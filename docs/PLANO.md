@@ -4,7 +4,6 @@
 **Docente:** Bongo Cahisso
 **Tema:** n.º 16, EcoCity – Constrói uma Cidade Sustentável
 **Autor:** Willfredy Vieira Dias (projecto individual)
-**Prazo no Classroom:** 31-12-2026, 23:59; a página indica que não aceita entregas depois disso
 **Cotação:** 20 pontos
 
 Este documento diz o que vamos construir, porquê, por que ordem e como sabemos que cada parte está pronta. **Regra de ouro: não se começa uma parte sem a anterior passar na sua porta de saída.**
@@ -690,7 +689,6 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 | Risco | Sinal | Resposta |
 |---|---|---|
 | Âmbito grande para uma só pessoa | A Parte 5 atrasa muito | Aplicar a ordem de corte abaixo |
-| Prazo do Classroom chega antes do fim | Partes por concluir a 31-12-2026 | Entregar a última etiqueta estável; `main` está sempre pronta a entregar |
 | Rival lento | Mais de 2 s por jogada | Reduzir `k`, depois a profundidade |
 | Simulação lenta para treinar | Menos de 20 partidas por segundo | Perfilar e simplificar trajectos no treino |
 | Uma estratégia ganha sempre | Um edifício domina no torneio | Calibrar em `jogo.toml` |
@@ -698,7 +696,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 | Q-learning não converge | Curva plana | Simplificar o estado, rever a recompensa |
 | Falha no dia da defesa | – | Plano B da secção 9 |
 
-**Se o tempo faltar, corta-se por esta ordem:**
+**Se uma parte estiver a prejudicar a qualidade do todo, simplifica-se por esta ordem:**
 
 1. Som e animações extra
 2. Modo cooperativo
@@ -717,7 +715,6 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 |---|---|---|
 | Domínios | Os cinco | Autor, 30-12-2026 |
 | Grelha | "Nova grelha de avaliação", secção 3 do PDF | PDF e infográficos |
-| Prazo | A prioridade é a qualidade, não a data. O Classroom indica 31-12-2026, 23:59, sem entregas posteriores | Autor; página do trabalho |
 | Grupo | Projecto individual | Autor |
 | Entrega | Código, executável, relatório, vídeo e apresentação; sem limite de páginas | Autor |
 | Uso de ferramentas de IA | Nenhuma regra no PDF, nos infográficos nem na página do Classroom | Verificado a 30-12-2026 |
