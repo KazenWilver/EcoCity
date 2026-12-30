@@ -1,0 +1,429 @@
+# EcoCity explicado: decisões e porquês
+
+Este documento serve para estudar e defender o projecto. Cada decisão responde às mesmas perguntas, pela mesma ordem:
+
+- **O que é:** a decisão, numa ou duas frases.
+- **Porquê:** a razão, e o que foi rejeitado.
+- **Exemplo:** um caso concreto, quando ajuda.
+- **Pergunta provável:** o que te podem perguntar, com a resposta.
+
+**Estado de cada tema:** ✅ já está no código · 📝 decidido, ainda por programar.
+
+**É um documento vivo.** Cresce em cada parte do projecto. As decisões entram antes do código e são revistas no fim da parte.
+
+**Como está escrito.** Segue os princípios do ASD-STE100, uma norma de escrita técnica simples. Usa frases curtas, uma ideia por frase e voz activa. Usa sempre a mesma palavra para a mesma coisa. A norma oficial é para inglês; aqui aplicamos as ideias ao português.
+
+## Índice
+
+1. [Palavras que tens de saber](#1-palavras-que-tens-de-saber)
+2. [O jogo](#2-o-jogo)
+3. [O Raio-X da IA](#3-o-raio-x-da-ia)
+4. [As técnicas de IA, uma a uma](#4-as-técnicas-de-ia-uma-a-uma)
+5. [Parte 0: fundações](#5-parte-0-fundações)
+6. [Resumo para rever antes da defesa](#6-resumo-para-rever-antes-da-defesa)
+
+---
+
+## 1. Palavras que tens de saber
+
+| Palavra | Significado neste projecto |
+|---|---|
+| **Agente** | Quem percebe a cidade e decide sozinho: um cidadão ou o rival |
+| **Rival** | O presidente controlado pelo computador |
+| **Estado** | A fotografia completa da partida num momento |
+| **Acção** | O que um presidente faz no turno: construir, demolir ou poupar |
+| **Turno** | Uma acção de cada presidente; depois a cidade vive |
+| **IDS** | A pontuação da cidade, de 0 a 100 |
+| **Facto** | Uma verdade sobre a cidade, por exemplo "falta energia" |
+| **Regra** | "Se isto e aquilo, então aquilo outro" |
+| **Restrição** | Uma condição que não se pode violar |
+| **Heurística** | Uma estimativa rápida de quanto falta |
+| **Candidata** | Uma jogada que o rival está a considerar |
+| **Modelo** | O que o computador aprendeu com dados |
+
+---
+
+## 2. O jogo
+
+### 2.1 Um rio para duas cidades 📝
+
+**O que é.** As duas cidades usam o mesmo rio. Se o rio morrer, as duas perdem.
+
+**Porquê.**
+- O enunciado pede um adversário, mas sem violência. Aqui compete-se por ter a melhor cidade.
+- Ensina o problema do bem comum: poluir ajuda um, mas prejudica todos.
+- Obriga a IA a equilibrar dois objectivos: ganhar e não destruir o rio.
+
+**Rejeitado.** Uma cidade só, sem adversário. O Minimax deixava de fazer sentido.
+
+**Pergunta provável.** *"Onde está o valor educativo?"* O jogador descobre que energia, água, casas e ambiente dependem uns dos outros. Não responde a perguntas: aprende com as consequências.
+
+### 2.2 A pontuação castiga o desequilíbrio 📝
+
+**O que é.** O IDS junta seis indicadores: habitação, transportes, água, energia, espaços verdes e qualidade de vida.
+
+```text
+IDS = 0,7 × média + 0,3 × o pior indicador
+```
+
+**Porquê.** Só com a média, uma cidade sem água ainda podia ganhar. O pior indicador puxa a nota para baixo.
+
+**Exemplo.**
+
+| Cidade | Indicadores | Média | Pior | IDS |
+|---|---|:-:|:-:|:-:|
+| A, desequilibrada | cinco a 90 e um a 20 | 78,3 | 20 | **60,8** |
+| B, equilibrada | seis a 75 | 75 | 75 | **75** |
+
+A cidade A tem melhor média. Mesmo assim, ganha a B.
+
+**Pergunta provável.** *"Porquê 0,7 e 0,3?"* São valores de partida. Dão mais peso ao conjunto, mas uma área abandonada custa caro. Estão em `config/jogo.toml` e serão calibrados com simulações na Parte 10.
+
+### 2.3 Uma acção por turno, com a estrada incluída 📝
+
+**O que é.** Em cada turno faz-se uma só acção. Ao construir, o jogo liga o edifício à estrada pelo caminho mais barato.
+
+**Porquê.**
+- Com uma acção por turno, a partida fica como no xadrez: joga um, joga o outro. É o formato de que o Minimax precisa.
+- A estrada automática poupa trabalho aborrecido ao jogador.
+- Torna a pesquisa necessária: sem ela não se constrói nada.
+
+### 2.4 Três modos 📝
+
+| Modo | Quem joga | Porquê existe |
+|---|---|---|
+| Jogador | Tu contra a IA | Obrigatório no enunciado |
+| Demonstração | IA contra IA | Obrigatório; permite observar as decisões |
+| Cooperativo | Tu e a IA juntos | Ideia sugerida no infográfico do professor |
+
+**Pergunta provável.** *"O que muda na IA no modo cooperativo?"* Só o objectivo. Contra ti, a IA quer aumentar a diferença entre as cidades. Contigo, quer aumentar a nota da cidade mais fraca e salvar o rio. A técnica de pesquisa é a mesma.
+
+---
+
+## 3. O Raio-X da IA
+
+Esta é a parte mais importante para a defesa.
+
+### 3.1 O que é 📝
+
+O Raio-X é um painel ao lado do mapa. Mostra **como o rival chegou à jogada**, passo a passo.
+
+**Porquê.** O enunciado diz que não basta pôr o nome "IA" num botão. É preciso mostrar **onde, como e porquê** cada técnica é usada. O Raio-X mostra-o durante o jogo, ao vivo.
+
+### 3.2 A ideia em seis perguntas
+
+O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica responde a uma.
+
+| # | Pergunta | Quem responde | Exemplo de resposta |
+|:-:|---|---|---|
+| 1 | O que está mal? | Lógica | Falta energia e há muita poluição |
+| 2 | Que área devo priorizar? | Q-learning | Energia |
+| 3 | Onde posso construir? | CSP | O parque solar cabe na casa 2 |
+| 4 | O que costuma fazer o adversário? | Classificador | É provavelmente Industrialista |
+| 5 | Que jogada resiste à melhor resposta dele? | Minimax | Parque solar |
+| 6 | Por onde passa a estrada? | A\* | Pela direita, 2 casas |
+
+**Porquê esta ordem.** Cada passo reduz o trabalho do seguinte. A lógica escolhe os tipos de edifício. O CSP elimina os sítios proibidos. Assim, o Minimax só compara poucas jogadas, todas válidas.
+
+**Porquê várias técnicas e não uma só.** Cada uma tem uma fraqueza que outra cobre:
+
+| Se só houvesse… | Problema |
+|---|---|
+| Lógica | Sabe o que falta, mas não compara jogadas |
+| CSP | Sabe o que é permitido, mas não o que é melhor |
+| Minimax | Teria milhões de jogadas para comparar |
+| Aprendizagem | Decidia, mas era difícil explicar porquê |
+
+### 3.3 Uma jogada completa
+
+Situação: turno 7. A cidade do rival produz 10 de energia e precisa de 14. O ar está poluído.
+
+> Os números deste exemplo são simplificados para se fazerem à mão. As contas estão certas, mas não vêm de uma partida real. Na Parte 7 juntamos aqui uma partida verdadeira.
+
+**Passo 1. A lógica encontra o problema.**
+
+```text
+Factos:    Defice(energia, d2)      porque 10 < 14
+           PoluicaoAlta(d2)
+Regra R4:  Defice(energia, d) ∧ PoluicaoAlta(d) → Recomenda(parque_solar, d)
+Conclusão: Recomenda(parque_solar, d2)
+```
+
+A regra fala de um distrito qualquer, `d`. O motor descobre que `d = d2` serve. Isso chama-se **unificação**.
+
+**Passo 2. O Q-learning escolhe a prioridade.** Na tabela, para este estado, "energia" tem o valor mais alto. O rival prioriza a energia.
+
+**Passo 3. O CSP procura sítios válidos.** O rival quer colocar três edifícios: indústria (I), habitação (H) e parque solar (S). Há quatro casas livres em fila: 1, 2, 3 e 5.
+
+- Restrição 1: não podem ocupar a mesma casa.
+- Restrição 2: I e H ficam a 3 casas ou mais uma da outra.
+
+O que acontece:
+
+1. Tenta I na casa 3. Para H sobram 1, 2 e 5, todas demasiado perto. **H fica sem opções, por isso recua já.**
+2. Tenta I na casa 1. Para H só serve a 5.
+3. Põe H na 5. Para S sobram 2 e 3. Escolhe a 2.
+
+Resultado: I = 1, H = 5, S = 2.
+
+**Passo 4. O classificador diz como joga o adversário.** Viu 6 jogadas, 4 delas em indústria e centrais. Responde: 70 % Industrialista. O Minimax vai analisar primeiro as jogadas típicas desse estilo.
+
+**Passo 5. O Minimax compara jogadas.** Para cada candidata, imagina a **melhor resposta do adversário**. O valor é a vantagem do rival depois dessa resposta.
+
+| Candidata | Se o adversário responder com A | Com B | Pior caso |
+|---|:-:|:-:|:-:|
+| Parque solar | +6 | +3 | **+3** |
+| Central a gasóleo | −2 | +9 | **−2** |
+
+A central podia dar +9, mas só se o adversário jogasse mal. O rival escolhe o melhor dos piores casos: **parque solar, +3**.
+
+*Corte alfa-beta:* depois de ver −2 na central, nem calcula o +9. A central já não pode vencer o +3.
+
+**Passo 6. O A\* liga a estrada.** Encontra o caminho mais barato, com 2 casas novas. A 5 moedas cada, são 10 moedas. Com as 160 do parque solar, a jogada custa **170**.
+
+### 3.4 O que o painel mostra
+
+```text
+┌─ RAIO-X DA IA ─────────────── turno 7 ─┐
+│ JOGADA   Parque solar na casa 2 (−170) │
+│                                        │
+│ 1 Problema     falta energia (10 < 14) │
+│                regra R4        [Porquê?]│
+│ 2 Prioridade   energia                 │
+│ 3 Sítios       3 edifícios, 1 recuo    │
+│ 4 Adversário   Industrialista 70 %     │
+│ 5 Comparação   solar +3  ◄ escolhida   │
+│                gasóleo −2              │
+│                1 ramo cortado          │
+│ 6 Estrada      2 casas, 10 moedas      │
+└────────────────────────────────────────┘
+```
+
+**Como ler na defesa.** Lê de cima para baixo e junta as linhas com "por isso":
+
+> "Falta energia e há poluição, **por isso** a regra R4 recomenda parque solar. O CSP encontrou um sítio válido. O Minimax comparou com a central a gasóleo e o solar resiste melhor à resposta do adversário, **por isso** foi o escolhido."
+
+### 3.5 Como é feito 📝
+
+**O que é.** Cada decisão cria uma ficha chamada `RegistoDecisao`. Cada técnica escreve nela o que fez, **no momento em que o faz**. O painel só lê a ficha.
+
+```text
+Lógica ──┐
+CSP ─────┤
+Minimax ─┼──► RegistoDecisao ──► Painel Raio-X
+A* ──────┤                  └──► Ficheiro para o relatório
+Modelos ─┘
+```
+
+**Porquê assim.**
+- **É verdadeiro.** A explicação sai do próprio cálculo. Não é um texto escrito depois para parecer bem.
+- **É testável.** Um teste confirma que a jogada da ficha é a jogada feita no mapa.
+- **É separado.** A IA não sabe que o painel existe, por isso também funciona sem janela.
+
+**Rejeitado.**
+
+| Alternativa | Porque não |
+|---|---|
+| Mensagens soltas na consola | Difíceis de ler e de testar |
+| Explicações escritas à mão | Podiam não corresponder à decisão real |
+| Pedir a explicação a um modelo de linguagem | Podia inventar; e não é matéria da disciplina |
+
+**Pergunta provável.** *"Como sei que o painel não está a inventar?"* Muda um parâmetro em `config/ia.toml`, como a profundidade do Minimax. Os números do painel mudam, porque vêm do cálculo.
+
+**Pergunta provável.** *"E se a IA jogar mal?"* O Raio-X mostra isso também. Vê-se em que passo falhou: um facto em falta, uma restrição apertada ou pouca profundidade.
+
+---
+
+## 4. As técnicas de IA, uma a uma
+
+### 4.1 Agentes: cidadãos com vontades diferentes 📝
+
+**O que é.** Cada cidadão dá uma nota à sua vida. A nota depende do perfil: estudante, trabalhador, idoso ou família.
+
+**Porquê utilidade e não regras simples.** Um cidadão tem desejos em conflito: casa perto do trabalho *ou* ar limpo. A utilidade transforma tudo num número e permite comparar.
+
+**Exemplo.** O mesmo bairro, antes e depois de abrir uma clínica (os serviços sobem de 20 para 90):
+
+| Perfil | Peso dos serviços | Antes | Depois | Ganho |
+|---|:-:|:-:|:-:|:-:|
+| Idoso | 0,40 | 53 | 81 | **+28** |
+| Trabalhador | 0,10 | 70 | 77 | **+7** |
+
+Conta do idoso antes, com trajecto 80, ar 60, serviços 20, água e luz 90:
+`0,15×80 + 0,25×60 + 0,40×20 + 0,20×90 = 53`
+
+**Pergunta provável.** *"Que tipo de agente é?"* Baseado em utilidade, com memória. Guarda a satisfação dos turnos anteriores. Se estiver mal durante 3 turnos, muda de casa.
+
+### 4.2 Pesquisa de caminhos: A\* 📝
+
+**O que é.** O A\* procura o caminho mais barato. Escolhe sempre o ponto com menor `f`:
+
+```text
+f = g + w × h
+g = o que já gastei     h = o que estimo que falta     w = confiança na estimativa
+```
+
+**Porquê A\*.** Dá o caminho óptimo, como o UCS, mas visita normalmente menos pontos, porque a estimativa o orienta.
+
+**Exemplo.** Dois pontos por explorar. A tem g = 4 e h = 3. B tem g = 2 e h = 6.
+
+| `w` | f de A | f de B | Explora primeiro | Comporta-se como |
+|:-:|:-:|:-:|:-:|---|
+| 0 | 4 | 2 | B | UCS: ignora a estimativa |
+| 1 | 7 | 8 | A | A\* |
+| 5 | 19 | 32 | A | Quase Gulosa: rápida, mas pode errar |
+
+Este `w` é o parâmetro a mudar ao vivo na defesa.
+
+**Pergunta provável.** *"Porque é que o resultado é óptimo?"* Porque a estimativa nunca exagera. Usamos a distância em casas vezes o custo mínimo de um passo. O custo real é sempre igual ou maior.
+
+### 4.3 Decisão com adversário: Minimax 📝
+
+**O que é.** O rival imagina a sua jogada, a tua melhor resposta e escolhe o melhor dos piores casos. O exemplo está na [secção 3.3](#33-uma-jogada-completa), passo 5.
+
+**Porquê.** Há dois jogadores com objectivos opostos. Escolher só a jogada mais vistosa ignora a tua resposta.
+
+**Duas simplificações, a assumir na defesa:**
+- Só compara as 8 melhores candidatas. Com 3 níveis são no máximo 8 × 8 × 8 = 512 finais.
+- Durante o cálculo ignora eventos ao acaso e estima os trajectos. Fica muito mais rápido e um pouco menos exacto.
+
+**Pergunta provável.** *"O corte alfa-beta muda a decisão?"* Não. Só salta ramos que já não podem ganhar. Um teste vai comparar os dois em 200 estados.
+
+### 4.4 CSP: onde construir 📝
+
+**O que é.** Três ingredientes:
+
+| Ingrediente | No EcoCity |
+|---|---|
+| Variáveis | Os próximos 4 edifícios |
+| Domínios | As casas livres |
+| Restrições | Indústria longe de casas, ETA perto do rio, dinheiro suficiente… |
+
+**Porquê.** Testar tudo é impossível: 4 edifícios em 96 casas dão quase **85 milhões** de combinações.
+
+**As três ajudas:**
+- **MRV:** trata primeiro o edifício com menos opções. Se vai falhar, falha cedo.
+- ***Forward checking*:** ao colocar um edifício, risca logo os sítios que ficaram proibidos para os outros.
+- **AC-3:** compara os edifícios que faltam entre si e risca ainda mais.
+
+**Porquê código próprio e não OR-Tools.** O CSP vale 3 valores e tens de o explicar. O OR-Tools fica como árbitro: resolve o mesmo problema nos testes e confirma a nossa resposta.
+
+### 4.5 Lógica: a conselheira Kianda 📝
+
+**O que é.** Um conjunto de factos e regras. O motor aplica as regras até não haver nada de novo. Chama-se **encadeamento para a frente**.
+
+**Porquê.** Um número diz *quanto*. A lógica diz *porquê*, em frases que se entendem.
+
+**Exemplo.** Ao carregar em "Porquê?", lê-se de baixo para cima:
+
+```text
+É urgente uma clínica na casa h1
+ └─ porque h1 tem risco de saúde e não tem clínica perto        (R3)
+     └─ porque o ar é poluído e não há verde perto              (R2)
+         └─ porque há uma indústria a menos de 3 casas          (R1)
+```
+
+**Pergunta provável.** *"Porque não usar simples `if`?"* Com `if`, o conhecimento fica preso no código. Aqui as regras estão num ficheiro à parte: acrescenta-se uma sem mexer no motor. E o motor guarda o caminho, por isso sabe explicar-se.
+
+### 4.6 Aprendizagem 1: reconhecer o estilo do jogador 📝
+
+**O que é.** Um classificador observa as tuas jogadas e diz qual é o teu estilo: Industrialista, Ecologista, Social ou Equilibrado.
+
+**Porquê aprender e não escrever regras.** O estilo não se vê directamente. É uma mistura de muitos sinais, e os limites entre estilos não são óbvios.
+
+**De onde vêm os dados.** De 2000 partidas entre agentes com estilo conhecido, mais partidas de pessoas. **Limitação:** a maioria é simulada. Por isso os resultados com pessoas aparecem à parte.
+
+**Porquê comparar três modelos.** A árvore de decisão é fácil de explicar. A regressão logística é uma referência simples. O MLP é a rede neuronal do Cap. VII. Fica o que acertar mais em dados novos; em caso de empate, a árvore.
+
+**O cuidado principal.** Uma partida inteira vai para o treino **ou** para o teste. Se fosse dividida, o modelo reconhecia a partida em vez de aprender o estilo.
+
+**Para que serve no jogo.** Ajuda o Minimax a prever as tuas jogadas. E dá-te missões na área que mais descuras.
+
+### 4.7 Aprendizagem 2: o rival que treina sozinho (Q-learning) 📝
+
+**O que é.** Uma tabela com uma nota para cada par "situação e prioridade". O rival joga muitas partidas e corrige as notas.
+
+```text
+nova nota = nota + α × (recompensa + γ × melhor nota seguinte − nota)
+```
+
+**Exemplo.** Nota 2, recompensa 3, melhor nota seguinte 10, α = 0,2 e γ = 0,95:
+`2 + 0,2 × (3 + 9,5 − 2) = 4,1`. A nota sobe, porque a escolha correu melhor do que se esperava.
+
+**Porquê uma tabela e não uma rede.** Resumimos a cidade em 216 situações, com 7 prioridades. São 1512 notas: cabem numa tabela que se pode abrir e ler.
+
+**Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Constrói barato e poluente e paga-o mais tarde.
+
+### 4.8 Adaptação: o desafio ajusta-se 📝
+
+**O que é.** Se estás a ganhar com folga, o rival pensa mais fundo. Se estás em dificuldade, abranda.
+
+**Porquê com histerese.** Usa um limite para subir e outro, mais baixo, para descer. Assim a dificuldade não anda sempre a saltar. É a ideia da ventoinha do tutorial: liga a 30 °C e só desliga abaixo de 27 °C.
+
+**Atenção na defesa.** Isto é uma **regra**, não aprendizagem. A aprendizagem está nas secções 4.6 e 4.7.
+
+---
+
+## 5. Parte 0: fundações
+
+### 5.1 Os números ficam fora do código ✅
+
+**O que é.** As regras do jogo estão em `config/jogo.toml` e os parâmetros da IA em `config/ia.toml`.
+
+**Porquê.** O professor pode pedir para alterar um parâmetro ao vivo. Basta mudar uma linha:
+
+```toml
+peso_heuristica = 1.0     # passa a 5.0 e o A* comporta-se de outra forma
+```
+
+**Porquê TOML e não JSON.** O TOML aceita comentários, e o Python 3.12 já o lê sem instalar nada.
+
+**Onde está.** `ecocity/configuracao.py`. Se o ficheiro faltar ou tiver um erro, a mensagem diz qual é o ficheiro e o problema.
+
+### 5.2 A IA não conhece os gráficos ✅
+
+**O que é.** Só a pasta `ecocity/interface/` pode usar o Pygame.
+
+**Porquê.** Treinar exige milhares de partidas. Sem janela correm muito mais depressa. E os testes não precisam de abrir o jogo.
+
+**Como garantimos.** `testes/test_arquitectura.py` lê todos os ficheiros e falha se alguém importar o Pygame no sítio errado.
+
+### 5.3 A tabela de edifícios foi testada antes ✅
+
+**O que é.** Antes de fixar os preços, simulámos 4000 partidas simples.
+
+**Porquê.** Se fosse impossível construir uma cidade completa, o jogo nascia estragado.
+
+**Resultado.** Com 600 moedas, uma boa ordem de construção completa os 20 edifícios. Ao acaso, a média fica em 6,5. É possível, mas exige pensar.
+
+**Onde está.** `testes/test_configuracao.py` confirma que a cidade de referência continua viável: energia +5 e água +6. Se alguém mudar um valor e a estragar, o teste avisa.
+
+### 5.4 Versões fixas e ambiente próprio ✅
+
+**O que é.** Cada biblioteca principal tem a versão exacta escrita. O projecto usa um ambiente virtual só seu.
+
+**Porquê.** O jogo tem de funcionar no computador da defesa tal como neste. Confirmámos com uma instalação do zero.
+
+**Porquê duas listas.** `requirements.txt` tem o necessário para jogar. `requirements-dev.txt` junta testes, gráficos e árbitros. Assim o executável fica mais leve.
+
+### 5.5 Um ramo por parte ✅
+
+**O que é.** Cada parte é feita num ramo do Git. Só entra no `main` depois de validada, e recebe uma etiqueta, como `v0.0-fundacoes`.
+
+**Porquê.** O `main` funciona sempre. Se algo correr mal, volta-se à última etiqueta. O histórico mostra a evolução do trabalho.
+
+---
+
+## 6. Resumo para rever antes da defesa
+
+| Técnica | Responde a | Porquê esta | Limitação a assumir |
+|---|---|---|---|
+| Utilidade | Está bom viver aqui? | Junta desejos em conflito | Os pesos são escolhidos por nós |
+| A\* | Por onde passa a estrada? | Óptimo e orientado | Guarda muitos pontos em memória |
+| Minimax | Que jogada resiste ao adversário? | Há dois lados opostos | Vê poucas jogadas à frente |
+| CSP | Onde é permitido construir? | 85 milhões de hipóteses | Pode não haver solução |
+| Lógica | O que está mal e porquê? | Explica-se | Só sabe o que está nas regras |
+| Classificador | Como joga esta pessoa? | O estilo não se vê directamente | Dados sobretudo simulados |
+| Q-learning | Que prioridade rende no futuro? | O efeito chega tarde | A cidade é resumida em 216 situações |
+
+**Se te bloquearem, volta sempre a isto:** qual é a pergunta, que técnica responde, porquê essa, e onde se vê no Raio-X.

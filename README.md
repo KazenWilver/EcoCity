@@ -43,3 +43,4 @@ Para só jogar, basta instalar `requirements.txt`.
 ## Documentação
 
 - [Plano do projecto](docs/PLANO.md): regras, IA, arquitectura, partes e critérios de validação
+- [Decisões explicadas](docs/DECISOES.md): o porquê de cada escolha, com exemplos
