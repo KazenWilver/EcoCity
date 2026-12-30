@@ -20,7 +20,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 3. [O Raio-X da IA](#3-o-raio-x-da-ia)
 4. [As técnicas de IA, uma a uma](#4-as-técnicas-de-ia-uma-a-uma)
 5. [Parte 0: fundações](#5-parte-0-fundações)
-6. [Resumo para rever antes da defesa](#6-resumo-para-rever-antes-da-defesa)
+6. [Parte 1: núcleo da simulação](#6-parte-1-núcleo-da-simulação)
+7. [Resumo para rever antes da defesa](#7-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -414,7 +415,135 @@ peso_heuristica = 1.0     # passa a 5.0 e o A* comporta-se de outra forma
 
 ---
 
-## 6. Resumo para rever antes da defesa
+## 6. Parte 1: núcleo da simulação
+
+O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `config/jogo.toml`.
+
+### 6.1 O estado nunca é alterado 📝
+
+**O que é.** `aplicar_accao(estado, accao)` devolve um estado **novo**. O antigo fica igual.
+
+**Porquê.** O Minimax vai experimentar milhares de jogadas em imaginação. Se cada uma mexesse na partida real, era preciso desfazê-las sem falhas.
+
+**Rejeitado.** Alterar o estado e ter uma função "desfazer". É mais rápido, mas um erro pequeno estraga a partida sem se notar.
+
+**Pergunta provável.** *"Copiar tudo não é lento?"* Só se copia o que muda. As regras e os edifícios são partilhados entre estados.
+
+### 6.2 A ponte e a avenida já existem 📝
+
+**O que é.** A partida começa com uma rua na linha 6: a ponte, as duas margens e 3 casas para dentro de cada distrito. As casas contam-se a partir de 0.
+
+**Porquê.** Cada edifício tem de se ligar a uma estrada. Sem uma rua inicial, o primeiro não teria onde se ligar. O mapa é um espelho: nenhum lado começa melhor.
+
+### 6.3 A ligação à estrada é provisória 📝
+
+**O que é.** Uma pesquisa em largura (BFS) parte das estradas e espalha-se pelas casas vazias. Dá o menor número de casas novas.
+
+**Porquê.** Nesta parte, todas as casas novas custam o mesmo. Nesse caso o BFS já é óptimo. Na Parte 3 entra o A\*, com custos diferentes.
+
+**Exemplo.** Um edifício a 3 casas da rua precisa de 2 casas de estrada: 2 × 5 = 10 moedas.
+
+**Regra.** A estrada nova só passa pelo distrito do próprio e pelas margens. Se não houver caminho, a construção é recusada.
+
+### 6.4 Os moradores chegam aos poucos 📝
+
+**O que é.** A procura de habitação cresce todos os turnos:
+
+```text
+procura = 4 + turno          moradores = o menor entre lugares e procura
+```
+
+**Porquê.** Sem procura, bastava encher o distrito de casas no início. Assim, construir cedo demais deixa casas vazias. No turno 20 a procura é 24, os lugares da cidade de referência.
+
+**Exemplo.** No turno 4 a procura é 8. Com 3 casas há 12 lugares, mas só 8 moradores.
+
+### 6.5 A economia de um turno 📝
+
+```text
+saldo += 3 × moradores + 6 × empregados − manutenção
+```
+
+**Exemplo.** Turno 4, com 2 casas e 1 comércio: 8 moradores e 4 empregos.
+`3×8 + 6×4 − (1+1+2) = 44` moedas.
+
+**Demolir** é grátis, mas gasta o turno e não devolve dinheiro. Se custasse, quem estivesse em dívida não podia livrar-se de um edifício caro. Se devolvesse, construir e demolir seria um truque.
+
+### 6.6 O ar depende da distância 📝
+
+**O que é.** Um edifício poluente afecta as casas próximas. O efeito desce em linha recta e acaba a 4 casas. Os parques e a reciclagem fazem o contrário.
+
+```text
+poluição na casa = soma de emissão × (1 − distância / 4)
+qualidade do ar  = 100 − 12 × poluição na casa      (entre 0 e 100)
+```
+
+**Exemplo.** Uma central (8) a 2 casas: `8 × 0,5 = 4`, logo o ar fica em `100 − 48 = 52`. Com um parque (−4) a 1 casa: `4 − 3 = 1`, e o ar sobe para 88.
+
+**Porquê.** Ensina a separar indústria e habitação. A poluição não pára na fronteira: também atravessa o rio.
+
+**Rejeitado.** Simular o fumo a espalhar-se de casa em casa. É mais lento e não se consegue confirmar à mão.
+
+### 6.7 O rio tem memória 📝
+
+**O que é.** O ar muda logo quando se demole uma fábrica. O rio não: guarda o dano de todos os turnos.
+
+```text
+saúde += 1 + mangais nas margens − 0,2 × poluição total das duas cidades
+```
+
+**Exemplo.** Cada cidade tem uma indústria e uma central: poluição 14 + 14 = 28. O rio perde `0,2×28 − 1 = 4,6` por turno. Com dois mangais nas margens, a poluição desce para 20 e o rio perde só `4 − 3 = 1`.
+
+**Efeito na água.** Abaixo de 50 de saúde, as ETA produzem menos. Com saúde 25, uma ETA dá 7 em vez de 14.
+
+**Pergunta provável.** *"Porque é que somam as duas cidades?"* É o problema do bem comum. Quem polui ganha sozinho, mas o dano é dos dois.
+
+### 6.8 Como se mede cada indicador 📝
+
+| Indicador | Conta |
+|---|---|
+| Habitação | lugares ÷ procura |
+| Transportes | média por morador de `1 − trajecto ÷ 12`; com paragem a 4 casas ou menos, o trajecto conta metade; sem emprego vale 0 |
+| Água | oferta ÷ procura |
+| Energia | oferta ÷ procura, vezes `0,8 + 0,2 × fracção renovável` |
+| Espaços verdes | 60 % ar + 40 % casas com um parque a 3 casas ou menos |
+| Qualidade de vida | satisfação de um cidadão médio |
+
+Todos ficam entre 0 e 100.
+
+**Cidade vazia vale 0.** Sem moradores não falta água nem luz a ninguém. Sem esta regra, não fazer nada dava um IDS de 58.
+
+**Exemplo da energia.** A cidade de referência tem energia a mais: 16 da central e 20 solares. A fracção renovável é 20/36 = 0,56. A nota é `100 × (0,8 + 0,2 × 0,56) = 91`.
+
+### 6.9 O que é provisório 📝
+
+| Agora | Depois | Parte |
+|---|---|:-:|
+| Estrada por BFS | A\* com custos | 3 |
+| Trajecto em linha, sem seguir ruas | Trajecto real pelas estradas | 4 |
+| Um cidadão médio (média dos 4 perfis) | Cidadãos individuais | 4 |
+| Sem eventos ao acaso | Seca, avaria, festa | 10 |
+
+**Porquê.** O jogo já corre do início ao fim. Cada peça troca-se depois sem mexer nas outras.
+
+### 6.10 Quando acaba a partida 📝
+
+Verifica-se depois de as duas cidades jogarem, por esta ordem:
+
+1. **Rio a zero:** perdem os dois.
+2. **Três turnos seguidos com saldo negativo:** perde quem faliu. Se falirem os dois, ninguém ganha.
+3. **Fim do turno 20:** ganha o maior IDS. Se forem iguais com uma casa decimal, é empate.
+
+**Porquê esta ordem.** Se o rio morre, não interessa quem tinha mais dinheiro.
+
+### 6.11 A mesma semente dá a mesma partida 📝
+
+**O que é.** O núcleo não usa acaso. Só o agente aleatório sorteia, e recebe uma semente.
+
+**Porquê.** Um erro ou uma jogada curiosa podem repetir-se. E as experiências do relatório são reproduzíveis.
+
+---
+
+## 7. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
