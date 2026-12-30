@@ -1,0 +1,26 @@
+# Materiais do professor e apontamentos pessoais (não publicar)
+material_do_professor/
+estudo/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.spec
+
+# Ambiente local e editores
+.env
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+Desktop.ini
+
+# Partidas e perfis de jogadores
+partidas/
+perfis/
