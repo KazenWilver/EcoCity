@@ -437,10 +437,10 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** repositório Git, `.gitignore`, `README`, este plano, ambiente virtual com versões fixas, estrutura de pastas, primeiro teste, leitura dos ficheiros de configuração.
 
 **Validação:**
-- [ ] Num clone novo, os comandos do `README` instalam tudo e o `pytest` passa
-- [ ] `git status` limpo e nenhum ficheiro do professor no repositório
-- [ ] `ruff check` sem avisos
-- [ ] Decisões da [secção 11](#11-decisões-fechadas) registadas
+- [x] Num clone novo, os comandos do `README` instalam tudo e o `pytest` passa
+- [x] `git status` limpo e nenhum ficheiro do professor no repositório
+- [x] `ruff check` sem avisos
+- [x] Decisões da [secção 11](#11-decisões-fechadas) registadas
 
 **Commits previstos:** `chore: inicia repositório` · `docs: adiciona plano do projecto` · `chore: define dependências e estrutura` · `test: adiciona primeiro teste`
 
