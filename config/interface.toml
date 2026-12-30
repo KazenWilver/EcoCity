@@ -1,0 +1,4 @@
+# Janela do jogo. Ver docs/DECISOES.md, secção 7.
+
+atraso_rival_ms = 700     # espera antes de o rival jogar
+imagens_por_segundo = 60  # máximo
