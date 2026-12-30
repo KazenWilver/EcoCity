@@ -46,7 +46,7 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 
 ## 2. O jogo
 
-### 2.1 Um rio para duas cidades 📝
+### 2.1 Um rio para duas cidades ✅
 
 **O que é.** As duas cidades usam o mesmo rio. Se o rio morrer, as duas perdem.
 
@@ -59,7 +59,7 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 
 **Pergunta provável.** *"Onde está o valor educativo?"* O jogador descobre que energia, água, casas e ambiente dependem uns dos outros. Não responde a perguntas: aprende com as consequências.
 
-### 2.2 A pontuação castiga o desequilíbrio 📝
+### 2.2 A pontuação castiga o desequilíbrio ✅
 
 **O que é.** O IDS junta seis indicadores: habitação, transportes, água, energia, espaços verdes e qualidade de vida.
 
@@ -80,7 +80,7 @@ A cidade A tem melhor média. Mesmo assim, ganha a B.
 
 **Pergunta provável.** *"Porquê 0,7 e 0,3?"* São valores de partida. Dão mais peso ao conjunto, mas uma área abandonada custa caro. Estão em `config/jogo.toml` e serão calibrados com simulações na Parte 10.
 
-### 2.3 Uma acção por turno, com a estrada incluída 📝
+### 2.3 Uma acção por turno, com a estrada incluída ✅
 
 **O que é.** Em cada turno faz-se uma só acção. Ao construir, o jogo liga o edifício à estrada pelo caminho mais barato.
 
@@ -417,9 +417,23 @@ peso_heuristica = 1.0     # passa a 5.0 e o A* comporta-se de outra forma
 
 ## 6. Parte 1: núcleo da simulação
 
-O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `config/jogo.toml`.
+O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `config/jogo.toml`. Os exemplos são confirmados pelos testes.
 
-### 6.1 O estado nunca é alterado 📝
+**Atenção à palavra "casa".** Aqui, uma casa é um quadrado do mapa, como no xadrez. Onde vivem pessoas chama-se **habitação**.
+
+| Ficheiro em `ecocity/nucleo/` | O que faz |
+|---|---|
+| `mapa.py`, `regras.py` | Zonas do mapa e catálogo de edifícios |
+| `estado.py` | A fotografia da partida |
+| `accoes.py` | Construir, demolir, poupar e motivos de recusa |
+| `estradas.py` | Liga cada edifício à rua |
+| `balanco.py`, `ambiente.py` | Dinheiro, água e energia; ar e rio |
+| `indicadores.py` | Os seis indicadores e o IDS |
+| `simulacao.py`, `partida.py` | Fecho do turno, fim da partida e jogo completo |
+
+Para ver uma partida na consola: `python -m scripts.simular --semente 7`.
+
+### 6.1 O estado nunca é alterado ✅
 
 **O que é.** `aplicar_accao(estado, accao)` devolve um estado **novo**. O antigo fica igual.
 
@@ -429,13 +443,13 @@ O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `c
 
 **Pergunta provável.** *"Copiar tudo não é lento?"* Só se copia o que muda. As regras e os edifícios são partilhados entre estados.
 
-### 6.2 A ponte e a avenida já existem 📝
+### 6.2 A ponte e a avenida já existem ✅
 
 **O que é.** A partida começa com uma rua na linha 6: a ponte, as duas margens e 3 casas para dentro de cada distrito. As casas contam-se a partir de 0.
 
 **Porquê.** Cada edifício tem de se ligar a uma estrada. Sem uma rua inicial, o primeiro não teria onde se ligar. O mapa é um espelho: nenhum lado começa melhor.
 
-### 6.3 A ligação à estrada é provisória 📝
+### 6.3 A ligação à estrada é provisória ✅
 
 **O que é.** Uma pesquisa em largura (BFS) parte das estradas e espalha-se pelas casas vazias. Dá o menor número de casas novas.
 
@@ -445,7 +459,7 @@ O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `c
 
 **Regra.** A estrada nova só passa pelo distrito do próprio e pelas margens. Se não houver caminho, a construção é recusada.
 
-### 6.4 Os moradores chegam aos poucos 📝
+### 6.4 Os moradores chegam aos poucos ✅
 
 **O que é.** A procura de habitação cresce todos os turnos:
 
@@ -453,24 +467,24 @@ O núcleo é o jogo sem gráficos. Todos os números desta secção estão em `c
 procura = 4 + turno          moradores = o menor entre lugares e procura
 ```
 
-**Porquê.** Sem procura, bastava encher o distrito de casas no início. Assim, construir cedo demais deixa casas vazias. No turno 20 a procura é 24, os lugares da cidade de referência.
+**Porquê.** Sem procura, bastava encher o distrito de casas no início. Assim, construir cedo demais deixa habitações vazias. No turno 20 a procura é 24, os lugares da cidade de referência.
 
-**Exemplo.** No turno 4 a procura é 8. Com 3 casas há 12 lugares, mas só 8 moradores.
+**Exemplo.** No turno 4 a procura é 8. Com 3 habitações há 12 lugares, mas só 8 moradores.
 
-### 6.5 A economia de um turno 📝
+### 6.5 A economia de um turno ✅
 
 ```text
 saldo += 3 × moradores + 6 × empregados − manutenção
 ```
 
-**Exemplo.** Turno 4, com 2 casas e 1 comércio: 8 moradores e 4 empregos.
+**Exemplo.** Turno 4, com 2 habitações e 1 comércio: 8 moradores e 4 empregos.
 `3×8 + 6×4 − (1+1+2) = 44` moedas.
 
 **Demolir** é grátis, mas gasta o turno e não devolve dinheiro. Se custasse, quem estivesse em dívida não podia livrar-se de um edifício caro. Se devolvesse, construir e demolir seria um truque.
 
-### 6.6 O ar depende da distância 📝
+### 6.6 O ar depende da distância ✅
 
-**O que é.** Um edifício poluente afecta as casas próximas. O efeito desce em linha recta e acaba a 4 casas. Os parques e a reciclagem fazem o contrário.
+**O que é.** Um edifício poluente afecta as habitações próximas. O efeito desce em linha recta e acaba a 4 casas. Os parques e a reciclagem fazem o contrário.
 
 ```text
 poluição na casa = soma de emissão × (1 − distância / 4)
@@ -483,7 +497,7 @@ qualidade do ar  = 100 − 12 × poluição na casa      (entre 0 e 100)
 
 **Rejeitado.** Simular o fumo a espalhar-se de casa em casa. É mais lento e não se consegue confirmar à mão.
 
-### 6.7 O rio tem memória 📝
+### 6.7 O rio tem memória ✅
 
 **O que é.** O ar muda logo quando se demole uma fábrica. O rio não: guarda o dano de todos os turnos.
 
@@ -497,7 +511,7 @@ saúde += 1 + mangais nas margens − 0,2 × poluição total das duas cidades
 
 **Pergunta provável.** *"Porque é que somam as duas cidades?"* É o problema do bem comum. Quem polui ganha sozinho, mas o dano é dos dois.
 
-### 6.8 Como se mede cada indicador 📝
+### 6.8 Como se mede cada indicador ✅
 
 | Indicador | Conta |
 |---|---|
@@ -505,16 +519,16 @@ saúde += 1 + mangais nas margens − 0,2 × poluição total das duas cidades
 | Transportes | média por morador de `1 − trajecto ÷ 12`; com paragem a 4 casas ou menos, o trajecto conta metade; sem emprego vale 0 |
 | Água | oferta ÷ procura |
 | Energia | oferta ÷ procura, vezes `0,8 + 0,2 × fracção renovável` |
-| Espaços verdes | 60 % ar + 40 % casas com um parque a 3 casas ou menos |
+| Espaços verdes | 60 % ar + 40 % habitações com um parque a 3 casas ou menos |
 | Qualidade de vida | satisfação de um cidadão médio |
 
 Todos ficam entre 0 e 100.
 
-**Cidade vazia vale 0.** Sem moradores não falta água nem luz a ninguém. Sem esta regra, não fazer nada dava um IDS de 58.
+**Cidade vazia vale 0.** Sem moradores não falta água nem luz a ninguém. Sem esta regra, não fazer nada podia dar um IDS de 58: cinco notas a 100 e a habitação a 0.
 
 **Exemplo da energia.** A cidade de referência tem energia a mais: 16 da central e 20 solares. A fracção renovável é 20/36 = 0,56. A nota é `100 × (0,8 + 0,2 × 0,56) = 91`.
 
-### 6.9 O que é provisório 📝
+### 6.9 O que é provisório ✅
 
 | Agora | Depois | Parte |
 |---|---|:-:|
@@ -525,7 +539,7 @@ Todos ficam entre 0 e 100.
 
 **Porquê.** O jogo já corre do início ao fim. Cada peça troca-se depois sem mexer nas outras.
 
-### 6.10 Quando acaba a partida 📝
+### 6.10 Quando acaba a partida ✅
 
 Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
@@ -535,11 +549,32 @@ Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
 **Porquê esta ordem.** Se o rio morre, não interessa quem tinha mais dinheiro.
 
-### 6.11 A mesma semente dá a mesma partida 📝
+### 6.11 A mesma semente dá a mesma partida ✅
 
 **O que é.** O núcleo não usa acaso. Só o agente aleatório sorteia, e recebe uma semente.
 
+**Exemplo.** A semente 7 acaba sempre no turno 9: a cidade 1 vai à falência e ganha a cidade 2.
+
 **Porquê.** Um erro ou uma jogada curiosa podem repetir-se. E as experiências do relatório são reproduzíveis.
+
+### 6.12 Proibido é diferente de má ideia ✅
+
+**O que é.** O jogo só recusa o impossível: casa ocupada, rio, distrito do adversário, falta de dinheiro ou de caminho. Diz sempre o motivo.
+
+**Porquê.** Pôr uma indústria ao lado de uma habitação é permitido, mas o ar piora e a nota desce. O jogador aprende com a consequência. As distâncias recomendadas entram no CSP, na Parte 5.
+
+### 6.13 O que medimos no fim da parte ✅
+
+| Medida | Resultado |
+|---|---|
+| Cidade de referência, por uma boa ordem | 20 edifícios em 20 turnos, IDS 94,7 |
+| 1000 partidas aleatórias | todas acabam sem erros |
+| Como acabam | 850 por falência, 150 no fim dos turnos |
+| Quem ganha | cidade 1: 470; cidade 2: 469; ninguém: 61 |
+
+**O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se por igual, por isso nenhum lado tem vantagem visível.
+
+**O que falta calibrar.** Quem joga bem acaba com cerca de 1000 moedas por gastar. O fim da partida pode estar fácil demais. Fica para a Parte 10.
 
 ---
 
