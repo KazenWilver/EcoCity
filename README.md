@@ -6,7 +6,29 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Em planeamento. Ainda não há código executável.
+Parte 0 de 12: fundações. O jogo ainda não é jogável.
+
+## Instalar e testar
+
+Requer Windows e Python 3.12.
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
+Para só jogar, basta instalar `requirements.txt`.
+
+## Pastas
+
+| Pasta | Conteúdo |
+|---|---|
+| `ecocity/` | Código do jogo, um subpacote por módulo |
+| `config/` | Regras do jogo (`jogo.toml`) e parâmetros da IA (`ia.toml`) |
+| `testes/` | Testes automáticos |
+| `scripts/` | Treino, torneios e experiências |
+| `docs/` | Plano e, mais tarde, relatório |
 
 ## Inteligência Artificial
 
