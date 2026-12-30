@@ -3,8 +3,9 @@
 **Disciplina:** Inteligência Artificial, ISPTEC
 **Docente:** Bongo Cahisso
 **Tema:** n.º 16, EcoCity – Constrói uma Cidade Sustentável
-**Grupo:** Willfredy Vieira Dias *(completar com os restantes elementos, se houver)*
-**Data de entrega:** por confirmar (não consta do enunciado)
+**Autor:** Willfredy Vieira Dias (projecto individual)
+**Prazo no Classroom:** 31-12-2026, 23:59; a página indica que não aceita entregas depois disso
+**Cotação:** 20 pontos
 
 Este documento diz o que vamos construir, porquê, por que ordem e como sabemos que cada parte está pronta. **Regra de ouro: não se começa uma parte sem a anterior passar na sua porta de saída.**
 
@@ -20,7 +21,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 8. [Experiências para o relatório](#8-experiências-para-o-relatório)
 9. [Preparação da defesa](#9-preparação-da-defesa)
 10. [Riscos e ordem de corte](#10-riscos-e-ordem-de-corte)
-11. [Perguntas para o professor](#11-perguntas-para-o-professor)
+11. [Decisões fechadas](#11-decisões-fechadas)
 
 ---
 
@@ -29,7 +30,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 > Duas cidades partilham o mesmo rio. Cada uma tem um presidente. Ganha quem construir a cidade mais **equilibrada**, mas, se o rio morrer, perdem os dois.
 
 - **Género:** estratégia por turnos, em 2D, vista de topo.
-- **Jogadores:** humano contra o computador, ou computador contra computador.
+- **Modos:** humano contra o computador, computador contra computador, e cooperativo (humano e IA juntos).
 - **Duração:** 20 turnos por jogador, com uma acção em cada turno.
 - **Cenário:** cidade fictícia inspirada na costa angolana: rio, mangal, época seca (cacimbo), paragens de candongueiro.
 - **Conselheira:** a Kianda, inspirada no espírito das águas da tradição de Luanda. Explica por que razão algo corre mal.
@@ -47,7 +48,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 
 ### 2.1 Decisão de âmbito
 
-O enunciado pede "pelo menos três dos cinco domínios" num ponto e diz que "os cinco domínios devem estar presentes" noutro. **Implementamos os cinco**, o que cumpre ambas as leituras.
+**Os cinco domínios são obrigatórios neste projecto.** É a leitura mais exigente do enunciado ("os cinco domínios devem estar presentes") e a decisão está fechada.
 
 ### 2.2 Rastreio dos requisitos
 
@@ -57,7 +58,7 @@ O enunciado pede "pelo menos três dos cinco domínios" num ponto e diz que "os 
 | R2 | Desafios progressivos, níveis, pontuação | 5 níveis e índice IDS | 1, 10 |
 | R3 | Objectivo educativo | Equilíbrio urbano, explicado pela Kianda | 6, 10 |
 | R4 | Agentes inteligentes | Cidadãos autónomos e presidente rival | 4, 7 |
-| R5 | Algoritmo de pesquisa | BFS, UCS, Gulosa, A\*, Minimax | 3, 7 |
+| R5 | Algoritmo de pesquisa | BFS, DFS, UCS, Gulosa, A\*, Minimax | 3, 7 |
 | R6 | CSP com variáveis, domínios e restrições | Plano urbano do rival e geração de níveis | 5 |
 | R7 | Regras, factos e inferência | Motor próprio e base de regras | 6 |
 | R8 | Modelo que aprende | Classificador de estilo e Q-learning | 8, 9 |
@@ -67,21 +68,36 @@ O enunciado pede "pelo menos três dos cinco domínios" num ponto e diz que "os 
 | R12 | Explicar onde, como e porquê | Raio-X da IA e relatório | 5 a 9, 12 |
 | R13 | Extra do tema: cidadãos com necessidades diferentes | 4 perfis de cidadão | 4 |
 | R14 | Sem violência; não só perguntas e respostas | Competição por qualidade urbana | 1 |
+| R15 | "Ideia surpresa": jogos cooperativos com IA | Modo cooperativo Salvar o Rio | 10 |
+| R16 | "Ideia surpresa": mundo educativo personalizado | Nível 5 gerado a partir do perfil do jogador | 10 |
 
-### 2.3 As duas grelhas de avaliação
+### 2.3 Grelha de avaliação
 
-O enunciado traz duas grelhas de 100 pontos. O plano cobre a mais exigente em cada critério.
+Usamos a **"Nova grelha de avaliação" (secção 3 do PDF)**: é a que separa os cinco domínios e a que aparece nos dois infográficos do professor.
 
-| Critério | Grelha A (sec. 3) | Grelha B (sec. 6) | Prova que vamos apresentar |
+| Critério | Pontos | Em 20 valores | Prova que vamos apresentar |
 |---|:-:|:-:|---|
-| Criatividade e valor educativo | 10 | 10 | Rio partilhado, IDS, contexto angolano |
-| Agentes | 10 | 10 | Tabela PEAS, cidadãos, rival, torneio |
-| Pesquisa | 15 | 15 | Comparação de 4 algoritmos e do Minimax com e sem cortes |
-| CSP | 15 | 15 (CSP ou lógica) | Resolvedor próprio e medição de MRV e *forward checking* |
-| Lógica e inferência | 15 | incluída acima | Motor próprio e árvore "Porquê?" |
-| Aprendizagem automática | 15 | 20 | Treino reprodutível, três modelos comparados, Q-learning |
-| Interface e jogabilidade | 10 | 10 | 5 níveis, tutorial, teste com pessoas |
-| Testes, relatório e defesa | 10 | 20 | Testes, 7 experiências, guião de defesa |
+| Criatividade e valor educativo | 10 | 2 | Rio partilhado, IDS, modo cooperativo, contexto angolano |
+| Agentes inteligentes | 10 | 2 | Tabela PEAS, cidadãos, rival, torneio |
+| Algoritmos de pesquisa | 15 | 3 | Comparação de 5 algoritmos e do Minimax com e sem cortes |
+| Satisfação de restrições | 15 | 3 | Resolvedor próprio, medido e confrontado com OR-Tools |
+| Agentes lógicos e inferência | 15 | 3 | Motor próprio e árvore "Porquê?" |
+| Aprendizagem automática | 15 | 3 | Treino reprodutível, três modelos comparados, Q-learning |
+| Interface, jogabilidade e funcionamento | 10 | 2 | 5 níveis, tutorial, teste com pessoas |
+| Testes, relatório e defesa individual | 10 | 2 | Testes, 7 experiências, guião de defesa |
+| **Total** | **100** | **20** | |
+
+O PDF traz ainda uma segunda grelha (secção 6), que junta CSP e lógica e dá 20 pontos à aprendizagem automática e 20 a testes, relatório e defesa. Não a seguimos, mas nada do que ela pede fica por fazer.
+
+### 2.4 O que se entrega
+
+| Entregável | Conteúdo | Parte |
+|---|---|:-:|
+| Código | Repositório com histórico, testes e `README` | 0 a 12 |
+| Executável | Pasta para Windows que corre sem instalar Python | 10, 12 |
+| Relatório | PDF, com experiências e limitações | 11, 12 |
+| Vídeo | Demonstração narrada dos três modos e do Raio-X | 12 |
+| Apresentação | Diapositivos e guião da defesa | 12 |
 
 ---
 
@@ -156,7 +172,17 @@ Exemplo: cinco áreas a 90 e uma a 20 dão **60,8**. As seis a 75 dão **75**. O
 - **Derrota individual:** três turnos seguidos com saldo negativo.
 - **Derrota comum:** a saúde do rio (0 a 100) chega a zero.
 
-### 3.6 Níveis
+### 3.6 Modos
+
+| Modo | Quem joga | Para quê |
+|---|---|---|
+| **Jogador** (obrigatório) | Humano contra a IA | Jogar e aprender |
+| **Demonstração** (obrigatório) | IA contra IA | Observar e analisar decisões |
+| **Cooperativo: Salvar o Rio** (extra) | Humano e IA juntos | O rio começa degradado; ganham os dois ou nenhum |
+
+No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) + λ·saúde do rio`. A pesquisa é a mesma, mas o parceiro passa a **maximizar** o objectivo comum em vez de o minimizar. Mostra bem que o comportamento do agente vem da medida de desempenho.
+
+### 3.7 Níveis
 
 | Nível | Nome | O que ensina | Turnos | IA do rival |
 |:-:|---|---|:-:|---|
@@ -164,7 +190,7 @@ Exemplo: cinco áreas a 90 e uma a 20 dão **60,8**. As seis a 75 dão **75**. O
 | 2 | Hora de Ponta | Transportes e distância ao trabalho | 15 | Utilidade |
 | 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 2 |
 | 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
-| 5 | Cidade Equilibrada | Tudo; mapa gerado | 20 | Minimax com profundidade adaptativa até 3 |
+| 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
 ---
 
@@ -219,7 +245,7 @@ flowchart LR
 
 ### 4.3 Domínio 2: pesquisa
 
-**a) Caminhos.** Uma só função com quatro estratégias: BFS, UCS, Gulosa e A\*. Usos: trajecto dos cidadãos e ligação de cada edifício novo à rede viária.
+**a) Caminhos.** Uma só função com cinco estratégias: BFS, DFS, UCS, Gulosa e A\*. Usos: trajecto dos cidadãos e ligação de cada edifício novo à rede viária.
 
 - Custo dos cidadãos: estrada 2; estrada servida por paragem 1.
 - Custo da construção: estrada existente 1; casa vazia 10.
@@ -250,9 +276,9 @@ flowchart LR
 | Cada edifício consegue ligar-se à estrada | Unária |
 | Custo total dentro do orçamento previsto | Global |
 
-**Resolvedor próprio:** *backtracking* com MRV, *forward checking* e AC-3, cada um ligável em separado para se medir o efeito. **Conflitos mínimos** serve de comparação. Não usamos OR-Tools: na defesa é preciso explicar o algoritmo, e a dimensão permite fazê-lo à mão.
+**Resolvedor próprio:** *backtracking* com MRV, *forward checking* e AC-3, cada um ligável em separado para se medir o efeito. **Conflitos mínimos** serve de comparação. O OR-Tools, sugerido pelo professor, entra como **árbitro**: nos testes e na experiência E4 confirma se há ou não solução.
 
-**Três usos reais:** plano do rival, dica "onde construir?" ao jogador, e geração do mapa do nível 5 com garantia de que tem solução.
+**Três usos reais:** plano do rival, dica "onde construir?" ao jogador, e geração do mundo personalizado do nível 5 com garantia de que tem solução.
 
 ### 4.5 Domínio 4: agente lógico
 
@@ -288,6 +314,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(mangal, d)
 
 - **Estado discretizado:** saldo (3) × défice de energia (2) × défice de água (2) × poluição (3) × falta de habitação (2) × fase da partida (3) = **216 estados**.
 - **Acções (7):** prioridade a habitação, emprego, energia, água, mobilidade, verde ou serviços. São **1512 pares**, tamanho que cabe numa tabela.
+- **Ambiente:** o simulador fica exposto com a interface do Gymnasium (`reset`, `step`), sugerido pelo professor.
 - **Recompensa:** variação da diferença de IDS em cada turno, com penalização por falência ou morte do rio.
 - **Treino:** partidas sem interface, com ε a diminuir. Base teórica: o mini tutorial do professor.
 
@@ -306,11 +333,19 @@ Cada decisão gera um `RegistoDecisao` com: factos percebidos, regras disparadas
 | Peça | Escolha | Razão |
 |---|---|---|
 | Linguagem | Python 3.12 | Usada na disciplina; já instalada |
-| Jogo | Pygame 2.6 | Indicada para o tema |
-| Aprendizagem | scikit-learn | Indicada para o tema |
+| Jogo | **Pygame** 2.6 | Sugerida; indicada para o tema |
+| Aprendizagem | **scikit-learn** | Sugerida; indicada para o tema |
+| Ambiente de reforço | **Gymnasium** | Sugerida; interface padrão para o Q-learning |
+| Árbitro dos caminhos | **NetworkX** | Sugerida; confirma nos testes o custo óptimo |
+| Árbitro do CSP | **OR-Tools** | Sugerida; confirma nos testes se há solução |
 | Dados e gráficos | NumPy, pandas, matplotlib | Experiências e relatório |
-| Testes | pytest | Padrão em Python |
+| Testes e qualidade | pytest, Ruff | Padrão em Python |
+| Executável | PyInstaller | Entrega para Windows |
 | Pesquisa, CSP, lógica, Q-learning | **Código próprio** | É o que se avalia e se tem de explicar |
+
+**A regra:** os algoritmos avaliados são escritos por nós; as bibliotecas provam que estão certos. NetworkX, OR-Tools e as de gráficos são só de desenvolvimento e não vão no executável.
+
+**Sugeridas e não usadas:** TensorFlow (o MLP do scikit-learn chega para esta dimensão e o executável fica muito mais leve); OpenCV e YOLO (não há imagens a reconhecer); NLTK e spaCy (não há texto livre a interpretar); Folium e GeoPandas (o mapa é fictício).
 
 ### 5.2 Estrutura, segundo a arquitectura de referência do enunciado
 
@@ -405,7 +440,8 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Validação:**
 - [ ] Num clone novo, os comandos do `README` instalam tudo e o `pytest` passa
 - [ ] `git status` limpo e nenhum ficheiro do professor no repositório
-- [ ] Tema aprovado e dúvidas da [secção 11](#11-perguntas-para-o-professor) enviadas ao professor
+- [ ] `ruff check` sem avisos
+- [ ] Decisões da [secção 11](#11-decisões-fechadas) registadas
 
 **Commits previstos:** `chore: inicia repositório` · `docs: adiciona plano do projecto` · `chore: define dependências e estrutura` · `test: adiciona primeiro teste`
 
@@ -433,7 +469,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Validação:**
 - [ ] Uma pessoa de fora termina uma partida sem ajuda no controlo
-- [ ] 30 imagens por segundo ou mais no computador do grupo
+- [ ] 30 imagens por segundo ou mais no computador do autor
 - [ ] Nenhum módulo fora de `interface/` importa Pygame (teste automático)
 - [ ] Clicar em qualquer sítio, a qualquer momento, não faz o jogo falhar
 
@@ -441,7 +477,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 ### Parte 3: pesquisa de caminhos
 
-**Objectivo:** BFS, UCS, Gulosa e A\* correctos, medidos e úteis no jogo.
+**Objectivo:** BFS, DFS, UCS, Gulosa e A\* correctos, medidos e úteis no jogo.
 
 **Inclui:** função única com estratégia e peso `w`; métricas (nós expandidos, custo, tempo); ligação automática à estrada; visualização dos nós explorados no mapa.
 
@@ -450,11 +486,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Validação:**
 - [ ] O exemplo Arad → Bucareste dos slides dá **450** com a Gulosa e **418** com o A\*
 - [ ] O exemplo UCS dos slides dá S → B → G com custo **10**
-- [ ] Em 500 mapas aleatórios, A\* e UCS têm sempre o mesmo custo
+- [ ] Em 500 mapas aleatórios, A\*, UCS e NetworkX dão sempre o mesmo custo
 - [ ] Sem caminho possível, devolve "sem solução" e não bloqueia
 - [ ] Mudar `w` em `ia.toml` altera visivelmente os nós explorados
 
-**Commits previstos:** `feat(pesquisa): adiciona BFS` · `feat(pesquisa): adiciona UCS` · `feat(pesquisa): adiciona gulosa e A*` · `test(pesquisa): valida exemplo Arad-Bucareste` · `feat(nucleo): liga edifícios à estrada com A*`
+**Commits previstos:** `feat(pesquisa): adiciona BFS e DFS` · `feat(pesquisa): adiciona UCS` · `feat(pesquisa): adiciona gulosa e A*` · `test(pesquisa): valida exemplo Arad-Bucareste` · `feat(nucleo): liga edifícios à estrada com A*`
 
 ### Parte 4: cidadãos autónomos
 
@@ -483,7 +519,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Validação:**
 - [ ] Resolve o mapa da Austrália com 3 cores e prova que com 2 é impossível
-- [ ] Em instâncias pequenas, encontra solução exactamente quando a força bruta encontra
+- [ ] Encontra solução exactamente quando a força bruta (instâncias pequenas) e o OR-Tools (instâncias reais) encontram
 - [ ] Todas as soluções passam num verificador independente do resolvedor
 - [ ] MRV com *forward checking* expande menos nós do que o *backtracking* simples, em média
 - [ ] Sem solução, informa e indica que restrição relaxar
@@ -563,7 +599,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Objectivo:** transformar o sistema num jogo que dá gosto jogar.
 
-**Inclui:** cinco níveis; tutorial no nível 1; gerador do nível 5 por CSP; eventos; calibração por simulação; arte e sons com licença livre e créditos; menus, pausa e guardar partida; contraste adequado e informação nunca dada só pela cor.
+**Inclui:** cinco níveis; tutorial no nível 1; nível 5 personalizado, gerado por CSP a partir do perfil; modo cooperativo Salvar o Rio; eventos; calibração por simulação; arte e sons com licença livre e créditos; menus, pausa e guardar partida; contraste adequado e informação nunca dada só pela cor.
 
 **Validação:**
 - [ ] Cada nível é ganhável, provado por pelo menos um agente
@@ -571,6 +607,9 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [ ] Nenhum edifício aparece em mais de 40 % das construções dos agentes vencedores
 - [ ] A vantagem de jogar primeiro fica abaixo de 55 % em 200 partidas entre agentes iguais
 - [ ] Teste com 5 pessoas ou mais: sabem dizer o que aprenderam e as falhas graves foram corrigidas
+- [ ] Dois perfis diferentes geram mundos diferentes no nível 5, ambos com solução
+- [ ] No cooperativo, o parceiro ajuda: a equipa salva o rio mais vezes do que com um parceiro aleatório
+- [ ] O executável abre e joga uma partida numa conta sem Python
 - [ ] Todos os recursos externos constam de `CREDITOS.md`
 
 **Commits previstos:** um por nível, `feat(interface): adiciona tutorial` · `fix(nucleo): equilibra custos de energia` · `docs: adiciona créditos`
@@ -592,15 +631,15 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Objectivo:** entregar e defender sem surpresas.
 
-**Inclui:** relatório; apresentação; guião de defesa; vídeo de reserva; versão final com executável, se possível.
+**Inclui:** relatório em PDF; apresentação; guião de defesa; vídeo narrado; executável final.
 
-**Estrutura do relatório:** introdução e objectivo educativo; regras; modelação dos agentes (PEAS); cada domínio com onde, como e porquê; arquitectura; testes e resultados; limitações; conclusão; contributo de cada elemento; referências.
+**Estrutura do relatório:** introdução e objectivo educativo; regras; modelação dos agentes (PEAS); cada domínio com onde, como e porquê; arquitectura; testes e resultados; limitações; conclusão; ferramentas usadas; referências.
 
 **Validação:**
 - [ ] O jogo corre num computador limpo, seguindo só o `README`
 - [ ] Os seis desafios da secção 9 foram ensaiados com cronómetro, duas vezes
-- [ ] Cada elemento explica **qualquer** módulo, não só o seu
-- [ ] Todos os requisitos R1 a R14 têm prova indicada no relatório
+- [ ] O autor explica qualquer módulo escolhido ao acaso, com o código à frente
+- [ ] Todos os requisitos R1 a R16 têm prova indicada no relatório
 - [ ] Etiqueta `v1.0` criada
 
 ---
@@ -609,10 +648,10 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 | # | Pergunta | Compara-se | Medidas |
 |:-:|---|---|---|
-| E1 | Que algoritmo de caminho é melhor? | BFS, UCS, Gulosa, A\* | Custo, nós, tempo |
+| E1 | Que algoritmo de caminho é melhor? | BFS, DFS, UCS, Gulosa, A\* | Custo, nós, tempo |
 | E2 | Que efeito tem `w`? | w = 0; 0,5; 1; 1,5; 2; 5 | Nós e desvio ao óptimo |
 | E3 | Quanto poupam os cortes alfa-beta? | Com e sem, profundidades 1 a 3 | Nós, tempo |
-| E4 | Que técnica de CSP mais ajuda? | Simples, +MRV, +FC, +AC-3, conflitos mínimos | Nós, retrocessos, tempo, sucesso |
+| E4 | Que técnica de CSP mais ajuda? | Simples, +MRV, +FC, +AC-3, conflitos mínimos, OR-Tools | Nós, retrocessos, tempo, sucesso |
 | E5 | Que modelo classifica melhor? | Árvore, regressão logística, MLP, referência | F1 macro, matriz de confusão, por turno 5, 10 e 15 |
 | E6 | Que agente joga melhor? | Torneio entre os cinco agentes | Vitórias com intervalo de confiança, IDS |
 | E7 | A adaptação funciona? | Jogador fraco e forte, com e sem adaptação | Desafio, missões, margem no resultado |
@@ -650,7 +689,8 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 | Risco | Sinal | Resposta |
 |---|---|---|
-| Âmbito demasiado grande | A Parte 5 atrasa muito | Aplicar a ordem de corte abaixo |
+| Âmbito grande para uma só pessoa | A Parte 5 atrasa muito | Aplicar a ordem de corte abaixo |
+| Prazo do Classroom chega antes do fim | Partes por concluir a 31-12-2026 | Entregar a última etiqueta estável; `main` está sempre pronta a entregar |
 | Rival lento | Mais de 2 s por jogada | Reduzir `k`, depois a profundidade |
 | Simulação lenta para treinar | Menos de 20 partidas por segundo | Perfilar e simplificar trajectos no treino |
 | Uma estratégia ganha sempre | Um edifício domina no torneio | Calibrar em `jogo.toml` |
@@ -661,23 +701,26 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Se o tempo faltar, corta-se por esta ordem:**
 
 1. Som e animações extra
-2. Gerador do nível 5 (passa a mapa fixo)
-3. Níveis 2 e 4 (ficam três)
-4. Q-learning
-5. AC-3 e conflitos mínimos
+2. Modo cooperativo
+3. Gerador do nível 5 (passa a mapa fixo)
+4. Níveis 2 e 4 (ficam três)
+5. Q-learning
+6. AC-3 e conflitos mínimos
 
 **Nunca se corta:** os cinco domínios, os dois modos, o Raio-X, os testes, o relatório.
 
 ---
 
-## 11. Perguntas para o professor
+## 11. Decisões fechadas
 
-1. São obrigatórios três domínios ou os cinco?
-2. Qual das duas grelhas de avaliação será usada?
-3. Qual é a data de entrega e a da defesa?
-4. Quantos elementos pode ter o grupo?
-5. O que se entrega: código, executável, relatório, vídeo? Há limite de páginas?
-6. Há regras sobre o uso de ferramentas de IA no desenvolvimento e sobre como o declarar?
-7. Podemos usar Python com Pygame e algoritmos próprios em vez de OR-Tools?
+| Questão | Decisão | Origem |
+|---|---|---|
+| Domínios | Os cinco | Autor, 30-12-2026 |
+| Grelha | "Nova grelha de avaliação", secção 3 do PDF | PDF e infográficos |
+| Prazo | A prioridade é a qualidade, não a data. O Classroom indica 31-12-2026, 23:59, sem entregas posteriores | Autor; página do trabalho |
+| Grupo | Projecto individual | Autor |
+| Entrega | Código, executável, relatório, vídeo e apresentação; sem limite de páginas | Autor |
+| Uso de ferramentas de IA | Nenhuma regra no PDF, nos infográficos nem na página do Classroom | Verificado a 30-12-2026 |
+| Bibliotecas | Algoritmos próprios; bibliotecas sugeridas como apoio e árbitro ([secção 5.1](#51-tecnologias)) | Infográficos |
 
-As partes 0 a 7 não dependem destas respostas, por isso o trabalho pode avançar.
+**Ainda por esclarecer:** se o tema precisa de aprovação do docente. O PDF diz que a escolha fica "sujeita à aprovação" e que não se podem repetir projectos por inteiro.

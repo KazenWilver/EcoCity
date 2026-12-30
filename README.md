@@ -13,7 +13,7 @@ Em planeamento. Ainda não há código executável.
 | Domínio | Uso no jogo |
 |---|---|
 | Agentes | Cidadãos com necessidades diferentes e presidente rival |
-| Pesquisa | BFS, UCS, Gulosa e A\* nos caminhos; Minimax nas decisões do rival |
+| Pesquisa | BFS, DFS, UCS, Gulosa e A\* nos caminhos; Minimax nas decisões do rival |
 | CSP | Localização dos edifícios |
 | Lógica | Conselheira que deduz problemas e explica porquê |
 | Aprendizagem | Classificação do estilo do jogador e rival com Q-learning |
