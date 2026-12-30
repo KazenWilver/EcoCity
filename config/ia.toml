@@ -1,0 +1,21 @@
+# Parâmetros da Inteligência Artificial. Podem ser alterados ao vivo na defesa.
+# Ver docs/PLANO.md, secção 4.
+
+[pesquisa]
+algoritmo = "a_estrela"   # bfs, dfs, ucs, gulosa ou a_estrela
+peso_heuristica = 1.0     # f(n) = g(n) + w * h(n); 0 equivale a UCS
+
+[minimax]
+profundidade = 2
+max_candidatas = 8
+cortes_alfa_beta = true
+
+[csp]
+mrv = true
+forward_checking = true
+ac3 = true
+
+[qlearning]
+alfa = 0.2                # taxa de aprendizagem
+gama = 0.95               # peso do futuro
+epsilon = 0.15            # exploração

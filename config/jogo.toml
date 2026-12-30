@@ -1,0 +1,132 @@
+# Regras e números do jogo. Ver docs/PLANO.md, secção 3.
+
+[mapa]
+colunas = 20
+linhas = 12
+colunas_distrito = 8      # de cada lado
+colunas_margem = 1        # de cada lado do rio
+colunas_rio = 2
+
+[economia]
+saldo_inicial = 600
+imposto_por_morador = 3
+imposto_por_empregado = 6
+custo_estrada = 5
+turnos_falencia = 3       # turnos seguidos com saldo negativo
+
+[ids]
+peso_media = 0.7
+peso_minimo = 0.3
+
+# Energia e água: positivo produz, negativo consome.
+# Poluição: positivo emite, negativo absorve.
+
+[edificios.habitacao]
+nome = "Habitação"
+custo = 60
+manutencao = 1
+energia = -2
+agua = -2
+moradores = 4
+empregos = 0
+poluicao = 0
+
+[edificios.comercio]
+nome = "Comércio"
+custo = 80
+manutencao = 2
+energia = -2
+agua = -1
+moradores = 0
+empregos = 4
+poluicao = 0
+
+[edificios.industria]
+nome = "Indústria"
+custo = 100
+manutencao = 2
+energia = -4
+agua = -3
+moradores = 0
+empregos = 10
+poluicao = 6
+
+[edificios.central_gasoleo]
+nome = "Central a gasóleo"
+custo = 90
+manutencao = 4
+energia = 16
+agua = 0
+moradores = 0
+empregos = 1
+poluicao = 8
+
+[edificios.parque_solar]
+nome = "Parque solar"
+custo = 160
+manutencao = 1
+energia = 10
+agua = 0
+moradores = 0
+empregos = 1
+poluicao = 0
+
+[edificios.eta]
+nome = "Estação de água"
+custo = 120
+manutencao = 3
+energia = -2
+agua = 14
+moradores = 0
+empregos = 1
+poluicao = 0
+
+[edificios.parque]
+nome = "Parque ou mangal"
+custo = 50
+manutencao = 1
+energia = 0
+agua = -1
+moradores = 0
+empregos = 0
+poluicao = -4
+
+[edificios.escola]
+nome = "Escola"
+custo = 90
+manutencao = 3
+energia = -2
+agua = -1
+moradores = 0
+empregos = 2
+poluicao = 0
+
+[edificios.clinica]
+nome = "Clínica"
+custo = 110
+manutencao = 3
+energia = -2
+agua = -1
+moradores = 0
+empregos = 2
+poluicao = 0
+
+[edificios.paragem]
+nome = "Paragem"
+custo = 40
+manutencao = 2
+energia = -1
+agua = 0
+moradores = 0
+empregos = 1
+poluicao = 0
+
+[edificios.reciclagem]
+nome = "Centro de reciclagem"
+custo = 100
+manutencao = 3
+energia = -2
+agua = -1
+moradores = 0
+empregos = 3
+poluicao = -5
