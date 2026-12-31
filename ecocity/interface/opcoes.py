@@ -18,7 +18,7 @@ TITULOS = {
     VOLUME: ("Volume", "dos sons do jogo"),
     VELOCIDADE: ("Rival", "quanto espera antes de jogar"),
     LETRA: ("Letra", "o tamanho do texto mais pequeno"),
-    MOVIMENTO: ("Movimento", "números a correr, textos a subir e transições"),
+    MOVIMENTO: ("Movimento", "números a correr, textos a subir, chuva a cair"),
 }
 
 
@@ -67,7 +67,7 @@ def aplicar(perfil: PerfilDoJogador, som: Som | None, animar: bool) -> None:
     """Põe o jogo como o perfil pede. ``animar``: há uma janela a contar o tempo."""
     conselheiros.escolher(perfil.conselheiro)
     tema.aumentar_letra(perfil.letra_grande)
-    movimento.ligar(animar and not perfil.menos_movimento)
+    movimento.ligar(animar, perfil.menos_movimento)
     if som:
         som.ligado = perfil.som
         som.mudar_volume(perfil.volume)

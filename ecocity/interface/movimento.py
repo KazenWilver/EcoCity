@@ -11,18 +11,24 @@ PERTO = 0.05  # daqui para baixo, já chegou
 
 _mostrados: dict[str, float] = {}
 _alvos: dict[str, float] = {}
+_reduzido = False
 _ligado = False  # só a janela o liga: os testes e as fotografias vêem logo o valor final
 
 
-def ligar(sim: bool) -> None:
-    global _ligado
-    _ligado = sim
+def ligar(sim: bool, menos: bool = False) -> None:
+    """``menos``: quem joga pediu para o ecrã se mexer pouco."""
+    global _ligado, _reduzido
+    _ligado, _reduzido = sim and not menos, menos
     _mostrados.clear()
     _alvos.clear()
 
 
 def ligado() -> bool:
     return _ligado
+
+
+def reduzido() -> bool:
+    return _reduzido
 
 
 def esquecer() -> None:

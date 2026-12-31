@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from ecocity.interface import calor
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.fichas import CONSELHEIRO, HUMANO
 from ecocity.interface.planeamento import Planeamento
@@ -61,6 +62,16 @@ class Abertos:
             self.com_ajuda = self.com_ajuda or not pedido
             self.conselheiro_usado = True
             self._ver_guia()
+
+    def alternar_calor(self, qual: str | None = None) -> None:
+        """Abre ou fecha um mapa de calor. Sem dizer qual, passa ao seguinte."""
+        if qual is None:
+            todos = [None, *calor.MAPAS]
+            qual = todos[(todos.index(self.mapa_de_calor) + 1) % len(todos)]
+        elif qual == self.mapa_de_calor:
+            qual = None
+        self.mapa_de_calor = qual
+        self._ver_calor()
 
     def fechar_guia(self) -> None:
         self.guia.fechado = True

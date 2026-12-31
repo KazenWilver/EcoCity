@@ -20,7 +20,7 @@ from ecocity.aprendizagem.estudo import Estudo
 from ecocity.aprendizagem.modelo import Modelo
 from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.csp.gerador import comecar
-from ecocity.interface import balanco, guardada, mensagens, previsoes
+from ecocity.interface import balanco, calor, guardada, mensagens, previsoes
 from ecocity.interface.abertos import Abertos
 from ecocity.interface.balanco import Efeito
 from ecocity.interface.conversa import Conversa
@@ -110,6 +110,7 @@ class Sessao(Abertos):
         self.perfil = perfil or PerfilDoJogador()
         self.estudo: Estudo | None = None  # a partida com carta secreta, se for uma
         self.pasta_do_estudo = pasta_do_estudo  # sem ela, não se guarda nada
+        self.mapa_de_calor: str | None = None  # AR, AGUA ou TRANSPORTES
         self._executor = executor
         # Só com pressa é que se perde a garantia de repetir a partida: nos testes, nunca.
         self._max_ms = regras["minimax"]["prazo_ms"] if executor else inf
@@ -286,6 +287,8 @@ class Sessao(Abertos):
         self.estado = estado
         self.resumos = (resumir(estado, HUMANO), resumir(estado, RIVAL))
         self.parecer = aconselhar(estado, HUMANO, self.base)
+        self.animo = calor.animo(estado)  # a satisfação em cada habitação
+        self._ver_calor()
         self.espera_ms = self.demo.espera_ms if self.demo else self.atraso_rival_ms
         self.revista: int | None = None  # a decisão antiga que se está a rever
         if self.conversa and self.conversa.do_rival:
@@ -319,6 +322,11 @@ class Sessao(Abertos):
                 case Demolir(casa):
                     self.casas_legais[DEMOLIR].add(casa)
         self.saida = previsoes.procurar_saida(self)
+
+    def _ver_calor(self) -> None:
+        qual = self.mapa_de_calor
+        self.calor = calor.valores(self.estado, qual) if qual else {}
+        self.passagens = calor.passagens(self.estado) if qual == calor.TRANSPORTES else {}
 
     def _ver_guia(self) -> None:
         if self.guia:

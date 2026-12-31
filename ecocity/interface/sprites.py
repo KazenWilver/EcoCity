@@ -63,6 +63,35 @@ def pose(nome: str, direccao: int, passo: int, lado: int) -> Imagem:
     return pygame.transform.smoothscale(recorte, tamanho), (round(ax * parte), round(ay * parte))
 
 
+def _por_a_luz(pronta: Imagem, cor: tuple) -> Imagem:
+    figura, ancora = pronta
+    figura = figura.copy()
+    figura.fill((*cor, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    return figura, ancora
+
+
+@lru_cache(maxsize=2048)
+def a_luz(
+    nome: str, lado: int, cor: tuple, acesas: int = 0, tom: tuple | None = None, alfa: int = 255
+) -> Imagem:
+    """A imagem com a cor da hora do dia. ``acesas``, de 0 a 4: quanto brilham as janelas."""
+    pronta = imagem(nome, lado, alfa, tom)
+    luzes = nome.replace("edificios/", "luzes/")
+    if cor == (255, 255, 255) and not acesas:
+        return pronta
+    figura, (ax, ay) = _por_a_luz(pronta, cor)
+    if acesas and luzes != nome and luzes in indice():
+        brilho, (bx, by) = imagem(luzes, lado, 63 * acesas)
+        figura.blit(brilho, (ax - bx, ay - by), special_flags=pygame.BLEND_RGB_ADD)
+    return figura, (ax, ay)
+
+
+@lru_cache(maxsize=2048)
+def pose_a_luz(nome: str, direccao: int, passo: int, lado: int, cor: tuple) -> Imagem:
+    pronta = pose(nome, direccao, passo, lado)
+    return pronta if cor == (255, 255, 255) else _por_a_luz(pronta, cor)
+
+
 def colar(ecra: pygame.Surface, pronta: Imagem, ponto: tuple[int, int]) -> None:
     """Assenta a imagem no ``ponto``, que é o meio da casa no chão."""
     figura, (ax, ay) = pronta

@@ -5,7 +5,7 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.agentes.cidadao import Opcao
-from ecocity.interface import conselheiro, estilo, movimento, raio_x, sprites, tema, tinta
+from ecocity.interface import calor, conselheiro, estilo, movimento, raio_x, sprites, tema, tinta
 from ecocity.interface.conselheiros import actual
 from ecocity.interface.disposicao import (
     AJUDA,
@@ -16,6 +16,7 @@ from ecocity.interface.disposicao import (
     PESQUISA,
     RAIO_X,
     TOPO,
+    linha_do_indicador,
     linha_do_plano,
 )
 from ecocity.interface.fichas import HUMANO, RIVAL, Ficha
@@ -178,6 +179,9 @@ def indicadores(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     linhas = zip(AREAS.items(), _contas(sessao), *notas, strict=True)
     for i, ((id_, nome), conta, minha, dele) in enumerate(linhas):
         y = area.y + 54 + 33 * i
+        qual = calor.DO_INDICADOR.get(id_)
+        if qual and (qual == sessao.mapa_de_calor or linha_do_indicador(i).collidepoint(rato)):
+            tema.botao(ecra, linha_do_indicador(i), raio=8)
         fraco = minha == pior and sessao.resumos[HUMANO].ids > 0
         cor = tema.DESTAQUE if fraco else tema.TEXTO
         imagem = sprites.icone(ICONES[id_], tinta.px(30))

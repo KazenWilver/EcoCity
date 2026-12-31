@@ -1,6 +1,7 @@
 """O que faz cada clique, da janela mais à frente para o mapa."""
 
 from ecocity.interface import (
+    calor,
     comandos,
     conselheiro,
     inicio,
@@ -20,8 +21,10 @@ from ecocity.interface.disposicao import (
     RAIO_X,
     SEGUINTE,
     linha_do_conselho,
+    linha_do_indicador,
     linha_do_plano,
 )
+from ecocity.interface.nomes import AREAS
 
 CONSENTIMENTO, CARTA = "consentimento", "carta"
 
@@ -79,6 +82,8 @@ class Cliques:
             self.sessao.fechar_guia()
         elif not self.sessao.demo and ESTILO.collidepoint(posicao):
             self.sessao.alternar_estilo()
+        elif self.paineis and (qual := calor.DO_INDICADOR.get(self._indicador_em(posicao))):
+            self.sessao.alternar_calor(qual)
         elif self.sessao.raio_x_a_vista and ANTERIOR.collidepoint(posicao):
             self.sessao.recuar_decisao()
         elif self.sessao.raio_x_a_vista and PROXIMA.collidepoint(posicao):
@@ -180,6 +185,10 @@ class Cliques:
 
     def _botao_do_menu(self, posicao: tuple[int, int]) -> str | None:
         return None if self.sessao.demo else self.disposicao.botao_em(posicao)
+
+    def _indicador_em(self, posicao: tuple[int, int]) -> str | None:
+        areas = enumerate(AREAS)
+        return next((a for i, a in areas if linha_do_indicador(i).collidepoint(posicao)), None)
 
     def _linha_do_plano_em(self, posicao: tuple[int, int]) -> int | None:
         plano = self.sessao.planeamento

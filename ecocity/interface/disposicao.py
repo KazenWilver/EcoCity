@@ -67,6 +67,11 @@ MENU = prender(Rect(16, 596, 1248, 112), "baixo")
 SEGUINTE = prender(Rect(RAIO_X.x + 8, RAIO_X.bottom - 24, RAIO_X.w - 16, 20), "direita")
 
 
+def linha_do_indicador(i: int) -> Rect:
+    """Linha do indicador ``i``: três deles abrem um mapa de calor."""
+    return Rect(INDICADORES.x + 6, INDICADORES.y + 50 + 33 * i, INDICADORES.w - 12, 32)
+
+
 def linha_do_plano(i: int) -> Rect:
     """Linha do edifício ``i`` no painel "Onde construir?"."""
     return Rect(RAIO_X.x + 8, RAIO_X.y + 56 + 22 * i, RAIO_X.w - 16, 21)

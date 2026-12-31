@@ -25,11 +25,12 @@ from ecocity.interface.sessao import Sessao
 from ecocity.interface.som import Som
 from ecocity.interface.teclado import Teclado
 from ecocity.interface.terreno import Terreno
-from ecocity.interface.vida import Vida
+from ecocity.interface.vida import Flutuante, Vida
 from ecocity.interface.vista import Vista
 from ecocity.nucleo.mapa import Casa
 
 ESQUERDO, MEIO, DIREITO = 1, 2, 3
+TRANSICAO_MS = 260
 
 
 class App(Vista, Teclado, Cliques):
@@ -49,6 +50,10 @@ class App(Vista, Teclado, Cliques):
         self._agarrado: tuple[int, int] | None = None  # onde se carregou no mapa
         self._a_arrastar = False
         self.montra: Montra | None = None  # só há com uma janela aberta
+        self._efeitos_vistos = 0  # as jogadas que já mostraram o que mudaram
+        self._anterior: pygame.Surface | None = None  # a imagem de onde vem a transição
+        self._transicao = 1.0
+        self._aberto: tuple | None = None  # o que estava aberto na última imagem
         self._vista_seguida = None  # a última decisão a que a câmara foi
         self.rato = (-1, -1)
         self.escolhas = Escolhas(
@@ -141,6 +146,7 @@ class App(Vista, Teclado, Cliques):
         self._acertar_mapa()
         self.passeio.limpar()
         self.vida.limpar()
+        self._efeitos_vistos = len(self.sessao.efeitos)
 
     def _avisar_espera(self, nivel: str | None) -> None:
         """Criar um mundo pára o jogo um instante: diz-se antes, para não parecer avariado."""
@@ -177,13 +183,46 @@ class App(Vista, Teclado, Cliques):
             self.montra.passar_tempo(ms)
         estado = self.sessao.estado
         self.vida.passar_tempo(estado, ms, mapa.imagens(estado))
+        self._mostrar_efeitos()
+        self._transicao = min(1.0, self._transicao + ms / TRANSICAO_MS)
         self._seguir_decisao()
         self.disposicao.camara.passar_tempo(ms)
         if self.som:
             self.som.tocar(self.sessao.sons)
         self.sessao.sons.clear()
 
+    def _mostrar_efeitos(self) -> None:
+        """Faz subir do edifício o que a última jogada mudou na cidade."""
+        novos = self.sessao.efeitos[self._efeitos_vistos :]
+        self._efeitos_vistos = len(self.sessao.efeitos)
+        if movimento.ligado():
+            self.vida.textos += [Flutuante(e.casa, e.linhas) for e in novos if e.casa and e.linhas]
+
+    @property
+    def _o_que_esta_aberto(self) -> tuple:
+        sessao = self.sessao
+        return (
+            *(self.inicio_aberto, self.ajuda_aberta, self.pausa_aberta, self.opcoes_abertas),
+            *(self.nivel_aberto, self.janela_do_estudo, self._fim_a_vista, self.paineis),
+            *(bool(sessao.planeamento), bool(sessao.conversa), bool(sessao.seguido)),
+            *(sessao.ver_estilo, sessao.ver_pesquisa, sessao.mapa_de_calor),
+            self.escolhas.separador,
+        )
+
     def desenhar(self, ecra: pygame.Surface) -> None:
+        """Quando se abre ou fecha alguma coisa, a imagem nova aparece por cima da anterior."""
+        aberto = self._o_que_esta_aberto
+        if movimento.ligado() and self._aberto not in (None, aberto):
+            self._anterior, self._transicao = ecra.copy(), 0.0
+        self._aberto = aberto
+        self._desenhar_tudo(ecra)
+        if self._anterior and self._transicao < 1 and self._anterior.get_size() == ecra.get_size():
+            self._anterior.set_alpha(round(255 * (1 - self._transicao) ** 2))
+            ecra.blit(self._anterior, (0, 0))
+        else:
+            self._anterior = None
+
+    def _desenhar_tudo(self, ecra: pygame.Surface) -> None:
         sessao, rato = self.sessao, self.rato
         coberto = self._janela_aberta or self._fim_a_vista
         self._tapar()

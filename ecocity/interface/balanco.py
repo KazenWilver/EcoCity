@@ -12,6 +12,10 @@ from ecocity.nucleo.simulacao import receita
 POUCO = 1.0  # mudanças mais pequenas não se mostram
 
 
+def _com_sinal(valor: int, de_que: str) -> str:
+    return f"{'+' if valor > 0 else '−'}{abs(valor)} {de_que}"
+
+
 @dataclass(frozen=True)
 class Efeito:
     """O que uma jogada muda por si, antes de a cidade viver o turno."""
@@ -29,9 +33,9 @@ class Efeito:
         """O que se escreve por cima do edifício, com ``True`` se for bom."""
         linhas = []
         if self.moedas:
-            linhas.append((f"{self.moedas:+d} por turno", self.moedas > 0))
+            linhas.append((_com_sinal(self.moedas, "moedas por turno"), self.moedas > 0))
         for area, valor in self.areas[:2]:
-            linhas.append((f"{round(valor):+d} {AREAS[area]}", valor > 0))
+            linhas.append((_com_sinal(round(valor), AREAS[area]), valor > 0))
         return linhas
 
 

@@ -43,6 +43,8 @@ class Teclado:
             self.disposicao.ver_distrito(1 - HUMANO, self.livre)
         elif tecla == pygame.K_t:
             self.disposicao.ver_tudo(self.livre)
+        elif tecla == pygame.K_m:
+            self.sessao.alternar_calor()
         elif tecla == pygame.K_TAB:
             self._mudar_paineis()
         elif tecla == pygame.K_LEFT:
@@ -64,7 +66,11 @@ class Teclado:
         elif tecla == pygame.K_ESCAPE:
             if self.sessao.planeamento:
                 self.sessao.alternar_plano()
-            elif not self._largar():
+            elif self._largar():
+                pass
+            elif self.sessao.mapa_de_calor:
+                self.sessao.alternar_calor(self.sessao.mapa_de_calor)
+            else:
                 self.pausa_aberta = True  # já não havia nada para fechar
 
     def _tecla_no_inicio(self, tecla: int) -> None:

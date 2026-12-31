@@ -156,7 +156,9 @@ def dica_no_mapa(sessao: Sessao, casa: Casa) -> list[str]:
     if melhoria and not estado.edificios[casa].melhorado and estado.edificios[casa].dono == HUMANO:
         linhas.append(f"Pode melhorar para {melhoria.nome}: {melhoria.custo}")
     if moradores := sessao.moradores_de(casa):
-        linhas.append(f"Vivem aqui {len(moradores)}. Clica para ver a ficha")
+        contentes = round(100 * sessao.animo.get(casa, 0))
+        linhas.append(f"Vivem aqui {len(moradores)}, com satisfação de {contentes}")
+        linhas.append("Clica para ver a ficha")
     elif dados.moradores:
         linhas.append("Ainda ninguém vive aqui")
     return linhas
