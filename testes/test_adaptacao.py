@@ -274,7 +274,7 @@ def test_o_perfil_fica_guardado_e_o_desafio_continua(tmp_path):
     assert lido == perfil
     assert (lido.partidas, lido.desafio) == (1, segue.desafio.valor)
     assert set(json.loads(ficheiro.read_text(encoding="utf-8"))) == {
-        "desafio", "estrelas", "partidas", "vitorias",
+        "desafio", "estrelas", "partidas", "vitorias", "niveis", "estilo", "som",
     }  # fmt: skip
     assert Acompanhamento(REGRAS, BASE, HUMANO, None, lido).desafio.valor == lido.desafio
 
@@ -288,6 +288,13 @@ def test_um_perfil_estragado_comeca_de_novo(tmp_path, texto):
     ficheiro = tmp_path / "jogador.json"
     ficheiro.write_text(texto, encoding="utf-8")
     assert carregar_perfil(ficheiro) == PerfilDoJogador()
+
+
+def test_um_perfil_antigo_continua_a_servir(tmp_path):
+    ficheiro = tmp_path / "jogador.json"
+    antigo = '{"desafio": 0.5, "estrelas": 3, "partidas": 2, "vitorias": 1}'
+    ficheiro.write_text(antigo, encoding="utf-8")
+    assert carregar_perfil(ficheiro) == PerfilDoJogador(0.5, 3, 2, 1)
 
 
 def test_se_nao_conseguir_guardar_o_jogo_continua(tmp_path):

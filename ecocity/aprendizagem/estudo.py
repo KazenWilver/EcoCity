@@ -11,12 +11,13 @@ from random import Random
 from uuid import uuid4
 
 from ecocity.aprendizagem.historico import ENTRADAS, Historico
+from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
 from ecocity.nucleo.accoes import Accao, Construir, Demolir
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.regras import Regras
 
-PASTA = Path(__file__).resolve().parents[2] / "partidas"
+PASTA = RAIZ / "partidas"
 VERSAO = 1
 ADVERSARIO = "reactivo"  # o mesmo das partidas de treino
 

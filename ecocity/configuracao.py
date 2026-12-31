@@ -1,9 +1,19 @@
 """Leitura dos parâmetros do jogo e da IA a partir de ficheiros TOML."""
 
+import sys
 import tomllib
 from pathlib import Path
 
-PASTA_CONFIG = Path(__file__).resolve().parent.parent / "config"
+
+def _raiz() -> Path:
+    """No executável é a pasta do ``.exe``: a configuração fica à vista de quem joga."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path(__file__).resolve().parents[1]
+
+
+RAIZ = _raiz()
+PASTA_CONFIG = RAIZ / "config"
 
 
 class ErroConfiguracao(Exception):

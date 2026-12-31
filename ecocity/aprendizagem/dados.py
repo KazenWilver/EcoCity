@@ -9,6 +9,7 @@ from pathlib import Path
 from ecocity.agentes.estilos import FAMILIAS
 from ecocity.agentes.presidentes import criar
 from ecocity.aprendizagem.historico import ENTRADAS, Historico
+from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
 from ecocity.nucleo.accoes import aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
@@ -16,7 +17,7 @@ from ecocity.nucleo.estado import estado_inicial
 from ecocity.nucleo.indicadores import ids
 from ecocity.nucleo.regras import Regras
 
-FICHEIRO = Path(__file__).resolve().parents[2] / "dados" / "estilos.csv"
+FICHEIRO = RAIZ / "dados" / "estilos.csv"
 
 TREINO, VALIDACAO, TESTE, TESTE_NOVO = "treino", "validacao", "teste", "teste_novo"
 CONHECIDAS, NOVA = ("gosto", "meta", "alarme"), "objectivo"

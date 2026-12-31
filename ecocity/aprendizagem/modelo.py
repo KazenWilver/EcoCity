@@ -10,8 +10,9 @@ from math import exp
 from pathlib import Path
 
 from ecocity.aprendizagem.historico import ENTRADAS, Historico
+from ecocity.configuracao import RAIZ
 
-FICHEIRO = Path(__file__).resolve().parents[2] / "modelos" / "estilo.json"
+FICHEIRO = RAIZ / "modelos" / "estilo.json"
 VERSAO = 1  # muda quando o formato do ficheiro muda
 ARVORE = "arvore"
 
