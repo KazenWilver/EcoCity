@@ -180,7 +180,7 @@ agua = -3
 moradores = 0
 empregos = 10
 poluicao = 6
-rendimento = 40
+rendimento = 70
 
 [edificios.central_gasoleo]
 nome = "Central a gasóleo"
@@ -290,7 +290,7 @@ muda = { empregos = 8, energia = -3, rendimento = 10, manutencao = 3 }
 nome = "Fábrica limpa"
 texto = "Os filtros cortam quase toda a poluição."
 custo = 110
-muda = { poluicao = 1, empregos = 12, rendimento = 50, manutencao = 4 }
+muda = { poluicao = 1, empregos = 12, rendimento = 85, manutencao = 4 }
 
 [melhorias.central_gasoleo]
 nome = "Central com filtros"

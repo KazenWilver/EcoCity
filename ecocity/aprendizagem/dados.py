@@ -23,10 +23,10 @@ TREINO, VALIDACAO, TESTE, TESTE_NOVO = "treino", "validacao", "teste", "teste_no
 CONHECIDAS, NOVA = ("gosto", "meta", "alarme"), "objectivo"
 # O número de uma partida é a sua semente e diz a que conjunto pertence.
 NUMEROS = {
-    TREINO: range(0, 2736),
-    VALIDACAO: range(3000, 3456),
-    TESTE: range(8000, 8456),
-    TESTE_NOVO: range(9000, 9480),
+    TREINO: range(20000, 22736),
+    VALIDACAO: range(23000, 23456),
+    TESTE: range(28000, 28456),
+    TESTE_NOVO: range(29000, 29480),
 }
 # Contra o Aleatório, que vai à falência, muitas partidas acabavam antes do turno 10.
 ADVERSARIO = "reactivo"

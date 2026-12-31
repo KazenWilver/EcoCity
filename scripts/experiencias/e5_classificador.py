@@ -116,8 +116,8 @@ def metodo(dados: pd.DataFrame) -> str:
         f"Treino com semente {SEMENTE}. Teste com {quantas[TESTE_NOVO]} partidas de uma família "
         f"de jogadores que o treino nunca viu e {quantas[TESTE]} de famílias conhecidas. O "
         "intervalo do F1 macro vem de 1000 sorteios das partidas de teste. Não conta a sorte do "
-        f"treino, que se fez uma vez. A regra de escolha usa só a validação: ganhou "
-        f"{NOMES[_escolhido(dados)]}."
+        "treino, que se fez uma vez. Escolhe-se quem melhor prevê uma família deixada de fora do "
+        f"treino: ganhou {NOMES[_escolhido(dados)]}."
     )
 
 
