@@ -4,7 +4,20 @@ Todos os recursos do EcoCity que não são código escrito para o projecto.
 
 ## Imagens
 
-Não há ficheiros de imagem. Os edifícios, os ícones, as pessoas e o mapa são desenhados por código, em `ecocity/interface/icones.py` e `mapa.py`.
+As imagens de `ecocity/interface/sprites/` foram feitas por nós a partir de modelos 3D de **Kenney** (kenney.nl), todos com licença **CC0 1.0**: domínio público, sem obrigação de citar. Descarregados das páginas do autor em OpenGameArt.
+
+| Pacote | Versão | Usado em |
+|---|---|---|
+| [City Kit (Suburban)](https://opengameart.org/content/city-kit-suburban) | 2.0 | Habitações, escola |
+| [City Kit (Commercial)](https://opengameart.org/content/city-kit-commercial) | 2.1 | Comércio, clínica |
+| [City Kit (Industrial)](https://opengameart.org/content/city-kit-industrial) | 2.0 | Indústria, central a gasóleo, reciclagem |
+| [City Kit (Roads)](https://opengameart.org/content/city-kit-roads) | 2.2 | Ruas |
+| [Nature Kit](https://opengameart.org/content/nature-kit) | 2.1 | Árvores, plantas, pedras |
+| [Mini Characters](https://opengameart.org/content/mini-characters) | 2.0 | Pessoas e a Kianda |
+| [Car Kit](https://opengameart.org/content/car-kit) | 3.1 | Carros |
+| [Watercraft Kit](https://opengameart.org/content/watercraft-kit) | – | Barcos |
+
+As cores, a composição de cada lote e as poses são nossas. A receita está em `ferramentas/sprites/`. O chão, o rio, o fumo e os painéis são desenhados por código.
 
 ## Sons
 
@@ -41,6 +54,8 @@ Não vão com o jogo.
 | Matplotlib | Matplotlib License, do tipo BSD | Gráficos |
 | pytest | MIT | Testes |
 | Ruff | MIT | Estilo do código |
+| three.js e Playwright | MIT e Apache 2.0 | Fotografar os modelos 3D |
+| Pillow | MIT-CMU | Recortar e juntar as imagens |
 
 ## Dados
 

@@ -5,7 +5,7 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.agentes.cidadao import Opcao
-from ecocity.interface import estilo, icones, kianda, raio_x, tema
+from ecocity.interface import estilo, kianda, raio_x, sprites, tema, tinta
 from ecocity.interface.disposicao import (
     AJUDA,
     ESTILO,
@@ -52,16 +52,18 @@ NOMES_RESTRICOES = {
 
 
 def _barra(ecra: pygame.Surface, rect: pygame.Rect, valor: float, cor: tuple) -> None:
-    pygame.draw.rect(ecra, tema.FUNDO, rect, border_radius=3)
+    tinta.rect(ecra, tema.FUNDO, rect, border_radius=3)
     if valor > 0:
         cheio = pygame.Rect(rect.x, rect.y, max(2, round(rect.w * valor / 100)), rect.h)
-        pygame.draw.rect(ecra, cor, cheio, border_radius=3)
+        tinta.rect(ecra, cor, cheio, border_radius=3)
 
 
 def _cidade(ecra: pygame.Surface, sessao: Sessao, jogador: int, x: int) -> None:
     cidade, resumo = sessao.estado.cidades[jogador], sessao.resumos[jogador]
     nome = sessao.nomes.titulos[jogador]
-    tema.escrever(ecra, nome, (x, 7), 14, tema.JOGADORES[jogador], True)
+    fim = tema.escrever(ecra, nome, (x, 7), 14, tema.JOGADORES[jogador], True).right
+    ids = f"IDS {tema.numero(resumo.ids)}"
+    tema.escrever(ecra, ids, (fim + 10, 7), 14, tema.TEXTO, True)
     negativos = cidade.turnos_negativos
     if negativos:
         limite = sessao.regras["economia"]["turnos_falencia"]
@@ -74,7 +76,7 @@ def _cidade(ecra: pygame.Surface, sessao: Sessao, jogador: int, x: int) -> None:
 
 
 def topo(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
-    ecra.fill(tema.PAINEL, TOPO)
+    tinta.vidro(ecra, tema.VIDRO, TOPO)
     estado = sessao.estado
     tema.escrever(ecra, "EcoCity", (16, TOPO.centery), 24, tema.DESTAQUE, True, "midleft")
     turno = f"Turno {estado.turno} de {sessao.regras.turnos}"
@@ -99,7 +101,7 @@ def topo(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
 
     for rect, texto in ((INICIO, "Menu"), (AJUDA, "Ajuda")):
         cor = tema.CONTORNO if rect.collidepoint(rato) else tema.PAINEL_CLARO
-        pygame.draw.rect(ecra, cor, rect, border_radius=6)
+        tinta.rect(ecra, cor, rect, border_radius=6)
         tema.escrever(ecra, texto, rect.center, 15, negrito=True, ancora="center")
 
 
@@ -124,7 +126,7 @@ def _botao_estilo(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     if sessao.demo:
         return
     cor = tema.CONTORNO if ESTILO.collidepoint(rato) else tema.PAINEL_CLARO
-    pygame.draw.rect(ecra, cor, ESTILO, border_radius=5)
+    tinta.rect(ecra, cor, ESTILO, border_radius=5)
     texto = "F5: a tua carta" if sessao.estudo else "F5: o teu estilo e a missão"
     tema.escrever(ecra, texto, ESTILO.center, 13, negrito=True, ancora="center")
 
@@ -177,10 +179,10 @@ def indicadores(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         _barra(ecra, barra.move(0, 13), dele, tema.JOGADORES[RIVAL])
         if id_ in minimos:
             alvo = barra.x + round(barra.w * minimos[id_] / 100)
-            pygame.draw.line(ecra, tema.TEXTO, (alvo, barra.y - 3), (alvo, barra.bottom + 2), 2)
+            tinta.line(ecra, tema.TEXTO, (alvo, barra.y - 3), (alvo, barra.bottom + 2), 2)
         if em_missao:
             alvo = barra.x + round(barra.w * missao.alvo / 100)
-            pygame.draw.line(ecra, tema.DESTAQUE, (alvo, barra.y - 3), (alvo, barra.bottom + 2), 2)
+            tinta.line(ecra, tema.DESTAQUE, (alvo, barra.y - 3), (alvo, barra.bottom + 2), 2)
         for x, nota in zip(colunas, (minha, dele), strict=True):
             tema.escrever(ecra, f"{nota:.0f}", (x, y + 12), 16, cor, ancora="midright")
             cor = tema.TEXTO
@@ -201,9 +203,9 @@ def _guia(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         if i < guia.i:
             tema.visto(ecra, centro, True)
         else:
-            pygame.draw.circle(ecra, tema.TEXTO, centro, 7, 0 if i == guia.i else 2)
+            tinta.circle(ecra, tema.TEXTO, centro, 7, 0 if i == guia.i else 2)
     cor = tema.CONTORNO if FECHAR_GUIA.collidepoint(rato) else tema.PAINEL_CLARO
-    pygame.draw.rect(ecra, cor, FECHAR_GUIA, border_radius=6)
+    tinta.rect(ecra, cor, FECHAR_GUIA, border_radius=6)
     tema.escrever(ecra, "Fechar guia", FECHAR_GUIA.center, 13, negrito=True, ancora="center")
 
 
@@ -241,13 +243,16 @@ def _pesquisa(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None) -> None:
     tema.escrever(ecra, texto, (x, y + 186), 13, tema.TEXTO_FRACO)
 
 
+TRABALHAR = "Trabalhar: "
+
+
 def descrever(sessao: Sessao, opcao: Opcao) -> str:
     """O que o cidadão faz, em poucas palavras."""
     if opcao.destino is None:
         return "Ficar em casa"
     if opcao.destino.actividade == EMPREGO:
         tipo = sessao.estado.edificios[opcao.destino.casa].tipo
-        return f"Trabalhar: {sessao.regras.edificios[tipo].nome}"
+        return f"{TRABALHAR}{sessao.regras.edificios[tipo].nome}"
     return VERBOS[opcao.destino.actividade]
 
 
@@ -265,7 +270,8 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
     area, cidadao, escolhida = RAIO_X, ficha.cidadao, ficha.decisao.escolhida
     regras = sessao.regras["cidadaos"]
     tema.moldura(ecra, area, "")
-    ecra.blit(icones.icone(ficha.perfil.id, 34), (area.x + 12, area.y + 8))
+    retrato = sprites.icone(ficha.perfil.id, tinta.px(44))
+    tinta.blit(ecra, retrato, True, topleft=(area.x + 8, area.y + 3))
     x, y = area.x + 54, area.y + 7
     cor = tema.JOGADORES[ficha.quem.jogador]
     tema.escrever(ecra, f"{ficha.nome}, {ficha.perfil.nome.lower()}", (x, y), 17, cor, True)
@@ -280,7 +286,7 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
     barra = pygame.Rect(x + 108, y + 4, 120, 10)
     _barra(ecra, barra, 100 * cidadao.satisfacao, cor)
     limite = barra.x + round(barra.w * regras["limiar"])
-    pygame.draw.line(ecra, tema.DESTAQUE, (limite, barra.y - 3), (limite, barra.bottom + 2), 2)
+    tinta.line(ecra, tema.DESTAQUE, (limite, barra.y - 3), (limite, barra.bottom + 2), 2)
     texto = f"turnos maus: {cidadao.turnos_mal} de {regras['paciencia']}"
     tema.escrever(ecra, texto, (area.right - 14, y), 13, cor, ancora="topright")
 
@@ -305,7 +311,9 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
     for i, opcao in enumerate(_opcoes_da_ficha(ficha)):
         linha, eleita = y + 22 + 22 * i, opcao is escolhida
         cor = tema.DESTAQUE if eleita else tema.TEXTO
-        tema.escrever(ecra, descrever(sessao, opcao), (x, linha), 13, cor, eleita)
+        # Nesta coluna não cabe "Trabalhar: Estação de água": basta o nome do sítio.
+        texto = descrever(sessao, opcao).removeprefix(TRABALHAR)
+        tema.escrever(ecra, texto, (x, linha), 13, cor, eleita)
         custo = f"{opcao.destino.custo:g}" if opcao.destino else "0"
         for coluna, valor in zip(colunas, (custo, f"{100 * opcao.utilidade:.0f}"), strict=True):
             tema.escrever(ecra, valor, (coluna, linha), 13, cor, eleita, "topright")
@@ -339,7 +347,7 @@ def _plano(ecra: pygame.Surface, plano: Planeamento) -> None:
     for i in range(len(plano.tipos)):
         linha, em_foco = linha_do_plano(i), i == plano.foco
         if em_foco:
-            pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=5)
+            tinta.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=5)
         cor = tema.DESTAQUE if em_foco else tema.TEXTO
         tema.escrever(ecra, f"{i + 1}. {plano.nome(i)}", (x, linha.y + 1), 14, cor, em_foco)
         casa = plano.casas[i] if plano.casas else None
@@ -376,7 +384,7 @@ def _plano(ecra: pygame.Surface, plano: Planeamento) -> None:
     x_cor, y = x, area.bottom - 22
     for familia, quantas in plano.contar_motivos():
         quadrado = pygame.Rect(x_cor, y + 1, 14, 14)
-        pygame.draw.rect(ecra, tema.RESTRICOES[familia], quadrado, border_radius=2)
+        tinta.rect(ecra, tema.RESTRICOES[familia], quadrado, border_radius=2)
         letra = tema.LETRAS_DAS_RESTRICOES[familia]
         tema.escrever(ecra, letra, quadrado.center, 11, tema.TEXTO, True, "center")
         texto = f"{NOMES_RESTRICOES[familia]} {quantas}"
@@ -389,7 +397,7 @@ def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         return
     sobre = PESQUISA.collidepoint(rato)
     cor = tema.CONTORNO if sobre else tema.PAINEL_CLARO
-    pygame.draw.rect(ecra, cor, PESQUISA, border_radius=6)
+    tinta.rect(ecra, cor, PESQUISA, border_radius=6)
     texto = "F2: ver Raio-X" if sessao.ver_pesquisa else "F2: ver pesquisa"
     if sessao.seguido:
         texto = "Esc: fechar ficha"

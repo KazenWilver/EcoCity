@@ -31,7 +31,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 14. [Parte 9: Q-learning](#14-parte-9-q-learning)
 15. [Parte 10: níveis, equilíbrio e acabamento](#15-parte-10-níveis-equilíbrio-e-acabamento)
 16. [Parte 11: experiências](#16-parte-11-experiências)
-17. [Resumo para rever antes da defesa](#17-resumo-para-rever-antes-da-defesa)
+17. [Parte 12: auditoria e mundo visual](#17-parte-12-auditoria-e-mundo-visual)
+18. [Resumo para rever antes da defesa](#18-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -661,7 +662,7 @@ A interface é a janela do jogo. Mostra o estado e transforma cliques em acçõe
 |---|---|
 | `sessao.py` | Sabe de quem é a vez, o edifício escolhido e o que dizer ao jogador. Não usa Pygame |
 | `disposicao.py`, `tema.py` | Onde fica cada zona da janela; cores e letras |
-| `icones.py`, `mapa.py`, `menu.py`, `paineis.py`, `janelas.py` | Desenham cada zona |
+| `mapa.py`, `menu.py`, `paineis.py`, `janelas.py` | Desenham cada zona |
 | `app.py` | Abre a janela, lê o rato e o teclado, desenha |
 
 Para jogar: `python -m ecocity`.
@@ -707,6 +708,8 @@ Para jogar: `python -m ecocity`.
 **Porquê.** Cada zona tem uma posição fixa e simples. O jogo cabe num portátil e num projector.
 
 **Rejeitado.** Recalcular tudo para cada tamanho. É trabalho sem ganho para um jogo com um mapa fixo.
+
+**Mudou na Parte 12.** O mapa deixou de ser fixo, por isso o ganho passou a existir. Ver [17.4](#174-ecrã-inteiro-e-câmara-).
 
 ### 7.6 As cores não são a única pista ✅
 
@@ -1523,6 +1526,8 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 **Porquê.** Meio segundo com a imagem parada parece uma avaria.
 
+**Mudou na Parte 12.** Pensa noutro processo, e não noutra *thread*. Ver 17.9.
+
 **Nos testes** pensa em primeiro plano, para não dependerem do tempo.
 
 ### 12.13 A demonstração ✅
@@ -2140,7 +2145,7 @@ Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 ×
 
 | Informação | Cor | E também |
 |---|---|---|
-| De quem é um edifício | Azul ou laranja | O da cidade 2 tem um canto cheio |
+| De quem é um edifício | Azul ou laranja | A bandeira: quadrada na cidade 1, triangular na 2 |
 | Casa riscada pelo CSP | Uma por família | A letra da família |
 | Objectivo cumprido | Verde | Um visto; por cumprir, um círculo vazio |
 | Edifício que polui, na Kianda | Vermelho | A letra P |
@@ -2149,9 +2154,9 @@ Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 ×
 
 ### 15.11 Os sons são feitos por nós ✅
 
-**O que é.** Um programa, `scripts/criar_sons.py`, faz oito sons curtos com ondas e ruído. Os desenhos também são feitos em código.
+**O que é.** Um programa, `scripts/criar_sons.py`, faz oito sons curtos com ondas e ruído. As imagens, desde a Parte 12, são de outros: ver 17.3.
 
-**Porquê.** Não há licenças de outros para cumprir. E qualquer pessoa os pode voltar a criar iguais.
+**Porquê.** Não há licenças de outros para cumprir nos sons. E qualquer pessoa os pode voltar a criar iguais.
 
 **Cada som repete algo que já se vê.** Quem joga sem som não perde nada. Desliga-se na pausa, e fica assim.
 
@@ -2397,7 +2402,160 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ---
 
-## 17. Resumo para rever antes da defesa
+## 17. Parte 12: auditoria e mundo visual
+
+Antes do relatório, o jogo inteiro foi revisto contra a grelha de avaliação. O que estava fraco era o aspecto, o espaço e alguma falta de fluidez.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/interface/camara.py` | Converte casas em pontos do ecrã e o contrário; desliza e aproxima. Não usa Pygame |
+| `ecocity/interface/sprites.py` | Carrega as imagens e reduz cada uma ao tamanho pedido |
+| `ecocity/interface/terreno.py` | Pinta o chão, o rio e a paisagem, aos bocados |
+| `ecocity/interface/mapa.py` | Desenha a cidade por ordem de profundidade e os avisos por cima |
+| `ecocity/interface/vida.py` | Fumo, pó, carros e barcos |
+| `ecocity/interface/tinta.py` | Desenha os painéis nítidos em qualquer tamanho de ecrã |
+| `ferramentas/sprites/` | A receita que transforma os modelos em imagens |
+
+### 17.1 O que a auditoria encontrou ✅
+
+| Critério da grelha | O que já estava bem | O que faltava |
+|---|---|---|
+| Criatividade e valor educativo | Rio partilhado, equipa, Kianda | A cidade não parecia uma cidade: a causa e o efeito só se liam em números |
+| Agentes | PEAS, fichas, torneio | As pessoas deslizavam como peças; não se via quem eram |
+| Pesquisa | Cinco algoritmos medidos | Nada em falta |
+| CSP | Medido e confrontado com o OR-Tools | Nada em falta |
+| Lógica | Motor próprio, "Porquê?" | Nada em falta |
+| Aprendizagem | Três modelos, Q-learning | F1 de 0,76, abaixo da meta: assumido (13.5) |
+| Interface e funcionamento | Níveis, guia, guardar | Janela pequena, mapa preso, desenhos simples, solavancos enquanto o rival pensa |
+| Testes e relatório | Testes e sete experiências | O relatório, na Parte 13 |
+
+**O que ficou por resolver, e porquê.** O F1 de 0,76 depende dos dados simulados: subi-lo à força seria ajustar o modelo ao teste. E falta o teste com pessoas, que só se faz com pessoas.
+
+**Consequência.** Esta parte mexe na janela e na velocidade. As regras, os níveis e os modelos treinados ficam iguais. Se mudassem, as sete experiências da Parte 11 deixavam de valer.
+
+### 17.2 Vista isométrica ✅
+
+**O que é.** Cada casa do mapa é um losango duas vezes mais largo do que alto. Vêem-se duas paredes e o telhado de cada edifício.
+
+**A conta.** Uma casa `(x, y)` fica em `((x − y) · L/2, (x + y) · L/4)`, em que `L` é a largura do losango. Exemplo com `L = 96`: a casa `(6, 5)` fica em `(48, 264)`.
+
+**Porquê.** É a vista clássica dos jogos de cidades. Mostra volume sem precisar de 3D durante o jogo.
+
+**Como se sabe onde se clicou.** Faz-se a conta ao contrário: do ponto do ecrã à casa. Um teste vai e volta em todas as casas e com as 11 aproximações.
+
+**O que tapa o quê.** Desenha-se por ordem de `x + y`: primeiro o que está longe, no fim o que está perto.
+
+**Limitação.** Um edifício alto tapa a casa de trás. Por isso, para ver ou demolir, também conta apontar ao telhado. Para construir, conta só o chão.
+
+**Pergunta provável.** "Isto é 3D?" Não. São imagens planas, postas por ordem.
+
+**O que não muda.** Por dentro, o mapa continua a ser uma grelha. O A\*, o CSP e o Minimax não sabem que a vista mudou.
+
+### 17.3 Imagens prontas, de domínio público ✅
+
+**O que é.** Os edifícios, as pessoas, os carros e as árvores vêm dos pacotes de Kenney, com licença CC0. São modelos 3D, fotografados uma vez, com a mesma câmara e a mesma luz. O jogo só usa as imagens.
+
+**Porquê.** Tudo tem o mesmo estilo. Misturar imagens de autores diferentes dava uma manta de retalhos.
+
+**O que é nosso.** A composição de cada lote, por exemplo a cruz da clínica, a bandeira da escola e o candongueiro azul e branco.
+
+**Como se fez.** `ferramentas/sprites/` tem a receita: 96 imagens, cerca de 2 MB. Só serve para as refazer; o jogo não precisa dela. A origem de cada pacote está em `CREDITOS.md`.
+
+**Segurança.** Dos ficheiros descarregados só se aproveitaram modelos, imagens e texto. Não se executou nada do que veio.
+
+**Rejeitado.** Desenhar em 3D durante o jogo: exigia outra biblioteca e uma placa gráfica melhor.
+
+### 17.4 Ecrã inteiro e câmara ✅
+
+**O que é.** O jogo abre em ecrã inteiro e o mapa ocupa tudo. Os painéis ficam por cima e a tecla Tab esconde-os. Desliza-se com o rato, com W, A, S e D ou no mapa pequeno. A roda aproxima e afasta.
+
+**Porquê.** A cidade deixa de estar presa a um rectângulo. Isto substitui a decisão 7.5.
+
+**Arrastar ou clicar.** O clique no mapa só conta ao largar o botão, e só se o rato andou menos de 5 pontos. Assim, ninguém constrói sem querer ao deslizar.
+
+**Letras nítidas.** Os painéis pensam numa janela de 1280 × 720, mas cada letra é desenhada já no tamanho final. Antes esticava-se a imagem toda.
+
+**O chão pinta-se em quadrados** de 512 pontos, que ficam guardados. Ao construir, só se repintam os quadrados onde algo mudou.
+
+### 17.5 Cidade grande, só no jogo livre ✅
+
+**O que é.** No jogo livre escolhe-se o tamanho do mapa: **Normal**, 20 × 12, ou **Grande**, com 30 × 18 casas e 35 turnos. Cada cidade passa de 120 para 270 casas onde pode construir, já com a margem do rio.
+
+**Porquê só aí.** Os níveis foram calibrados e as experiências medidas no mapa normal.
+
+**O que isto prova.** Os agentes jogam no mapa grande sem se mudar uma linha deles. Contra a Utilidade, numa partida de teste, o Minimax acabou com IDS 95,3 contra 95,2.
+
+**Limitação.** O Q-learning e o modelo do estilo treinaram no mapa normal. No grande jogam, mas não se mediu quão bem.
+
+**Onde se muda.** `config/jogo.toml`, em `[tamanhos]`. Cada tamanho diz só o que é diferente.
+
+### 17.6 As pessoas andam mesmo ✅
+
+**O que é.** Cada perfil tem figuras próprias, com oito imagens de passada em quatro direcções. O caminho é o que o A\* escolheu, como antes.
+
+**Pela berma.** Cada um anda pela sua direita, por isso quem vai e quem vem não se atravessam. Os carros fazem o mesmo na faixa.
+
+**A passada depende da distância**, e não do tempo. Assim os pés não escorregam.
+
+### 17.7 O que se vê diz a verdade ✅
+
+**O que é.** O fumo sai só dos edifícios que poluem. O rio muda de cor com a saúde. Na seca, a erva seca. Uma cidade com menos de metade da energia escurece. Por cima das casas sem água ou sem luz aparece um balão com uma gota ou um raio. Num rio doente já não há barcos.
+
+**Porquê.** Um efeito bonito que não quer dizer nada distrai. Num jogo educativo, a imagem também ensina.
+
+**O que é só enfeite:** os carros, os barcos e as árvores fora dos distritos. Não entram nas contas, e um teste confirma-o.
+
+**O ecrã inicial também é uma demonstração.** Por trás do menu, o Reactivo e o Q-learning constroem duas cidades a sério.
+
+### 17.8 A rua tapada explica-se ✅
+
+**O problema.** Se todas as casas à volta da tua rua tiverem edifícios, não sobra por onde a estrada sair. O jogo mostrava 745 moedas e o menu todo cinzento, sem dizer porquê.
+
+**O que é.** Agora a mensagem diz o que se passa e que edifício vale a pena demolir. Escolhe o que abre mais casas; em caso de empate, um sem moradores e barato. E avisa antes, quando uma construção vai tapar a última saída.
+
+**Como.** Percorre-se a rua e contam-se as casas livres a que ela chega. É a mesma função que o Minimax e a Utilidade já usavam para não se fecharem.
+
+**Porque não se mudou a regra.** Proibir a jogada mudava as regras, e as experiências deixavam de valer.
+
+**Quem cai nisto.** O Reactivo, sempre: em 8 partidas contra si próprio, ficou tapado no turno 10. É um bom exemplo do que falta a quem decide sem olhar para a frente. A Utilidade, o Q-learning e o Minimax nunca ficaram.
+
+### 17.9 C++: medido e recusado ✅
+
+**A pergunta.** A imagem aos solavancos enquanto o rival pensa. Reescrever uma parte em C++ resolvia?
+
+**O que se mediu.** O Minimax demora cerca de 0,8 segundos por jogada. O tempo está espalhado por dezenas de funções pequenas; a mais cara leva 6 %. Não há um ponto único para acelerar.
+
+**O problema verdadeiro.** Em Python só uma *thread* corre de cada vez. Enquanto o rival pensava, a imagem descia de 60 para 40 por segundo.
+
+**A solução.** O rival pensa noutro **processo**, com o seu próprio Python. A janela fica com um núcleo só para ela. Enviar a cidade custa menos de 1 milésimo de segundo.
+
+**Rejeitado.** C++: obrigava a escrever as regras duas vezes, e as duas versões podiam discordar. Também tornava a IA mais difícil de explicar. E não resolvia a espera: só a encurtava.
+
+**Rejeitado também.** Trocar de *thread* mais vezes por segundo. Mediu-se: a decisão chegou a demorar 5 segundos.
+
+**Se o outro processo falhar**, o rival volta a pensar dentro da janela. O jogo não pára.
+
+### 17.10 O que medimos ✅
+
+Num computador com ecrã de 1920 × 1080, numa cidade com 20 edifícios de cada lado:
+
+| Medida | Rival noutra *thread* | Rival noutro processo |
+|---|---|---|
+| Imagens por segundo, enquanto ele pensa | 40 | 60 |
+| Pior imagem enquanto ele pensa | 11,3 ms | 6,4 ms |
+| Decisão do Minimax | igual | igual |
+
+Desenhar uma imagem demora em média 5,1 ms. O limite para 60 por segundo são 16,7 ms. O desenho antigo demorava 2,5 ms, mas só em 1280 × 720.
+
+Ao mudar de aproximação, o chão novo pinta-se de uma vez: 17 a 73 ms, uma só imagem.
+
+**O que os testes apanharam.** A câmara ia atrás de cada jogada do rival e tirava a cidade de quem jogava do ecrã. Agora só segue uma decisão quando se está a rever.
+
+**Limitação.** Sair do ecrã inteiro com F11 pára a imagem quase 2 segundos: é o tempo que o Windows leva a mudar.
+
+---
+
+## 18. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|

@@ -82,6 +82,10 @@ class Regras:
         trocadas = {s: self.dados[s] | valores for s, valores in mudancas.items()}
         return Regras(self.dados | trocadas, self.estimar_trajectos)
 
+    def do_tamanho(self, id_: str) -> "Regras":
+        """As regras para uma cidade de outro tamanho, no jogo livre."""
+        return self.com(self.dados["tamanhos"][id_].get("muda", {}))
+
     @property
     def turnos(self) -> int:
         return self.dados["partida"]["turnos"]
@@ -326,6 +330,8 @@ def carregar_regras() -> Regras:
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)
         validar_desafio(regras)
+        for tamanho in regras["tamanhos"]:
+            _ = regras.do_tamanho(tamanho).mapa
         _validar_missoes(regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro

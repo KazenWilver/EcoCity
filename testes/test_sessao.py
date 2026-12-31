@@ -195,3 +195,41 @@ def test_demolir_a_unica_habitacao_diz_que_ficaram_sem_tecto(sessao):
     sessao.escolher(DEMOLIR)
     sessao.clicar_casa((6, 5))
     assert "Saíram por ficar sem habitação" in sessao.novidade
+
+
+def cercar(sessao, menos=()):
+    """Edifícios teus em todas as casas encostadas às tuas ruas, menos nas de ``menos``."""
+    mapa, inicial = REGRAS.mapa, montar()
+    a_volta = sorted(
+        {
+            vizinha
+            for rua in inicial.estradas
+            for vizinha in mapa.vizinhas(rua)
+            if mapa.pode_construir(HUMANO, vizinha) and inicial.livre(vizinha)
+        }
+    )
+    sessao._mudar(montar([("comercio", c) for c in a_volta if c not in menos]))
+    return a_volta
+
+
+def test_rua_tapada_diz_porque_e_como_se_sai(sessao):
+    a_volta = cercar(sessao)
+    assert not sessao.disponivel("habitacao")
+    casa, abertas = sessao.saida
+    assert casa in a_volta and abertas > 1
+    assert "Rua tapada" in sessao.mensagem and str(casa) in sessao.mensagem
+    sessao.escolher(DEMOLIR)
+    sessao.clicar_casa(casa)
+    while not sessao.vez_do_humano:
+        sessao.passar_tempo(ATRASO)
+    assert sessao.saida is None and sessao.disponivel("habitacao")
+
+
+def test_a_previsao_avisa_antes_de_tapar_a_ultima_saida(sessao):
+    ultima = cercar(sessao)[0]
+    cercar(sessao, menos=[ultima])
+    assert sessao.saida is None
+    sessao.escolher("comercio")
+    assert "tapa a última saída" in sessao.prever(ultima).texto
+    longe = max(sessao.casas_legais["comercio"], key=lambda c: abs(c[0] - ultima[0]))
+    assert "tapa" not in sessao.prever(longe).texto

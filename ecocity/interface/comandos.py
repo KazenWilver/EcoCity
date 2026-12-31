@@ -1,9 +1,9 @@
-"""A barra da demonstração, no lugar do menu de construção."""
+"""A barra da demonstração, no lugar do menu de construção, e os botões da vista."""
 
 import pygame
 
-from ecocity.interface import tema
-from ecocity.interface.disposicao import MENU
+from ecocity.interface import tema, tinta
+from ecocity.interface.disposicao import CENTRAR, MAIS, MENOS, MENU, PAINEIS, prender, prender_todas
 from ecocity.interface.sessao import Sessao
 
 PAUSA, PASSO, REPETIR = "pausa", "passo", "repetir"
@@ -20,7 +20,35 @@ def _dispor() -> dict[str, pygame.Rect]:
     return rects
 
 
-BOTOES = _dispor()
+BOTOES = prender_todas(_dispor(), "baixo")
+
+
+CAIXA = prender(BOTOES[PAUSA].unionall(list(BOTOES.values())), "baixo")
+DICAS = {"mais": "Aproximar", "menos": "Afastar", "centrar": "Ver a cidade", "paineis": "Painéis"}
+
+
+def vista(ecra: pygame.Surface, rato, paineis_abertos: bool) -> None:
+    """Os quatro botões ao lado do mapa pequeno."""
+    for nome, rect in zip(DICAS, (MAIS, MENOS, CENTRAR, PAINEIS), strict=True):
+        por_cima = rect.collidepoint(rato)
+        tinta.vidro(ecra, tema.VIDRO_CLARO if por_cima else tema.VIDRO, rect, 6, tema.BORDA)
+        x, y = rect.center
+        cor = tema.TEXTO
+        if nome in ("mais", "menos"):
+            tinta.line(ecra, cor, (x - 5, y), (x + 5, y), 2)
+            if nome == "mais":
+                tinta.line(ecra, cor, (x, y - 5), (x, y + 5), 2)
+        elif nome == "centrar":
+            tinta.polygon(ecra, cor, [(x - 7, y), (x, y - 7), (x + 7, y)])
+            tinta.rect(ecra, cor, (x - 4, y, 8, 6))
+        else:
+            tinta.rect(ecra, cor, (x - 8, y - 6, 16, 12), 1)
+            tinta.rect(ecra, cor, (x + 2, y - 6, 6, 12), 0 if paineis_abertos else 1)
+        if por_cima:
+            texto = f"{DICAS[nome]} (Tab)" if nome == "paineis" else DICAS[nome]
+            caixa = pygame.Rect(rect.right + 6, rect.y, tema.medir(texto, 13) + 16, rect.h)
+            tinta.vidro(ecra, tema.VIDRO, caixa, 6)
+            tema.escrever(ecra, texto, caixa.center, 13, ancora="center")
 
 
 def botao_em(posicao) -> str | None:
@@ -46,14 +74,16 @@ def desenhar(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         REPETIR: ("Repetir partida", f"semente {sessao.semente}"),
     }
     topo = MENU.y + 6
-    tema.escrever(ecra, "Velocidade", (BOTOES["lenta"].x, topo), 14, tema.TEXTO_FRACO)
+    etiqueta = pygame.Rect(BOTOES["lenta"].x, topo - 2, 90, 22)
+    tinta.vidro(ecra, tema.VIDRO, etiqueta, 6)
+    tema.escrever(ecra, "Velocidade", etiqueta.center, 14, tema.TEXTO_FRACO, ancora="center")
     for nome, rect in BOTOES.items():
         activo = not sessao.acabou or nome == REPETIR
         escolhido = nome == demo.velocidade or (nome == PAUSA and demo.em_pausa and activo)
         realce = escolhido or (activo and rect.collidepoint(rato))
-        pygame.draw.rect(ecra, tema.PAINEL_CLARO if realce else tema.PAINEL, rect, border_radius=8)
+        tinta.vidro(ecra, tema.VIDRO_CLARO if realce else tema.VIDRO, rect, 8)
         contorno = tema.DESTAQUE if escolhido else tema.CONTORNO
-        pygame.draw.rect(ecra, contorno, rect, 3 if escolhido else 1, border_radius=8)
+        tinta.rect(ecra, contorno, rect, 3 if escolhido else 1, border_radius=8)
         cor = tema.TEXTO if activo else tema.TEXTO_FRACO
         if nome in VELOCIDADES:
             tema.escrever(ecra, VELOCIDADES[nome], rect.center, 15, cor, True, "center")

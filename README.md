@@ -6,7 +6,9 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 11 de 12: experiências. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
+![Uma partida a meio](docs/figuras/jogo.png)
+
+Parte 12 de 13: auditoria e mundo visual. Falta o relatório e a entrega. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
 
 - **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
 - **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
@@ -30,9 +32,11 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-No início escolhes um nível, um jogo livre contra um de cinco agentes, ou uma demonstração. A partida guarda-se sozinha: usa **Continuar** para voltar a ela.
+No início escolhes um nível, um jogo livre contra um de cinco agentes, em cidade normal ou grande, ou uma demonstração. A partida guarda-se sozinha: usa **Continuar** para voltar a ela.
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 muda para ecrã inteiro e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+Arrasta o mapa, ou usa W, A, S e D, para ver outro sítio. A roda do rato aproxima e afasta. C mostra a tua cidade, R a do rival, T as duas, e Tab esconde os painéis.
+
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 troca entre ecrã inteiro e janela e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
 
 Para criar a pasta do jogo para Windows, em `dist/EcoCity`, que corre sem Python:
 
@@ -141,6 +145,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
+| `ferramentas/` | A receita das imagens do jogo; não é precisa para jogar |
 | `docs/` | Plano, decisões, resultados das experiências e figuras |
 
 ## Inteligência Artificial

@@ -1,7 +1,7 @@
 """Partida em curso vista pela interface. Não usa Pygame, por isso testa-se sem janela."""
 
 from collections import defaultdict
-from concurrent.futures import Executor, Future
+from concurrent.futures import BrokenExecutor, Executor, Future
 from dataclasses import dataclass, replace
 from math import inf
 from pathlib import Path
@@ -11,7 +11,7 @@ from ecocity.agentes.cidadao import Decisao, Opcao, bairros
 from ecocity.agentes.estilos import EQUILIBRADO
 from ecocity.agentes.presidentes import AGENTES, criar
 from ecocity.agentes.presidentes import NOMES as NOMES_DOS_AGENTES
-from ecocity.agentes.registo import RegistoDecisao
+from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.rival import Minimax, Utilidade
 from ecocity.aprendizagem import estudo
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
@@ -41,7 +41,7 @@ from ecocity.nucleo.accoes import (
 from ecocity.nucleo.balanco import Balanco
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Cidadao, Estado, estado_inicial
-from ecocity.nucleo.estradas import casas_novas, procurar_estrada
+from ecocity.nucleo.estradas import casas_novas, contar_saidas, procurar_estrada
 from ecocity.nucleo.eventos import activos, anunciados
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
 from ecocity.nucleo.mapa import Casa
@@ -189,6 +189,11 @@ class Desfecho:
     licao: str = ""
 
 
+def _pensar(agente: Agente, estado: Estado) -> tuple[RegistoDecisao, Agente]:
+    """Corre noutro processo. O agente volta, porque os sorteios que fez o mudaram."""
+    return agente.decidir(estado), agente
+
+
 def _resumir(estado: Estado, jogador: int) -> Resumo:
     notas, cidade = indicadores(estado, jogador), bairros(estado, jogador)
     return Resumo(
@@ -205,7 +210,7 @@ def _resumir(estado: Estado, jogador: int) -> Resumo:
 class Sessao:
     """Recebe pedidos do jogador e faz os agentes jogar. O humano é sempre a cidade 1.
 
-    Com um ``executor``, os agentes pensam em segundo plano e a janela não pára. Sem ele,
+    Com um ``executor``, os agentes pensam noutro processo e a janela não pára. Sem ele,
     pensam na altura de jogar, o que nos testes evita depender do tempo.
     """
 
@@ -231,6 +236,7 @@ class Sessao:
         self.atraso_rival_ms = atraso_rival_ms
         self.ver_pesquisa = False
         self.rival = rival
+        self.tamanho = guardada.NORMAL  # o da cidade, no jogo livre
         self.demo: Demonstracao | None = None
         self.modelo = modelo  # sem ele, joga-se na mesma: ninguém adivinha o estilo
         self.perfil = perfil or PerfilDoJogador()
@@ -241,8 +247,9 @@ class Sessao:
         self._max_ms = regras["minimax"]["prazo_ms"] if executor else inf
         self._comecar()
 
-    def jogar_contra(self, rival: str, semente: int) -> None:
+    def jogar_contra(self, rival: str, semente: int, tamanho: str = guardada.NORMAL) -> None:
         """Partida nova de uma pessoa contra um agente."""
+        self.tamanho = tamanho
         self.demo, self.estudo, self.rival, self.semente = None, None, rival, semente
         self.nivel = None
         self._comecar()
@@ -263,6 +270,7 @@ class Sessao:
             self.demo = self.estudo = None
             self.nivel = self.niveis.get(partida.nivel)
             self.rival, self.semente = partida.rival, partida.semente
+            self.tamanho = partida.tamanho
             try:
                 self._comecar(partida)
             except (AccaoIlegal, KeyError):
@@ -291,6 +299,9 @@ class Sessao:
     def _comecar(self, partida: Guardada | None = None) -> None:
         """Do princípio ou, com uma ``partida`` guardada, do ponto em que ela ficou."""
         jogo = self.regras_do_jogo
+        livre = not (self.nivel or self.demo or self.estudo)
+        if livre:  # só no jogo livre se escolhe o tamanho da cidade
+            jogo = jogo.do_tamanho(self.tamanho)
         self.regras = self.nivel.preparar(jogo) if self.nivel else jogo
         self.base = carregar_base(self.regras)
         # As jogadas repetidas já contaram para o perfil verdadeiro.
@@ -314,7 +325,7 @@ class Sessao:
             self.nomes = EM_EQUIPA
         self.guia = Guia() if self.nivel and self.nivel.guia else None
         self.kianda_usada = False
-        self._pensamento: Future[RegistoDecisao] | None = None
+        self._pensamento: Future[tuple[RegistoDecisao, Agente]] | None = None
         if self.demo:
             self.demo.em_pausa = False
         self.jogadas: list[Jogada] = []
@@ -366,6 +377,7 @@ class Sessao:
             self.estilo_do_mundo,
             self._desafio,
             tuple(j.accao for j in self.jogadas),
+            self.tamanho,
         )
         guardada.guardar(self.guardada, self.ficheiro_da_partida)
 
@@ -413,6 +425,22 @@ class Sessao:
                     self.casas_legais[tipo].add(casa)
                 case Demolir(casa):
                     self.casas_legais[DEMOLIR].add(casa)
+        self.saida = self._procurar_saida()
+
+    def _procurar_saida(self) -> tuple[Casa, int] | None:
+        """Se a tua rua ficou tapada, o edifício que abre mais casas ao sair, e quantas abre."""
+        estado, ponte = self.estado, self.regras.mapa.entrada_da_ponte(HUMANO)
+        if not self.vez_do_humano or contar_saidas(estado, HUMANO, ponte, 1):
+            return None
+        abertas, custos = {}, {}
+        for casa, tipo in estado.do_jogador(HUMANO):
+            edificio = self.regras.edificios[tipo]
+            custos[casa] = (bool(edificio.moradores), edificio.custo)  # sem despejar ninguém
+            restantes = {c: e for c, e in estado.edificios.items() if c != casa}
+            sem_ele = replace(estado, edificios=restantes)
+            abertas[casa] = contar_saidas(sem_ele, HUMANO, ponte)
+        casa = min(abertas, key=lambda c: (-abertas[c], custos[c]), default=None)
+        return (casa, abertas[casa]) if casa else None
 
     def _ver_guia(self) -> None:
         if self.guia:
@@ -558,6 +586,11 @@ class Sessao:
         if self.escolha:
             nome = self.regras.edificios[self.escolha].nome
             return f"{nome}: clica numa casa em destaque. Botão direito cancela."
+        if self.saida:
+            casa, abertas = self.saida
+            nome = self.regras.edificios[self.estado.edificios[casa].tipo].nome
+            livres = "1 casa" if abertas == 1 else f"{abertas} casas"
+            return f"Rua tapada: não há onde construir. Demolir {nome} em {casa} abre {livres}."
         if self.novidade:
             return f"{self.novidade} É a tua vez."
         return "É a tua vez. Escolhe um edifício em baixo, ou poupa."
@@ -650,9 +683,11 @@ class Sessao:
         except AccaoIlegal as erro:
             return Previsao(False, str(erro))
         base = self.regras.edificios[self.escolha].custo
-        if obra.custo == base:
-            return Previsao(True, f"{base} moedas")
-        texto = f"{base} + {obra.custo - base} de estrada = {obra.custo} moedas"
+        texto = f"{base} moedas"
+        if obra.custo != base:
+            texto = f"{base} + {obra.custo - base} de estrada = {obra.custo} moedas"
+        if not contar_saidas(self.estado, HUMANO, casa, 1):
+            texto += ". Cuidado: tapa a última saída da tua rua"
         return Previsao(True, texto, obra.estrada)
 
     def comparar_algoritmos(self, casa: Casa) -> list[Medida]:
@@ -675,6 +710,14 @@ class Sessao:
             em_uso = algoritmo == self.regras["pesquisa"]["algoritmo"]
             medidas.append(Medida(algoritmo, em_uso, pesquisa, novas, moedas))
         return medidas
+
+    @property
+    def ganhou(self) -> bool:
+        """Se há razão para festa: passou-se o nível ou venceu-se o jogo livre."""
+        if self.nivel:
+            return self.acabou and self.passou
+        resultado = self.estado.resultado
+        return bool(resultado and not self.demo and resultado.vencedor == HUMANO)
 
     def desfecho(self) -> Desfecho | None:
         resultado = self.estado.resultado
@@ -953,17 +996,32 @@ class Sessao:
             return
         if self._executor and self._pensamento is None:
             agente = self.presidentes[self.estado.jogador]
-            self._pensamento = self._executor.submit(agente.decidir, self.estado)
+            self._pensamento = self._executor.submit(_pensar, agente, self.estado)
         if not (self.demo and self.demo.em_pausa):
             self.espera_ms -= ms
         if self.espera_ms <= 0 and (registo := self._decisao()):
             self._jogar(registo.accao, registo)
 
+    @property
+    def noutro_processo(self) -> bool:
+        return self._executor is not None
+
     def _decisao(self) -> RegistoDecisao | None:
         """O que o agente decidiu, ou ``None`` se ainda está a pensar."""
         if self._executor is None:
             return self.presidentes[self.estado.jogador].decidir(self.estado)
-        return self._pensamento.result() if self._pensamento.done() else None
+        if not self._pensamento.done():
+            return None
+        try:
+            registo, agente = self._pensamento.result()
+        except BrokenExecutor:
+            # O outro processo morreu. O jogo continua, com pausas pequenas.
+            self._executor = self._pensamento = None
+            return self._decisao()
+        agentes = list(self.presidentes)
+        agentes[self.estado.jogador] = agente
+        self.presidentes = tuple(agentes)
+        return registo
 
     def recomecar(self) -> None:
         """Partida nova, com a semente seguinte para o rival jogar de outra forma.

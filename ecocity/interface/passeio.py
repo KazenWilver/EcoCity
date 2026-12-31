@@ -1,12 +1,54 @@
-"""Onde está cada cidadão a cada instante. Não usa Pygame, por isso testa-se sem janela."""
+"""Onde está cada cidadão a cada instante. Não usa Pygame, por isso testa-se sem janela.
+
+Anda-se sempre pelo passeio do lado direito. Uma casa inteira mede 1.
+"""
 
 from dataclasses import dataclass
+from functools import lru_cache
 
 from ecocity.interface.sessao import Quem, Sessao
 from ecocity.nucleo.mapa import Casa
 
 PAUSA_MS = 1800  # tempo dentro de cada edifício
 ESPACO_MS = 450  # entre a primeira saída de dois cidadãos seguidos
+BERMA = 0.42  # do meio da rua ao passeio
+PORTA = 0.30  # a esta distância do meio do edifício já entrou
+
+SENTIDOS = {(1, 0): 0, (-1, 0): 1, (0, 1): 2, (0, -1): 3}  # a fila da folha de imagens
+
+
+@dataclass(frozen=True)
+class Andar:
+    """Onde está quem anda, em casas do mapa, para onde vai e quanto já andou."""
+
+    x: float
+    y: float
+    sentido: int
+    andado: float
+
+
+@lru_cache(maxsize=1024)
+def pela_direita(caminho: tuple[Casa, ...], desvio: float) -> tuple[tuple[float, float], ...]:
+    """O mesmo caminho, chegado à direita. Numa esquina corta pelo canto do passeio."""
+    passos = [(b[0] - a[0], b[1] - a[1]) for a, b in zip(caminho, caminho[1:], strict=False)]
+    pontos = []
+    for i, (x, y) in enumerate(caminho):
+        antes = passos[i - 1] if i else passos[0]
+        depois = passos[i] if i < len(passos) else passos[-1]
+        lados = {(-dy, dx) for dx, dy in (antes, depois)}
+        dx, dy = (sum(valores) for valores in zip(*lados, strict=True))
+        pontos.append((x + desvio * dx, y + desvio * dy))
+    return tuple(pontos)
+
+
+def ao_longo(caminho: tuple[Casa, ...], ponto: float, desvio: float) -> Andar:
+    """``ponto`` conta casas desde o começo: 2,5 é a meio da terceira para a quarta."""
+    i = min(int(ponto), len(caminho) - 2)
+    (x0, y0), (x1, y1) = pela_direita(caminho, desvio)[i : i + 2]
+    (a, b), (c, d) = caminho[i], caminho[i + 1]
+    parte = ponto - i
+    sentido = SENTIDOS[c - a, d - b]
+    return Andar(x0 + (x1 - x0) * parte, y0 + (y1 - y0) * parte, sentido, ponto)
 
 
 @dataclass
@@ -21,21 +63,23 @@ class _Volta:
     def duracao(self) -> float:
         return 2 * (self.duracao_ida + PAUSA_MS)
 
-    def posicao(self) -> tuple[float, float] | None:
-        """Coluna e linha, com casas decimais. ``None`` se estiver dentro de um edifício."""
+    def andar(self) -> Andar | None:
+        """``None`` se estiver dentro de um edifício."""
         t = self.relogio
         if t < 0 or self.duracao_ida == 0:
             return None
         if t <= self.duracao_ida:
-            parte = t / self.duracao_ida
+            parte, caminho = t / self.duracao_ida, self.caminho
         elif self.duracao_ida + PAUSA_MS <= t <= 2 * self.duracao_ida + PAUSA_MS:
-            parte = 1 - (t - self.duracao_ida - PAUSA_MS) / self.duracao_ida
+            parte = (t - self.duracao_ida - PAUSA_MS) / self.duracao_ida
+            caminho = self.caminho[::-1]
         else:
             return None
-        ponto = parte * (len(self.caminho) - 1)
-        i = min(int(ponto), len(self.caminho) - 2)
-        (x0, y0), (x1, y1) = self.caminho[i], self.caminho[i + 1]
-        return x0 + (x1 - x0) * (ponto - i), y0 + (y1 - y0) * (ponto - i)
+        fim = len(caminho) - 1
+        ponto = parte * fim
+        if ponto < PORTA or ponto > fim - PORTA:
+            return None
+        return ao_longo(caminho, ponto, BERMA)
 
 
 class Passeio:
@@ -79,8 +123,8 @@ class Passeio:
         habitacao = self.sessao.cidadao(quem).habitacao
         return volta.caminho[0] == habitacao and volta.caminho[-1] in edificios
 
-    def posicoes(self) -> dict[Quem, tuple[float, float]]:
+    def posicoes(self) -> dict[Quem, Andar]:
         """Só quem anda na rua."""
         vivos = self.sessao.escolhas()  # com o jogo em pausa, a cidade pode ter mudado
-        todas = {q: volta.posicao() for q, volta in self._voltas.items() if q in vivos}
+        todas = {q: volta.andar() for q, volta in self._voltas.items() if q in vivos}
         return {quem: p for quem, p in todas.items() if p}

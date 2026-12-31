@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pygame
 
-from ecocity.interface import tema
+from ecocity.interface import tema, tinta
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.disposicao import RAIO_X, SEGUINTE, linha_do_conselho
 from ecocity.interface.sessao import Sessao
@@ -38,7 +38,7 @@ def conselhos(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         linha = linha_do_conselho(i)
         sobre = linha.collidepoint(rato)
         if sobre:
-            pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=5)
+            tinta.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=5)
         tema.escrever(
             ecra, GRAUS[conselho.grau], (x, linha.y + 2), 13, tema.GRAUS[conselho.grau], True
         )
@@ -60,7 +60,7 @@ def conselhos(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
 
 def _rodape(ecra: pygame.Surface, texto: str, rato, clicavel: bool) -> None:
     if clicavel and SEGUINTE.collidepoint(rato):
-        pygame.draw.rect(ecra, tema.PAINEL_CLARO, SEGUINTE, border_radius=4)
+        tinta.rect(ecra, tema.PAINEL_CLARO, SEGUINTE, border_radius=4)
     tema.escrever(ecra, texto, (SEGUINTE.x + 6, SEGUINTE.y + 2), 12, tema.TEXTO_FRACO)
 
 
@@ -117,11 +117,11 @@ def porque(ecra: pygame.Surface, conversa: Conversa, rato) -> None:
             cor = tema.DESTAQUE
         else:
             meio = y + ALTURA_LINHA // 2
-            pygame.draw.lines(
+            tinta.lines(
                 ecra, tema.CONTORNO, False, [(x - 10, y - 1), (x - 10, meio), (x - 4, meio)], 1
             )
             if linha.regra and linha.rect.collidepoint(rato):
-                pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha.rect, border_radius=4)
+                tinta.rect(ecra, tema.PAINEL_CLARO, linha.rect, border_radius=4)
         for i, texto in enumerate(linha.textos):
             posicao = (x, y + ALTURA_LINHA * i)
             tema.escrever(ecra, texto, posicao, 13, cor, linha.nivel == 0)

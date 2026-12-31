@@ -2,7 +2,8 @@
 
 atraso_rival_ms = 700     # espera antes de o rival jogar
 imagens_por_segundo = 60  # máximo
-ms_por_custo = 220        # um cidadão demora isto por unidade de custo do trajecto
+ecra_inteiro = true       # F11 muda durante o jogo
+ms_por_custo = 420        # um cidadão demora isto por unidade de custo do trajecto
 
 [demonstracao]            # espera entre duas jogadas, em milésimos de segundo
 lenta = 3000
