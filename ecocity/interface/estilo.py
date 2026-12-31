@@ -5,6 +5,7 @@ import pygame
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
 from ecocity.aprendizagem.modelo import Sinal
 from ecocity.interface import tema, tinta
+from ecocity.interface.conselheiros import actual
 from ecocity.interface.disposicao import RAIO_X
 from ecocity.interface.nomes import AREAS
 from ecocity.interface.sessao import Sessao
@@ -29,7 +30,7 @@ def explicar(sinal: Sinal) -> str:
     """``Parques e reciclagem: 40 % das jogadas (o normal é 12 %)``."""
     grupo, _, nome = sinal.entrada.partition("_")
     if sinal.entrada.startswith("por_gosto_"):
-        texto, fim = f"{GOSTOS[sinal.entrada[10:]]} sem o Willfredy pedir", " %"
+        texto, fim = f"{GOSTOS[sinal.entrada[10:]]} sem {actual().com_artigo} pedir", " %"
     elif grupo == "jogadas":
         texto, fim = f"{JOGADAS[nome]} nas jogadas", " %"
     elif grupo == "pior":

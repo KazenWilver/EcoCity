@@ -4,14 +4,15 @@ from math import sin
 
 import pygame
 
-from ecocity.interface import tema, tinta
+from ecocity.interface import balanco, grafico, tema, tinta
+from ecocity.interface.conselheiros import actual
 from ecocity.interface.disposicao import ALTURA, LARGURA, prender, prender_todas
 from ecocity.interface.estilo import estrela
 from ecocity.interface.inicio import pedido
 from ecocity.interface.nomes import METAS
-from ecocity.interface.sessao import Sessao
+from ecocity.interface.sessao import HUMANO, Sessao
 
-CAIXA = pygame.Rect(0, 0, 640, 540)
+CAIXA = pygame.Rect(0, 0, 680, 650)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)
 
 JOGAR = "jogar"
@@ -19,7 +20,7 @@ RECOMECAR = "recomecar"
 REVER = "rever"
 INICIO = "inicio"
 ACEITAR, RECUSAR, COMECAR = "aceitar", "recusar", "comecar"
-CONTINUAR, SOM, SAIR, SEGUINTE = "continuar", "som", "sair", "seguinte"
+CONTINUAR, OPCOES, SAIR, SEGUINTE = "continuar", "opcoes", "sair", "seguinte"
 
 
 def _botao(centro_x: int, largura: int = 180) -> pygame.Rect:
@@ -37,8 +38,8 @@ BOTOES_FIM, BOTOES_FIM_PASSOU = (
     for primeiro in (RECOMECAR, SEGUINTE)
 )
 BOTOES_PAUSA = {
-    nome: pygame.Rect(CAIXA.centerx - 150, CAIXA.y + 92 + 62 * i, 300, 46)
-    for i, nome in enumerate((CONTINUAR, RECOMECAR, SOM, INICIO, SAIR))
+    nome: pygame.Rect(CAIXA.centerx - 150, CAIXA.y + 110 + 76 * i, 300, 54)
+    for i, nome in enumerate((CONTINUAR, RECOMECAR, OPCOES, INICIO, SAIR))
 }
 BOTOES_CONSENTIMENTO = {
     nome: _botao(CAIXA.centerx + 98 * lado) for nome, lado in ((ACEITAR, -1), (RECUSAR, 1))
@@ -77,16 +78,21 @@ def botoes_do_fim(sessao: Sessao) -> dict[str, pygame.Rect]:
 def _caixa(
     ecra: pygame.Surface, titulo: str, botoes: dict[str, pygame.Rect], rato, rotulos=ROTULOS
 ) -> None:
+    desenhar_caixa(ecra, titulo)
+    for i, (nome, rect) in enumerate(botoes.items()):
+        principal = i == 0
+        letra = tema.botao(ecra, rect, rect.collidepoint(rato), principal, 10)
+        tema.escrever(ecra, rotulos[nome], rect.center, 18, letra, True, "center")
+
+
+def desenhar_caixa(ecra: pygame.Surface, titulo: str) -> None:
+    """Escurece o jogo e põe a janela no meio, só com o título."""
     veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
     veu.fill((6, 12, 24, 176))
     ecra.blit(veu, (0, 0))
     tema.janela(ecra, CAIXA)
     posicao = (CAIXA.centerx, CAIXA.y + 24)
-    tema.escrever(ecra, titulo, posicao, 28, tema.DESTAQUE, True, "midtop")
-    for i, (nome, rect) in enumerate(botoes.items()):
-        principal = i == 0
-        letra = tema.botao(ecra, rect, rect.collidepoint(rato), principal, 10)
-        tema.escrever(ecra, rotulos[nome], rect.center, 18, letra, True, "center")
+    tema.escrever(ecra, titulo, posicao, 30, tema.DESTAQUE, True, "midtop")
 
 
 def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
@@ -112,7 +118,7 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         (
             "Para começar",
             "Sem habitações ninguém vive na cidade, e o IDS fica a zero. "
-            "Se não souberes o que fazer, pergunta ao Willfredy (F4).",
+            f"Se não souberes o que fazer, pergunta {actual().a_quem} (F4).",
         ),
         (
             "Para ver a cidade",
@@ -132,10 +138,10 @@ def _paragrafos(ecra: pygame.Surface, textos: tuple[tuple[str, str], ...], y: in
         y += 31
 
 
-def pausa(ecra: pygame.Surface, com_som: bool, rato) -> None:
+def pausa(ecra: pygame.Surface, rato) -> None:
     rotulos = ROTULOS | {
         RECOMECAR: "Recomeçar",
-        SOM: f"Som: {'ligado' if com_som else 'desligado'}",
+        OPCOES: "Opções",
         INICIO: "Ir para o início",
     }
     _caixa(ecra, "Pausa", BOTOES_PAUSA, rato, rotulos)
@@ -200,7 +206,6 @@ def carta(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
 
 
 def _missoes(ecra: pygame.Surface, sessao: Sessao, y: int) -> None:
-    """As estrelas desta partida, ou o agradecimento a quem jogou para o estudo."""
     if sessao.estudo:
         texto = "Obrigado! A partida ficou guardada para o estudo."
         if not sessao.estudo.guardada:
@@ -211,24 +216,50 @@ def _missoes(ecra: pygame.Surface, sessao: Sessao, y: int) -> None:
     if not segue or not segue.acabadas:
         return
     texto = f"Missões cumpridas: {segue.estrelas} de {len(segue.acabadas)}"
-    rect = tema.escrever(ecra, texto, (CAIXA.centerx, y), 16, ancora="midtop")
-    for i in range(segue.estrelas):
-        estrela(ecra, (rect.right + 18 + 20 * i, rect.centery), 9, tema.DESTAQUE)
+    tema.escrever(ecra, texto, (CAIXA.centerx, y), 15, tema.TEXTO_FRACO, ancora="midtop")
 
 
 def _objectivo(ecra: pygame.Surface, sessao: Sessao, licao: str) -> None:
     """O que se pedia, até onde se chegou, e o que o nível queria ensinar."""
     textos = [f"{METAS[m.area]} {m.valor:.0f} (mínimo {m.minimo})" for m in sessao.objectivo]
     larguras = [tema.medir(t, 15, True) + 24 for t in textos]
-    x, y = CAIXA.centerx - (sum(larguras) + 14 * (len(textos) - 1)) // 2, CAIXA.y + 258
+    x, y = CAIXA.centerx - (sum(larguras) + 14 * (len(textos) - 1)) // 2, CAIXA.y + 232
     for meta, texto, largura in zip(sessao.objectivo, textos, larguras, strict=True):
         tema.visto(ecra, (x + 8, y), meta.cumprida)
         tema.escrever(ecra, texto, (x + 22, y), 15, tema.TEXTO, True, "midleft")
         x += largura + 14
-    y += 20
-    for linha in tema.partir(licao, CAIXA.w - 72, 16):
-        tema.escrever(ecra, linha, (CAIXA.centerx, y), 16, tema.TEXTO_FRACO, ancora="midtop")
-        y += 21
+    y += 16
+    for linha in tema.partir(licao, CAIXA.w - 72, 15):
+        tema.escrever(ecra, linha, (CAIXA.centerx, y), 15, tema.TEXTO_FRACO, ancora="midtop")
+        y += 20
+
+
+MOTIVOS = ("passar", "com folga", "sem ajuda")
+
+
+def _estrelas(ecra: pygame.Surface, sessao: Sessao) -> None:
+    """As três do nível, com o que cada uma quer dizer."""
+    for i, (ganha, motivo) in enumerate(zip(sessao.estrelas, MOTIVOS, strict=True)):
+        x = CAIXA.centerx + 84 * (i - 1)
+        cor = tema.DESTAQUE if ganha else tema.CONTORNO
+        estrela(ecra, (x, CAIXA.y + (160 if i == 1 else 168)), 24 if i == 1 else 19, cor)
+        baixo = (x, CAIXA.y + (196 if i == 1 else 190))
+        tema.escrever(ecra, motivo, baixo, 12, tema.TEXTO_FRACO, ancora="midtop")
+
+
+def _historia(ecra: pygame.Surface, sessao: Sessao) -> None:
+    """O gráfico e a jogada que mais fez subir a cidade."""
+    melhor = balanco.a_que_mais_pesou(sessao.efeitos, HUMANO)
+    marca = (melhor.turno, HUMANO) if melhor else None
+    rect = pygame.Rect(CAIXA.x + 32, CAIXA.y + 306, CAIXA.w - 64, 200)
+    grafico.desenhar(ecra, rect, sessao.historia, sessao.nomes.curtos, marca)
+    if melhor:
+        dona = "A jogada que mais pesou" if not sessao.demo else "O que mais pesou na cidade 1"
+        texto = f"{dona}: {melhor.texto}, no turno {melhor.turno} (+{tema.numero(melhor.ids)})"
+        meio = (CAIXA.centerx, CAIXA.y + 512)
+        for linha in tema.partir(texto, CAIXA.w - 60, 15)[:2]:
+            rect = tema.escrever(ecra, linha, meio, 15, tema.DESTAQUE, ancora="midtop")
+            meio = (CAIXA.centerx, rect.bottom + 1)
 
 
 CORES_DA_FESTA = ((255, 214, 92), (104, 168, 240), (240, 140, 50), (134, 214, 160), (238, 90, 90))
@@ -251,25 +282,26 @@ def confetes(ecra: pygame.Surface, relogio: float) -> None:
 def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     desfecho = sessao.desfecho()
     _caixa(ecra, desfecho.titulo, botoes_do_fim(sessao), rato)
-    y = CAIXA.y + 78
-    for linha in tema.partir(desfecho.explicacao, CAIXA.w - 72, 17):
-        tema.escrever(ecra, linha, (CAIXA.centerx, y), 17, ancora="midtop")
-        y += 24
+    y = CAIXA.y + 66
+    for linha in tema.partir(desfecho.explicacao, CAIXA.w - 72, 16):
+        tema.escrever(ecra, linha, (CAIXA.centerx, y), 16, ancora="midtop")
+        y += 21
     for jogador, nome in enumerate(sessao.nomes.titulos):
-        x = CAIXA.centerx + (130 if jogador else -130)
+        x = CAIXA.centerx + (216 if jogador else -216)
         cor = tema.JOGADORES[jogador]
-        tema.escrever(ecra, nome, (x, CAIXA.y + 150), 18, cor, True, "midtop")
+        tema.escrever(ecra, nome, (x, CAIXA.y + 116), 18, cor, True, "midtop")
         ids = tema.numero(sessao.resumos[jogador].ids)
-        tema.escrever(ecra, ids, (x, CAIXA.y + 176), 52, negrito=True, ancora="midtop")
+        tema.escrever(ecra, ids, (x, CAIXA.y + 138), 48, negrito=True, ancora="midtop")
         if not sessao.nivel:
             saldo = tema.moedas(sessao.estado.cidades[jogador].saldo)
-            tema.escrever(ecra, saldo, (x, CAIXA.y + 246), 16, tema.TEXTO_FRACO, ancora="midtop")
+            tema.escrever(ecra, saldo, (x, CAIXA.y + 200), 15, tema.TEXTO_FRACO, ancora="midtop")
+    _historia(ecra, sessao)
+    _missoes(ecra, sessao, CAIXA.y + 552)
     if sessao.nivel:
+        _estrelas(ecra, sessao)
         _objectivo(ecra, sessao, desfecho.licao)
-        _missoes(ecra, sessao, CAIXA.y + 340)
         return
     rio = f"Turno {sessao.estado.turno} · rio a {tema.numero(sessao.estado.rio)}"
     if sessao.demo:
         rio += f" · semente {sessao.semente}"
-    tema.escrever(ecra, rio, (CAIXA.centerx, CAIXA.y + 290), 16, tema.TEXTO_FRACO, ancora="midtop")
-    _missoes(ecra, sessao, CAIXA.y + 324)
+    tema.escrever(ecra, rio, (CAIXA.centerx, CAIXA.y + 246), 16, tema.TEXTO_FRACO, ancora="midtop")

@@ -63,7 +63,7 @@ PASSOS = (
     ),
     Passo(
         "Pede ajuda",
-        "O Willfredy vê a cidade toda e diz o que falta. Carrega nele, "
+        "{Quem} vê a cidade toda e diz o que falta. Carrega na figura, "
         "e depois num conselho para saber porquê.",
         "conselheiro",
         lambda sessao: sessao.conselheiro_usado,

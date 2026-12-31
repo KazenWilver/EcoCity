@@ -6,6 +6,7 @@ import pygame
 
 from ecocity.agentes.cidadao import Opcao
 from ecocity.interface import conselheiro, estilo, movimento, raio_x, sprites, tema, tinta
+from ecocity.interface.conselheiros import actual
 from ecocity.interface.disposicao import (
     AJUDA,
     ESTILO,
@@ -208,7 +209,9 @@ def _guia(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     x, y = area.x + 14, area.y + 46
     tema.escrever(ecra, guia.passo.titulo, (x, y), 22, tema.DESTAQUE, True)
     y += 38
-    for linha in tema.partir(guia.passo.texto, area.w - 28, 17):
+    quem = actual().com_artigo
+    texto = guia.passo.texto.replace("{Quem}", quem[0].upper() + quem[1:])
+    for linha in tema.partir(texto, area.w - 28, 17):
         tema.escrever(ecra, linha, (x, y), 17)
         y += 25
     for i in range(len(PASSOS)):

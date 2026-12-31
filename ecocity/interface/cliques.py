@@ -5,6 +5,7 @@ from ecocity.interface import (
     conselheiro,
     inicio,
     janelas,
+    opcoes,
 )
 from ecocity.interface.conversa import POR_PAGINA, Conversa
 from ecocity.interface.disposicao import (
@@ -31,6 +32,13 @@ class Cliques:
     def _clicar(self, posicao: tuple[int, int]) -> None:
         if self.janela_do_estudo:
             self._clicar_no_estudo(posicao)
+            return
+        if self.opcoes_abertas:
+            match opcoes.botao_em(posicao):
+                case (opcoes.FECHAR,):
+                    self.opcoes_abertas = False
+                case (nome, passo):
+                    self._mudar_opcao(nome, passo)
             return
         if self.ajuda_aberta:
             if janelas.botao_em(janelas.BOTOES_AJUDA, posicao):
@@ -124,8 +132,8 @@ class Cliques:
                 self.sessao.repetir()
                 self._limpar()
                 self.pausa_aberta = False
-            case janelas.SOM:
-                self._mudar_som()
+            case janelas.OPCOES:
+                self.opcoes_abertas = True
             case janelas.INICIO:
                 self._abrir_inicio()
             case janelas.SAIR:
@@ -149,12 +157,15 @@ class Cliques:
                 if not self.sessao.continuar():
                     return
             case (inicio.JOGAR,):
-                self.sessao.jogar_contra(escolhas.rival, escolhas.semente, escolhas.tamanho)
+                self.sessao.jogar_contra(escolhas.rival, escolhas.semente, escolhas.jogo)
                 self.ajuda_aberta = not self.ajuda_lida
             case (inicio.DEMONSTRAR,):
                 self.sessao.demonstrar(tuple(escolhas.agentes), escolhas.semente)
             case (inicio.AJUDA,):
                 self._mudar_ajuda(True)
+                return
+            case (inicio.OPCOES,):
+                self.opcoes_abertas = True
                 return
             case (inicio.ESTUDO,):
                 self.janela_do_estudo = CONSENTIMENTO

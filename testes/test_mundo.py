@@ -10,6 +10,7 @@ from ecocity.interface import guardada, inicio, mapa, passeio, sprites, tinta
 from ecocity.interface.app import App
 from ecocity.interface.camara import FOLGA, LADOS, Camara
 from ecocity.interface.disposicao import ALTURA, INDICADORES, LARGURA, MENU, MINIMAPA, medidas
+from ecocity.interface.livre import JogoLivre
 from ecocity.interface.montra import criar_montra
 from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
 from ecocity.interface.terreno import Terreno, mascara
@@ -284,7 +285,7 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
     ficheiro = tmp_path / "partida.json"
     sessao = Sessao(REGRAS, 1, 0, ficheiro_da_partida=ficheiro)
     app = App(sessao, 400)
-    sessao.jogar_contra("reactivo", 5, "grande")
+    sessao.jogar_contra("reactivo", 5, JogoLivre("grande", 30))
     app._entrar_no_jogo()
     assert app.disposicao.mapa.colunas == 30
     pessoa = criar("reactivo", sessao.base, 1)
@@ -295,7 +296,7 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
             sessao.passar_tempo(1000)
     app.desenhar(pygame.Surface((LARGURA, ALTURA)))
     outra = Sessao(REGRAS, 9, 0, ficheiro_da_partida=ficheiro)
-    assert outra.guardada.tamanho == "grande"
+    assert outra.guardada.livre == JogoLivre("grande", 30)
     assert outra.continuar()
     assert outra.estado == sessao.estado
     while not sessao.acabou:
@@ -303,21 +304,21 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
             sessao._jogar(pessoa.escolher(sessao.estado))
         else:
             sessao.passar_tempo(1000)
-    assert sessao.regras.turnos == 35
+    assert sessao.regras.turnos == 30
     # Um nível, a seguir, volta ao tamanho de sempre.
     sessao.jogar_nivel("bairro_novo", 1)
     app._entrar_no_jogo()
     assert app.disposicao.mapa == REGRAS.mapa
 
 
-def test_uma_partida_guardada_antes_de_haver_tamanhos_ainda_serve(tmp_path):
+def test_uma_partida_de_outra_versao_das_regras_nao_se_continua(tmp_path):
     ficheiro = tmp_path / "partida.json"
     sessao = Sessao(REGRAS, 1, 0, ficheiro_da_partida=ficheiro)
     sessao.escolher("poupar")
     texto = ficheiro.read_text(encoding="utf-8")
-    assert '"tamanho": "normal", ' in texto
-    ficheiro.write_text(texto.replace('"tamanho": "normal", ', ""), encoding="utf-8")
-    assert guardada.ler(ficheiro).tamanho == "normal"
+    assert guardada.ler(ficheiro)
+    ficheiro.write_text(texto.replace('"versao": 3', '"versao": 2'), encoding="utf-8")
+    assert guardada.ler(ficheiro) is None
 
 
 def test_as_imagens_vao_no_executavel():

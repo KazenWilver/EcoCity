@@ -8,6 +8,8 @@ from ecocity.interface import (
     janelas,
     mapa,
     menu,
+    movimento,
+    opcoes,
     paineis,
     raio_x,
     tinta,
@@ -57,6 +59,7 @@ class App(Vista, Teclado, Cliques):
         self._marcar_nivel()
         self.inicio_aberto = True
         self.pausa_aberta = False
+        self.opcoes_abertas = False  # por cima do início ou da pausa
         self.nivel_aberto = False  # a apresentação do nível, antes de começar
         self.ajuda_aberta = False
         self.ajuda_lida = False  # quem joga pela primeira vez vê-a antes de começar
@@ -64,6 +67,7 @@ class App(Vista, Teclado, Cliques):
         self.ja_comecou = False
         self.fim_fechado = False  # para rever as decisões depois de a partida acabar
         self.correr = True
+        self.animar = False  # liga-o quem abre a janela
         self._ver_cidade()
 
     # Rato e teclado
@@ -110,6 +114,7 @@ class App(Vista, Teclado, Cliques):
             or self.janela_do_estudo
             or self.pausa_aberta
             or self.nivel_aberto
+            or self.opcoes_abertas
         )
 
     @property
@@ -132,6 +137,7 @@ class App(Vista, Teclado, Cliques):
         self._ver_cidade()
 
     def _limpar(self) -> None:
+        movimento.esquecer()
         self._acertar_mapa()
         self.passeio.limpar()
         self.vida.limpar()
@@ -148,15 +154,21 @@ class App(Vista, Teclado, Cliques):
         self.nivel_aberto = True
         self._entrar_no_jogo()
 
-    def _mudar_som(self) -> None:
-        perfil = self.sessao.perfil
-        perfil.som = not perfil.som
-        perfil.guardar()
-        if self.som:
-            self.som.ligado = perfil.som
+    def _aplicar_opcoes(self) -> None:
+        """Só com uma janela a sério (``animar``) é que os números andam devagar."""
+        opcoes.aplicar(self.sessao.perfil, self.som, self.animar)
+        self.sessao.atraso_rival_ms = opcoes.VELOCIDADES.get(
+            self.sessao.perfil.velocidade, self.sessao.atraso_rival_ms
+        )
+
+    def _mudar_opcao(self, nome: str, passo: int) -> None:
+        opcoes.mudar(self.sessao.perfil, nome, passo)
+        self._aplicar_opcoes()
+        if self.som and nome == opcoes.VOLUME:
             self.som.tocar(["construir"])
 
     def passar_tempo(self, ms: int) -> None:
+        movimento.passar(ms)
         if not self._janela_aberta:
             self.sessao.passar_tempo(ms)
             self.passeio.passar_tempo(ms)
@@ -193,6 +205,8 @@ class App(Vista, Teclado, Cliques):
             janelas.consentimento(ecra, rato)
         elif self.janela_do_estudo == CARTA:
             janelas.carta(ecra, sessao, rato)
+        elif self.opcoes_abertas:
+            opcoes.desenhar(ecra, sessao.perfil, rato)
         elif self.ajuda_aberta:
             janelas.ajuda(ecra, sessao, rato)
         elif self.inicio_aberto:
@@ -200,7 +214,7 @@ class App(Vista, Teclado, Cliques):
         elif self.nivel_aberto:
             janelas.nivel(ecra, sessao, rato)
         elif self.pausa_aberta:
-            janelas.pausa(ecra, sessao.perfil.som, rato)
+            janelas.pausa(ecra, rato)
         elif self._fim_a_vista:
             janelas.fim(ecra, sessao, rato)
             if sessao.ganhou:

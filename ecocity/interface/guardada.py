@@ -1,13 +1,13 @@
 """A partida a meio: guarda-se a receita (nível, semente e jogadas), e não a cidade."""
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from ecocity.interface.livre import JogoLivre
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
 
-VERSAO = 2  # muda com as regras: uma partida antiga já não se podia repetir
-NORMAL = "normal"  # as partidas guardadas antes de haver tamanhos são todas deste
+VERSAO = 3  # muda com as regras: uma partida antiga já não se podia repetir
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,8 @@ class Guardada:
     estilo: str  # o do mundo do nível 5
     desafio: float  # o do começo da partida, que decidiu os eventos
     accoes: tuple[Accao, ...]
-    tamanho: str = NORMAL  # o da cidade, no jogo livre
+    livre: JogoLivre = JogoLivre()  # as escolhas do jogo livre
+    com_ajuda: bool = False  # se já abriu o conselheiro
 
 
 def _escrever(accao: Accao) -> list:
@@ -55,7 +56,8 @@ def guardar(partida: Guardada, ficheiro: Path) -> bool:
         "nivel": partida.nivel,
         "estilo": partida.estilo,
         "desafio": partida.desafio,
-        "tamanho": partida.tamanho,
+        "livre": asdict(partida.livre),
+        "com_ajuda": partida.com_ajuda,
         "jogadas": [_escrever(a) for a in partida.accoes],
     }
     ao_lado = ficheiro.with_suffix(".novo")
@@ -74,20 +76,20 @@ def ler(ficheiro: Path) -> Guardada | None:
         dados = json.loads(ficheiro.read_text(encoding="utf-8"))
         semente, rival, nivel = dados["semente"], dados["rival"], dados["nivel"]
         estilo, desafio = dados["estilo"], dados["desafio"]
-        tamanho = dados.get("tamanho", NORMAL)
+        livre, com_ajuda = JogoLivre(**dados["livre"]), dados["com_ajuda"]
         certo = (
             dados["versao"] == VERSAO
             and type(semente) is int
             and isinstance(rival, str)
             and (nivel is None or isinstance(nivel, str))
             and isinstance(estilo, str)
-            and isinstance(tamanho, str)
+            and isinstance(com_ajuda, bool)
             and type(desafio) in (int, float)
             and 0 <= desafio <= 1
         )
         if certo:
             accoes = tuple(_ler(j) for j in dados["jogadas"])
-            return Guardada(semente, rival, nivel, estilo, desafio, accoes, tamanho)
+            return Guardada(semente, rival, nivel, estilo, desafio, accoes, livre, com_ajuda)
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None

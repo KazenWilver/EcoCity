@@ -3,6 +3,7 @@
 import pygame
 
 from ecocity.interface import sprites, tema, tinta
+from ecocity.interface.conselheiros import actual
 from ecocity.interface.disposicao import MENSAGEM, Disposicao
 from ecocity.interface.sessao import CONSELHEIRO, DEMOLIR, HUMANO, MELHORAR, PLANEAR, POUPAR, Sessao
 from ecocity.nucleo.mapa import Casa
@@ -23,7 +24,7 @@ def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
     if escolha == PLANEAR:
         return "Onde construir?", "F3"
     if escolha == CONSELHEIRO:
-        return "Willfredy", "F4"
+        return actual().nome, "F4"
     tipo = sessao.regras.edificios[escolha]
     return tipo.nome, f"{tipo.custo}"
 
@@ -58,7 +59,8 @@ def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato)
             tinta.rect(ecra, tema.DESTAQUE, rect.inflate(6, 6), 3, border_radius=10)
             x, y = rect.midtop
             tinta.polygon(ecra, tema.DESTAQUE, [(x - 7, y - 10), (x + 7, y - 10), (x, y - 3)])
-        imagem = sprites.icone(escolha, tinta.px(62 if realce else 56), 255 if activo else 90)
+        figura = actual().id if escolha == CONSELHEIRO else escolha
+        imagem = sprites.icone(figura, tinta.px(62 if realce else 56), 255 if activo else 90)
         tinta.blit(ecra, imagem, True, midbottom=(rect.centerx, rect.y + 53))
         nome, custo = _rotulo(sessao, escolha)
         cor = tema.TEXTO if activo else tema.TEXTO_FRACO
@@ -133,7 +135,7 @@ def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
         maximo = sessao.regras["csp"]["max_edificios"]
         return ["Onde construir?", f"Escolhe até {maximo} edifícios.", "Vês onde cabem todos."]
     if escolha == CONSELHEIRO:
-        linhas = ["Willfredy, o conselheiro", "Diz o que está mal e porquê."]
+        linhas = [actual().titulo, "Diz o que está mal e porquê."]
         if urgentes := sessao.parecer.urgentes:
             linhas.append(f"Há {urgentes} coisa{'s' if urgentes > 1 else ''} a pedir urgência.")
         return linhas

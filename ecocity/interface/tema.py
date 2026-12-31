@@ -68,6 +68,20 @@ PASTA_DAS_LETRAS = Path(__file__).resolve().parent / "letras"
 RESERVA = "trebuchetms,verdana,arial"  # se faltarem os ficheiros da letra
 
 
+_grande = False
+PEQUENA = 15  # até aqui, a letra cresce quando se pede letra grande
+
+
+def aumentar_letra(sim: bool) -> None:
+    global _grande
+    _grande = sim
+
+
+def _acertar(tamanho: int) -> int:
+    """Só cresce o texto pequeno, que é o que custa a ler. O grande já não cabia."""
+    return tamanho + 1 if _grande and tamanho <= PEQUENA else tamanho
+
+
 @cache
 def letra(tamanho: int, negrito: bool = False) -> pygame.font.Font:
     ficheiro = PASTA_DAS_LETRAS / f"Fredoka-{'Bold' if negrito else 'Regular'}.ttf"
@@ -91,14 +105,14 @@ def escrever(
     ancora: str = "topleft",
 ) -> pygame.Rect:
     """Escreve uma linha. ``ancora`` é o ponto do texto que fica em ``posicao``."""
-    imagem = _imagem(texto, tinta.px(tamanho), cor, negrito)
+    imagem = _imagem(texto, tinta.px(_acertar(tamanho)), cor, negrito)
     real, parte = tinta.blit(ecra, imagem, **{ancora: posicao}), tinta.escala()
     return pygame.Rect(*(round(v / parte) for v in real))
 
 
 def medir(texto: str, tamanho: int, negrito: bool = False) -> int:
     """Largura lógica de uma linha."""
-    return round(letra(tinta.px(tamanho), negrito).size(texto)[0] / tinta.escala())
+    return round(letra(tinta.px(_acertar(tamanho)), negrito).size(texto)[0] / tinta.escala())
 
 
 def marcar(ecra: pygame.Surface, texto: str, ponto, altura: int, cor: tuple = TEXTO) -> None:
@@ -188,6 +202,14 @@ def botao(
         cima = misturar(baixo, cima, 0.45)
     tinta.degrade(ecra, (*cima, 255), (*baixo, 255), rect, raio, (255, 255, 255, 60))
     return FUNDO if principal else TEXTO
+
+
+def seta(ecra: pygame.Surface, rect: pygame.Rect, sentido: int, rato) -> None:
+    """O botão de rodar uma escolha para a esquerda (-1) ou para a direita (1)."""
+    botao(ecra, rect, rect.collidepoint(rato))
+    x, y = rect.center
+    pontos = [(x + 6 * sentido, y), (x - 5 * sentido, y - 7), (x - 5 * sentido, y + 7)]
+    tinta.polygon(ecra, TEXTO, pontos)
 
 
 def barra(

@@ -182,8 +182,10 @@ def test_esc_fecha_o_que_esta_aberto_e_so_depois_faz_pausa(app, ecra):
     tecla(app, pygame.K_ESCAPE)
     assert app.pausa_aberta
     app.desenhar(ecra)
-    clicar(app, janelas.BOTOES_PAUSA[janelas.SOM].center)
-    assert app.sessao.perfil.som is False
+    clicar(app, janelas.BOTOES_PAUSA[janelas.OPCOES].center)
+    assert app.opcoes_abertas
+    tecla(app, pygame.K_ESCAPE)
+    assert app.pausa_aberta and not app.opcoes_abertas
     tecla(app, pygame.K_ESCAPE)
     assert not app.pausa_aberta
     app.sessao.escolher(POUPAR)

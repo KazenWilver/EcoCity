@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from ecocity.agentes.presidentes import AGENTES
 from ecocity.configuracao import carregar
+from ecocity.interface import livre
 
 MAX_SEMENTE = 999_999
 
@@ -16,6 +17,9 @@ class Escolhas:
     rival: str = "minimax"
     tamanho: str = "normal"
     tamanhos: tuple[str, ...] = ("normal",)
+    turnos: int = 20
+    dificuldade: str = livre.ADAPTATIVA
+    tempo: str = livre.VARIAVEL
     separador: str = "niveis"  # ou "livre" ou "demo"
     nivel: int = 0  # a posição na lista
     quantos_niveis: int = 1
@@ -30,9 +34,19 @@ class Escolhas:
         ids = list(AGENTES)
         self.rival = ids[(ids.index(self.rival) + passo) % len(ids)]
 
-    def rodar_tamanho(self, passo: int) -> None:
-        ids = self.tamanhos
-        self.tamanho = ids[(ids.index(self.tamanho) + passo) % len(ids)]
+    def rodar(self, nome: str, passo: int) -> None:
+        """Uma das escolhas do jogo livre: ``tamanho``, ``turnos``, ``dificuldade`` ou ``tempo``."""
+        ids = {
+            "tamanho": self.tamanhos,
+            "turnos": livre.TURNOS,
+            "dificuldade": tuple(livre.DIFICULDADES),
+            "tempo": tuple(livre.TEMPOS),
+        }[nome]
+        setattr(self, nome, ids[(ids.index(getattr(self, nome)) + passo) % len(ids)])
+
+    @property
+    def jogo(self) -> livre.JogoLivre:
+        return livre.JogoLivre(self.tamanho, self.turnos, self.dificuldade, self.tempo)
 
     def somar_semente(self, passo: int) -> None:
         self.semente = (self.semente + passo) % (MAX_SEMENTE + 1)

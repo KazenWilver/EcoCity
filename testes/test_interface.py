@@ -5,7 +5,7 @@ import random
 import pygame
 import pytest
 
-from ecocity.interface import conselheiro, inicio, janelas, mapa, menu
+from ecocity.interface import conselheiro, conselheiros, inicio, janelas, mapa, menu
 from ecocity.interface.app import App
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.disposicao import (
@@ -203,7 +203,8 @@ def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
         *(*REGRAS.edificios, PLANEAR, CONSELHEIRO, MELHORAR, DEMOLIR, POUPAR)
     }
     for escolha in app.disposicao.botoes:
-        assert icone(escolha, 40).get_size() == (40, 40)
+        figura = conselheiros.actual().id if escolha == CONSELHEIRO else escolha
+        assert icone(figura, 40).get_size() == (40, 40)
         assert len(menu.dica_edificio(app.sessao, escolha)) > 1
 
 

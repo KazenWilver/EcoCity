@@ -209,7 +209,7 @@ def test_demonstracao_inteira_a_partir_da_janela_inicial(app, ecra):
     app.passar_tempo(MUITO)
     assert not app.sessao.jogadas
     tecla(app, pygame.K_BACKSPACE, pygame.K_4, pygame.K_2)
-    clicar(app, inicio.BOTOES[inicio.SEMENTE, 1])
+    clicar(app, inicio.BOTOES[inicio.SEMENTE_DEMO, 1])
     app.desenhar(ecra)
     clicar(app, inicio.BOTOES[(inicio.DEMONSTRAR,)])
     assert app.sessao.semente == 43

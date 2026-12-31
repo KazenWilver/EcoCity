@@ -15,6 +15,9 @@ class Teclado:
         if self.janela_do_estudo:
             if tecla == pygame.K_ESCAPE:
                 self.janela_do_estudo = None
+        elif self.opcoes_abertas:
+            if tecla in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_KP_ENTER):
+                self.opcoes_abertas = False
         elif tecla == pygame.K_F1:
             self._mudar_ajuda(not self.ajuda_aberta)
         elif self.nivel_aberto and not self.ajuda_aberta:

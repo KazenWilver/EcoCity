@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from ecocity.interface.conversa import Conversa
-from ecocity.interface.fichas import HUMANO
+from ecocity.interface.fichas import CONSELHEIRO, HUMANO
 from ecocity.interface.planeamento import Planeamento
 
 
@@ -56,6 +56,9 @@ class Abertos:
         self._fechar_paineis()
         if abrir:
             self.conversa = Conversa(self.parecer)
+            # Quem segue o guia do primeiro nível não perde a estrela por isso.
+            pedido = self.guia and not self.guia.fechado and self.guia.passo.botao == CONSELHEIRO
+            self.com_ajuda = self.com_ajuda or not pedido
             self.conselheiro_usado = True
             self._ver_guia()
 

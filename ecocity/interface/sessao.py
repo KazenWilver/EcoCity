@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 from concurrent.futures import BrokenExecutor, Executor, Future
+from dataclasses import replace
 from math import inf
 from pathlib import Path
 from random import Random
@@ -14,13 +15,14 @@ from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.rival import Minimax, Utilidade
 from ecocity.aprendizagem import estudo
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
-from ecocity.aprendizagem.desafio import Forca
+from ecocity.aprendizagem.desafio import Forca, ler_forcas
 from ecocity.aprendizagem.estudo import Estudo
 from ecocity.aprendizagem.modelo import Modelo
 from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.csp.gerador import comecar
-from ecocity.interface import guardada, mensagens, previsoes
+from ecocity.interface import balanco, guardada, mensagens, previsoes
 from ecocity.interface.abertos import Abertos
+from ecocity.interface.balanco import Efeito
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.demonstracao import Demonstracao
 from ecocity.interface.fichas import (
@@ -43,6 +45,7 @@ from ecocity.interface.fichas import (
 )
 from ecocity.interface.guardada import Guardada
 from ecocity.interface.guia import Guia
+from ecocity.interface.livre import ADAPTATIVA, FORCAS, JogoLivre
 from ecocity.interface.nomes import CONTRA_O_RIVAL, EM_EQUIPA, METAS, NOMES, nomes_da_demonstracao
 from ecocity.interface.planeamento import Planeamento
 from ecocity.logica.conhecimento import carregar_base
@@ -63,6 +66,8 @@ from ecocity.nucleo.eventos import anunciados
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.niveis import Nivel, carregar_niveis
 from ecocity.nucleo.regras import Regras
+
+FOLGA = 10  # pontos acima do pedido, em todas as metas, para a segunda estrela
 
 
 def _pensar(agente: Agente, estado: Estado) -> tuple[RegistoDecisao, Agente]:
@@ -99,7 +104,7 @@ class Sessao(Abertos):
         self.atraso_rival_ms = atraso_rival_ms
         self.ver_pesquisa = False
         self.rival = rival
-        self.tamanho = guardada.NORMAL  # o da cidade, no jogo livre
+        self.livre = JogoLivre()  # o que se escolheu para as partidas sem nível
         self.demo: Demonstracao | None = None
         self.modelo = modelo  # sem ele, joga-se na mesma: ninguém adivinha o estilo
         self.perfil = perfil or PerfilDoJogador()
@@ -110,9 +115,9 @@ class Sessao(Abertos):
         self._max_ms = regras["minimax"]["prazo_ms"] if executor else inf
         self._comecar()
 
-    def jogar_contra(self, rival: str, semente: int, tamanho: str = guardada.NORMAL) -> None:
+    def jogar_contra(self, rival: str, semente: int, livre: JogoLivre | None = None) -> None:
         """Partida nova de uma pessoa contra um agente."""
-        self.tamanho = tamanho
+        self.livre = livre or JogoLivre()
         self.demo, self.estudo, self.rival, self.semente = None, None, rival, semente
         self.nivel = None
         self._comecar()
@@ -129,11 +134,12 @@ class Sessao(Abertos):
         if partida is None:
             return False
         conhecida = partida.nivel is None or partida.nivel in self.niveis
+        conhecida = conhecida and partida.livre.valido(self.regras_do_jogo)
         if conhecida and partida.rival in NOMES_DOS_AGENTES:
             self.demo = self.estudo = None
             self.nivel = self.niveis.get(partida.nivel)
             self.rival, self.semente = partida.rival, partida.semente
-            self.tamanho = partida.tamanho
+            self.livre = partida.livre
             try:
                 self._comecar(partida)
             except (AccaoIlegal, KeyError):
@@ -162,9 +168,8 @@ class Sessao(Abertos):
     def _comecar(self, partida: Guardada | None = None) -> None:
         """Do princípio ou, com uma ``partida`` guardada, do ponto em que ela ficou."""
         jogo = self.regras_do_jogo
-        livre = not (self.nivel or self.demo or self.estudo)
-        if livre:  # só no jogo livre se escolhe o tamanho da cidade
-            jogo = jogo.do_tamanho(self.tamanho)
+        if self.e_livre:
+            jogo = self.livre.preparar(jogo)
         self.regras = self.nivel.preparar(jogo) if self.nivel else jogo
         self.base = carregar_base(self.regras)
         # As jogadas repetidas já contaram para o perfil verdadeiro.
@@ -188,6 +193,9 @@ class Sessao(Abertos):
             self.nomes = EM_EQUIPA
         self.guia = Guia() if self.nivel and self.nivel.guia else None
         self.conselheiro_usado = False
+        self.com_ajuda = bool(partida and partida.com_ajuda)  # tira a terceira estrela
+        self.historia: list[tuple[float, float]] = []  # o IDS das duas no fim de cada turno
+        self.efeitos: list[Efeito] = []  # o que mudou cada jogada
         self._pensamento: Future[tuple[RegistoDecisao, Agente]] | None = None
         if self.demo:
             self.demo.em_pausa = False
@@ -212,7 +220,12 @@ class Sessao(Abertos):
         else:
             self.estilo_do_mundo = self._escolher_estilo()
             self._desafio = self.acompanhamento.desafio.valor if self.acompanhamento else 0.0
-            self._mudar(estado_inicial(self.regras))
+            estado = estado_inicial(self.regras)
+            if self.e_livre:
+                agenda = self.livre.agenda(self.regras, self.semente)
+                estado = replace(estado, eventos=agenda)
+            self._mudar(estado)
+        self._contar_turno()
         if partida:
             for accao in partida.accoes:
                 self._jogar(accao, repetida=True)
@@ -240,7 +253,8 @@ class Sessao(Abertos):
             self.estilo_do_mundo,
             self._desafio,
             tuple(j.accao for j in self.jogadas),
-            self.tamanho,
+            self.livre,
+            self.com_ajuda,
         )
         guardada.guardar(self.guardada, self.ficheiro_da_partida)
 
@@ -251,8 +265,22 @@ class Sessao(Abertos):
             if isinstance(rival, Minimax | Utilidade):
                 rival.forca = Forca("nivel", "do nível", **self.nivel.forca)
             return
+        if self.e_livre and (id_ := FORCAS[self.livre.dificuldade]):
+            if type(rival) in (Minimax, Utilidade):
+                rival.forca = next(f for f in ler_forcas(self.regras) if f.id == id_)
+            return
         if self.acompanhamento and type(rival) is Minimax:
             rival.forca = self.acompanhamento.desafio.forca
+
+    def _contar_turno(self) -> None:
+        self.historia.append((self.resumos[HUMANO].ids, self.resumos[RIVAL].ids))
+
+    def _dar_estrelas(self) -> None:
+        """No fim de um nível passado: guarda as estrelas e o IDS, se forem os melhores."""
+        if self.passou:
+            ids = self.resumos[HUMANO].ids
+            self.perfil.registar(self.nivel.id, sum(self.estrelas), ids)
+            self.perfil.guardar()
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado
@@ -322,6 +350,18 @@ class Sessao(Abertos):
         return self.nivel is not None and self.nivel.passou(self.estado, HUMANO)
 
     @property
+    def e_livre(self) -> bool:
+        return not (self.nivel or self.demo or self.estudo)
+
+    @property
+    def estrelas(self) -> tuple[bool, bool, bool]:
+        """Passar o nível, passá-lo com folga e passá-lo sem pedir conselhos."""
+        if not self.passou:
+            return (False, False, False)
+        folga = all(m.valor >= min(100, m.minimo + FOLGA) for m in self.objectivo)
+        return (True, folga, not self.com_ajuda)
+
+    @property
     def nivel_seguinte(self) -> str | None:
         """O nível a seguir a este, se este já estiver passado."""
         ids = list(self.niveis)
@@ -347,6 +387,7 @@ class Sessao(Abertos):
     def rival_adapta(self) -> bool:
         """Se o rival muda de força a meio da partida. Só o Minimax muda, se o nível deixar."""
         fixa = self.nivel is not None and bool(self.nivel.forca)
+        fixa = fixa or (self.e_livre and self.livre.dificuldade != ADAPTATIVA)
         return self.adversario == "minimax" and not fixa
 
     @property
@@ -641,8 +682,14 @@ class Sessao(Abertos):
             self.estudo.observar(antes, accao, depois)
             if depois.resultado and self.pasta_do_estudo:
                 self.estudo.guardar(self.pasta_do_estudo)
+        if efeito := balanco.medir(antes, accao, texto, casa):
+            self.efeitos.append(efeito)
         self._mudar(depois)
+        if antes.jogador == RIVAL:
+            self._contar_turno()
         if not repetida:
+            if self.acabou:
+                self._dar_estrelas()
             self._ouvir(accao, antes)
             self._guardar()
 

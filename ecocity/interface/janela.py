@@ -33,11 +33,10 @@ def main(semente: int) -> None:
     # Noutro processo, e não noutra linha de execução: em Python só uma corre de cada vez.
     pensador = ProcessPoolExecutor(max_workers=1)
     pensador.submit(carregar_regras)  # acorda-o já, para não se esperar na primeira jogada
-    atraso = opcoes["atraso_rival_ms"]
     sessao = Sessao(
         carregar_regras(),
         semente,
-        atraso,
+        opcoes["atraso_rival_ms"],
         executor=pensador,
         modelo=carregar_modelo(),
         perfil=carregar_perfil(),
@@ -56,6 +55,8 @@ def main(semente: int) -> None:
     app = App(sessao, opcoes["ms_por_custo"], Som(sessao.perfil.som))
     app.montra = criar_montra(semente, opcoes["ms_por_custo"])
     app.bordas = inteiro
+    app.animar = True
+    app._aplicar_opcoes()
     app.redimensionar(ecra)
     while app.correr:
         for evento in pygame.event.get():
