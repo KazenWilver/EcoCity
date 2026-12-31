@@ -57,6 +57,10 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Expandir** | Tirar um nó da fronteira e ver os vizinhos |
 | **Candidata** | Uma jogada que o rival está a considerar |
 | **Modelo** | O que o computador aprendeu com dados |
+| **Estilo** | A maneira de jogar: Industrialista, Ecologista, Social ou Equilibrado |
+| **F1 macro** | Nota de um classificador, de 0 a 1, com o mesmo peso para cada estilo |
+| **Histerese** | Um limite para subir e outro, mais baixo, para descer |
+| **Folga** | Quantos pontos o rival aceita perder ao escolher a jogada |
 | **Perfil** | O tipo de cidadão: estudante, trabalhador, idoso ou família |
 | **Utilidade** | A nota que um cidadão dá a uma opção, de 0 a 100 |
 | **Satisfação** | A utilidade com memória dos turnos anteriores |
@@ -146,7 +150,7 @@ O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica respo
 | 5 | Que jogada resiste à melhor resposta dele? | Minimax | Parque solar |
 | 6 | Por onde passa a estrada? | A\* | Pela direita, 2 casas |
 
-**As perguntas 2 e 4 ainda não estão no jogo.** O classificador chega na Parte 8 e o Q-learning na Parte 9.
+**A pergunta 2 ainda não está no jogo.** O Q-learning chega na Parte 9. A pergunta 4 só se faz quando o adversário é uma pessoa.
 
 **Porquê esta ordem.** Cada passo reduz o trabalho do seguinte. A lógica escolhe os tipos de edifício. O CSP elimina os sítios proibidos. Assim, o Minimax só compara poucas jogadas, todas válidas.
 
@@ -366,19 +370,21 @@ Os pormenores e as medições estão na [secção 10](#10-parte-5-csp-plano-urba
 
 Os pormenores e as medições estão na [secção 11](#11-parte-6-lógica-a-conselheira-kianda).
 
-### 4.6 Aprendizagem 1: reconhecer o estilo do jogador 📝
+### 4.6 Aprendizagem 1: reconhecer o estilo do jogador ✅
 
 **O que é.** Um classificador observa as tuas jogadas e diz qual é o teu estilo: Industrialista, Ecologista, Social ou Equilibrado.
 
 **Porquê aprender e não escrever regras.** O estilo não se vê directamente. É uma mistura de muitos sinais, e os limites entre estilos não são óbvios.
 
-**De onde vêm os dados.** De 2000 partidas entre agentes com estilo conhecido, mais partidas de pessoas. **Limitação:** a maioria é simulada. Por isso os resultados com pessoas aparecem à parte.
+**De onde vêm os dados.** De 4128 partidas de agentes com estilo conhecido. **Limitação:** são todas simuladas. O jogo já sabe recolher partidas de pessoas, e esses resultados aparecem à parte.
 
-**Porquê comparar três modelos.** A árvore de decisão é fácil de explicar. A regressão logística é uma referência simples. O MLP é a rede neuronal do Cap. VII. Fica o que acertar mais em dados novos; em caso de empate, a árvore.
+**Porquê comparar três modelos.** A árvore de decisão é fácil de explicar. A regressão logística é uma referência simples. O MLP é a rede neuronal do Cap. VII. Fica o que acertar mais na validação; em caso de empate, o mais simples. Ficou a regressão logística.
 
 **O cuidado principal.** Uma partida inteira vai para o treino **ou** para o teste. Se fosse dividida, o modelo reconhecia a partida em vez de aprender o estilo.
 
 **Para que serve no jogo.** Ajuda o Minimax a prever as tuas jogadas. E dá-te missões na área que mais descuras.
+
+Os pormenores e as medições estão na [secção 13](#13-parte-8-classificador-e-adaptação).
 
 ### 4.7 Aprendizagem 2: o rival que treina sozinho (Q-learning) 📝
 
@@ -395,9 +401,9 @@ nova nota = nota + α × (recompensa + γ × melhor nota seguinte − nota)
 
 **Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Constrói barato e poluente e paga-o mais tarde.
 
-### 4.8 Adaptação: o desafio ajusta-se 📝
+### 4.8 Adaptação: o desafio ajusta-se ✅
 
-**O que é.** Se estás a ganhar com folga, o rival pensa mais fundo. Se estás em dificuldade, abranda.
+**O que é.** Se a tua cidade está acima do normal, o rival pensa mais fundo. Se está abaixo, abranda e aceita jogadas menos boas.
 
 **Porquê com histerese.** Usa um limite para subir e outro, mais baixo, para descer. Assim a dificuldade não anda sempre a saltar. É a ideia da ventoinha do tutorial: liga a 30 °C e só desliga abaixo de 27 °C.
 
@@ -1546,10 +1552,14 @@ O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa
 | `ecocity/aprendizagem/missoes.py` | Escolhe e verifica as missões |
 | `ecocity/aprendizagem/perfil.py` | Guarda o teu progresso entre partidas |
 | `ecocity/aprendizagem/estudo.py` | Partidas de pessoas, com carta secreta |
+| `ecocity/aprendizagem/acompanhamento.py` | Junta a previsão, o desafio, as missões e o perfil durante a partida |
+| `ecocity/interface/estilo.py` | O painel do F5 |
 | `scripts/gerar_dados.py` | Cria `dados/estilos.csv` |
 | `scripts/treinar.py` | Cria `modelos/estilo.json` e mostra os resultados |
+| `scripts/medir_adaptacao.py` | Mede os níveis, a adaptação e a previsão |
+| `scripts/avaliar_pessoas.py` | Testa o modelo com partidas de pessoas |
 
-### 13.1 O que é um estilo 📝
+### 13.1 O que é um estilo ✅
 
 | Estilo | Prefere construir | Costuma descurar |
 |---|---|---|
@@ -1560,7 +1570,7 @@ O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa
 
 Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesma tabela.
 
-### 13.2 Quatro famílias de jogadores simulados, e uma só aparece no teste 📝
+### 13.2 Quatro famílias de jogadores simulados, e uma só aparece no teste ✅
 
 **O que é.** Um estilo pode jogar-se de várias maneiras. Fizemos quatro, com mecanismos diferentes:
 
@@ -1575,7 +1585,7 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **O ruído.** Cada jogador tem a sua intensidade e a sua percentagem de jogadas ao acaso, sorteadas. As pessoas também hesitam e mudam de ideias.
 
-### 13.3 Vinte e um números por exemplo 📝
+### 13.3 Vinte e um números por exemplo ✅
 
 - **10 fracções das jogadas:** habitação, comércio, poluentes, energia limpa, água, verde, serviços, mobilidade, poupar e demolir.
 - **3 fracções por gosto:** construções de economia, ambiente e pessoas que a Kianda **não** pedia.
@@ -1586,7 +1596,7 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **O que fica de fora.** O resultado, o IDS final e o vencedor. Só se sabem no fim, e o modelo tem de responder a meio. Usá-los era **fuga de informação**.
 
-### 13.4 A partida inteira fica de um só lado 📝
+### 13.4 A partida inteira fica de um só lado ✅
 
 **O que é.** 4128 partidas, cada uma com registos nos turnos 5, 10 e 15:
 
@@ -1599,7 +1609,7 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **Porquê por partida.** Os três registos de uma partida são parecidos. Com um no treino e outro no teste, o modelo reconhecia a partida.
 
-### 13.5 Três modelos e uma regra para escolher 📝
+### 13.5 Três modelos e uma regra para escolher ✅
 
 Árvore de decisão, regressão logística e MLP, contra uma referência que responde sempre o mesmo estilo.
 
@@ -1640,7 +1650,7 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 
 **Porque ficou a família Alarme, se não subiu o resultado.** A escolha faz-se com a validação, e aí há uma subida pequena (0,743 para 0,750). Sem ela no treino, o modelo só reconhecia esses jogadores com 0,62.
 
-### 13.6 O modelo guarda-se em JSON 📝
+### 13.6 O modelo guarda-se em JSON ✅
 
 **O que é.** O scikit-learn treina. O ficheiro guarda os números do modelo, e o jogo faz as contas da previsão com código nosso.
 
@@ -1653,17 +1663,25 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 
 **Sem o ficheiro**, ou com um ficheiro estragado, o jogo continua: o rival não prevê o estilo e a missão aponta à área mais fraca.
 
-### 13.7 O que o rival faz com a previsão 📝
+### 13.7 O que o rival faz com a previsão ✅
 
 **O que é.** Quando o Minimax imagina a **tua** jogada, só compara 8. Agora os edifícios do teu estilo provável vêm primeiro.
 
-**Só com confiança.** Abaixo de 50 % de certeza, joga como antes.
+**Só com confiança.** Abaixo de 50 % de certeza, joga como antes. Se fores Equilibrado também: esse estilo não tem edifícios preferidos.
 
-### 13.8 O desafio D, com histerese 📝
+**Onde se vê.** No Raio-X, a coluna "Resposta esperada" passa a dizer, por exemplo, "Se és Industrialista (95 %)".
 
-**O que é.** `D` vai de 0 a 1 e começa em 0,5. No fim de cada turno compara o teu IDS com uma curva de referência: 5 pontos acima, `D` sobe 0,05; 5 pontos abaixo, desce 0,05.
+**Serve para alguma coisa?** Sim. Em 2476 construções de jogadores simulados, o rival tinha imaginado o edifício certo em **74 %** com a previsão e em **54 %** sem ela.
 
-**A curva** é o IDS médio dos jogadores simulados em cada turno.
+**A assumir.** Isto mede se o rival te percebe melhor, não se ganha mais. As cidades tocam-se pouco (secção 12.14), por isso não esperamos muitas vitórias a mais, e não as medimos.
+
+### 13.8 O desafio D, com histerese ✅
+
+**O que é.** `D` vai de 0 a 1 e começa em 0,5. No fim de cada turno compara o teu IDS com uma curva de referência. Mais de 5 pontos acima, `D` sobe 0,05. Mais de 5 pontos abaixo, desce 0,05.
+
+**A curva** é o IDS médio dos jogadores simulados em cada turno, em 2094 partidas que começam com o mapa vazio.
+
+**O que corrigimos.** A primeira curva juntava também partidas que já começavam com edifícios. Pedia 20 pontos no turno 1, quando o normal é 13. Contra uma pessoa o mapa começa sempre vazio, por isso `D` descia sem razão.
 
 **Três níveis, com dois limites entre cada par:**
 
@@ -1674,21 +1692,72 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 
 **Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de nível em quase todos os turnos.
 
-### 13.9 Missões 📝
+**O que muda em cada nível.** A profundidade e a **folga**. A folga é quantos pontos o rival aceita perder: sorteia uma das jogadas que ficam a essa distância da melhor.
 
-**O que é.** A partir do turno 6 recebes uma missão com 5 turnos de prazo: subir uma das áreas que o teu estilo descura. Escolhe-se a que está mais baixa. Quanto maior `D`, mais alto o alvo.
+| Nível | Jogadas à frente | Folga | Vence o Reactivo | Vence o Utilidade |
+|---|:-:|:-:|:-:|:-:|
+| Calmo | 2 | 10 | 20 % | 5 % |
+| Normal | 2 | 3 | 50 % | 25 % |
+| Forte | 3 | 0 | 90 % | 70 % |
+
+São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer a percentagem exacta.
+
+**Porquê a folga, e não só a profundidade.** Com 2 ou 3 jogadas à frente e sem folga, o rival joga quase igual. A folga é que cria a diferença. E os erros são plausíveis: nunca escolhe uma jogada que, pelas contas dele, perca mais do que a folga.
+
+**A folga e os cortes.** Um corte só prova o **máximo** que uma jogada vale. Para sortear é preciso o valor exacto. Por isso, com folga, o Minimax só corta o que fica abaixo da melhor jogada menos a folga.
+
+**Só o Minimax tem níveis.** Contra os outros agentes, `D` serve só para as missões. Na demonstração não há adaptação, para se poder repetir.
+
+**Pergunta provável.** *"Isto é aprendizagem?"* Não. É uma regra com dois limites. A aprendizagem está no classificador.
+
+### 13.9 Missões ✅
+
+**O que é.** A partir do turno 6 recebes uma missão com 5 turnos de prazo: subir uma das áreas que o teu estilo descura. Escolhe-se a que está mais baixa. Sem certeza sobre o estilo, é a área mais fraca da cidade.
+
+**O alvo.** Pede de 10 pontos (D = 0) a 30 pontos (D = 1), e nunca passa de 95. Com a água a 30 e D = 0,5, o alvo é 50.
+
+**Onde se vê.** No painel dos indicadores, junto à área, com um traço no alvo. O F5 diz porque foi escolhida.
 
 **O prémio é uma estrela**, guardada no teu perfil. Não dá moedas: a partida contra o rival tem de ser justa, e subir a área fraca já faz subir o IDS.
 
-### 13.10 Partidas de pessoas, com carta secreta 📝
+**O perfil** guarda quatro números em `perfis/jogador.json`: `D`, estrelas, partidas e vitórias. Não tem nome nem data. A partida seguinte começa com o `D` da anterior. Se o ficheiro se estragar, começa de novo.
 
-**O que é.** Quem aceita ajudar recebe uma carta com um estilo e joga assim. A carta é a etiqueta verdadeira.
+### 13.10 Partidas de pessoas, com carta secreta ✅
 
-**Nestas partidas a IA não se adapta.** Sem missões, sem previsão e sem desafio. Uma missão empurrava a pessoa para fora do estilo da carta e estragava a etiqueta.
+**O que é.** No início, "Ajudar o estudo". Quem aceita recebe uma carta com um estilo e joga assim. A carta é a etiqueta verdadeira. Sai um dos estilos com menos partidas, para ficarem equilibrados.
 
-**Consentimento.** Antes de jogar, uma janela diz o que se guarda: a carta, as jogadas e os 21 números. Não se guarda nome, data, nem nada que identifique a pessoa. Fica tudo no computador, na pasta `partidas/`, que não vai para o Git.
+**Nestas partidas a IA não se adapta.** Sem missões, sem previsão e sem desafio. Uma missão empurrava a pessoa para fora do estilo da carta e estragava a etiqueta. O rival é o Reactivo, o mesmo do treino.
 
-**Os resultados com pessoas aparecem à parte**, e não entram no treino.
+**Consentimento.** Antes de jogar, uma janela diz o que se guarda: a carta, as jogadas e os 21 números. Não se guarda nome, data, nem nada que identifique a pessoa. O nome do ficheiro é sorteado. Quem sai a meio não deixa nada guardado. Fica tudo no computador, na pasta `partidas/`, que não vai para o Git.
+
+**Porque se guardam as jogadas.** Chegam para refazer a partida. Se um dia mudarmos os 21 números, as partidas de pessoas continuam a servir. Um teste confirma-o.
+
+**Os resultados com pessoas aparecem à parte**, com `python -m scripts.avaliar_pessoas`, e não entram no treino. **Ainda não há nenhuma partida de pessoas.** É o que falta para saber se o modelo funciona fora da simulação.
+
+### 13.11 O que medimos ✅
+
+**O jogo reage ao jogador?** 20 partidas por linha contra o Minimax, com o mapa vazio no começo:
+
+| Jogador simulado | D no fim | Nível no fim | Margem sem adaptação | Com adaptação |
+|---|:-:|---|:-:|:-:|
+| Fraco: 70 % das jogadas ao acaso | 0,14 | Calmo em 15 de 20 | −50,7 | −40,8 |
+| Médio: 20 % ao acaso | 0,47 | Dividido | −35,3 | −29,2 |
+| Forte: procura o maior IDS | 0,98 | Forte em 20 de 20 | −14,9 | −17,4 |
+
+**Como ler.** A margem é o IDS do jogador menos o do rival. O desafio distingue bem os três jogadores. A adaptação aproxima o fraco e o médio do rival, e não facilita a vida ao forte.
+
+**A assumir na defesa.** Aproximar não é ganhar: o fraco e o médio continuam a perder as 20 partidas, mesmo com o rival no Calmo. Quem começa pode escolher o Aleatório ou o Reactivo. O equilíbrio dos níveis é trabalho da Parte 10.
+
+**As missões** também mudam. O alvo médio foi 43 para o fraco e 82 para o forte. Os jogadores simulados não sabem que há missões e cumprem 26 % a 40 % delas por acaso. Não são impossíveis nem de graça.
+
+**Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `niveis` e `previsao`.
+
+### 13.12 Para mostrar na defesa ✅
+
+1. Joga contra o Minimax e constrói indústria, comércio e central a gasóleo, sem esquecer as habitações.
+2. Carrega em F5 depois do turno 5. Vês a certeza de cada estilo, o que mais pesou, o desafio e a missão.
+3. Fecha o F5. No Raio-X, a coluna das respostas diz que estilo o rival esperava. O título diz em que nível jogou.
+4. Fecha o jogo e muda o nome de `modelos/estilo.json`. O jogo abre na mesma: o F5 diz que falta o modelo, e a missão aponta à área mais fraca.
 
 ---
 
@@ -1701,7 +1770,7 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 | Minimax | Que jogada resiste ao adversário? | Há dois lados opostos | Vê poucas jogadas à frente |
 | CSP | Onde é permitido construir? | 85 milhões de hipóteses | Pode não haver solução |
 | Lógica | O que está mal e porquê? | Explica-se, e acrescenta-se uma regra sem programar | Só sabe o que está nas regras |
-| Classificador | Como joga esta pessoa? | O estilo não se vê directamente | Dados sobretudo simulados |
+| Classificador | Como joga esta pessoa? | O estilo não se vê directamente | Dados simulados; F1 de cerca de 0,76, abaixo da meta de 0,80 |
 | Q-learning | Que prioridade rende no futuro? | O efeito chega tarde | A cidade é resumida em 216 situações |
 
 **Se te bloquearem, volta sempre a isto:** qual é a pergunta, que técnica responde, porquê essa, e onde se vê no Raio-X.

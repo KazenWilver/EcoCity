@@ -319,7 +319,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 - **Recompensa:** variação da diferença de IDS em cada turno, com penalização por falência ou morte do rio.
 - **Treino:** partidas sem interface, com ε a diminuir. Base teórica: o mini tutorial do professor.
 
-**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face à curva de referência do nível. Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax, o número de candidatas e a frequência de eventos. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
+**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face à curva de referência do nível. Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
 
 ### 4.7 Raio-X da IA
 
@@ -592,12 +592,12 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. VII e tutorial de redes neuronais.
 
 **Validação:**
-- [ ] `python scripts/treinar.py` reproduz as métricas guardadas
-- [ ] Nenhuma partida aparece ao mesmo tempo no treino e no teste (teste automático)
-- [ ] F1 macro de 0,80 ou mais no turno 10, com agentes não vistos no treino, e 0,20 ou mais acima da referência
-- [ ] Se der perto de 100 %, investigar: os agentes podem ser demasiado óbvios
-- [ ] Dois jogadores simulados, um fraco e um forte, recebem desafio e missões diferentes
-- [ ] Sem o ficheiro do modelo, o jogo continua com um comportamento por defeito
+- [x] `python scripts/treinar.py` reproduz as métricas guardadas
+- [x] Nenhuma partida aparece ao mesmo tempo no treino e no teste (teste automático)
+- [ ] F1 macro de 0,80 ou mais no turno 10, com agentes não vistos no treino, e 0,20 ou mais acima da referência. **Não atingido:** cerca de 0,76, com a referência a 0,10. As razões e as cinco tentativas estão em `DECISOES.md`, 13.5
+- [x] Se der perto de 100 %, investigar: os agentes podem ser demasiado óbvios (não deu)
+- [x] Dois jogadores simulados, um fraco e um forte, recebem desafio e missões diferentes
+- [x] Sem o ficheiro do modelo, o jogo continua com um comportamento por defeito
 
 **Commits previstos:** `feat(aprendizagem): gera partidas etiquetadas` · `feat(aprendizagem): treina e compara modelos` · `feat(aprendizagem): prevê estilo na partida` · `feat(aprendizagem): adapta desafio com histerese`
 
