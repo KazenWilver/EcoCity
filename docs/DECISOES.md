@@ -27,7 +27,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
 11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
 12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
-13. [Resumo para rever antes da defesa](#13-resumo-para-rever-antes-da-defesa)
+13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
+14. [Resumo para rever antes da defesa](#14-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -1530,7 +1531,135 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 ---
 
-## 13. Resumo para rever antes da defesa
+## 13. Parte 8: classificador e adaptação
+
+O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa previsão, e o desafio e as missões ajustam-se a ti.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/agentes/estilos.py` | Jogadores simulados, cada um com um estilo conhecido |
+| `ecocity/aprendizagem/historico.py` | Resume o que uma cidade fez, em 18 números |
+| `ecocity/aprendizagem/dados.py` | Joga as partidas e guarda os exemplos |
+| `ecocity/aprendizagem/treino.py` | Treina e compara os três modelos |
+| `ecocity/aprendizagem/modelo.py` | Lê o modelo guardado, prevê e explica |
+| `ecocity/aprendizagem/desafio.py` | O desafio, com histerese |
+| `ecocity/aprendizagem/missoes.py` | Escolhe e verifica as missões |
+| `ecocity/aprendizagem/perfil.py` | Guarda o teu progresso entre partidas |
+| `ecocity/aprendizagem/estudo.py` | Partidas de pessoas, com carta secreta |
+| `scripts/gerar_dados.py` | Cria `dados/estilos.csv` |
+| `scripts/treinar.py` | Cria `modelos/estilo.json` e mostra os resultados |
+
+### 13.1 O que é um estilo 📝
+
+| Estilo | Prefere construir | Costuma descurar |
+|---|---|---|
+| Industrialista | Indústria, comércio, central a gasóleo | Espaços verdes, qualidade de vida |
+| Ecologista | Parque, parque solar, reciclagem | Habitação, transportes |
+| Social | Escola, clínica, paragem | Energia, água |
+| Equilibrado | O que fizer mais falta | Nada em especial |
+
+Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesma tabela.
+
+### 13.2 Três famílias de jogadores simulados, e uma só aparece no teste 📝
+
+**O que é.** Um estilo pode jogar-se de várias maneiras. Fizemos três, com mecanismos diferentes:
+
+| Família | Como decide | Onde entra |
+|---|---|---|
+| Gosto | Em parte das jogadas constrói algo de que gosta; nas outras segue a Kianda | Treino e teste |
+| Meta | Tem em mente uma cidade ideal e constrói o que mais falta para lá chegar | Treino e teste |
+| Objectivo | Experimenta as jogadas e fica com a que mais sobe aquilo que valoriza | **Só no teste** |
+
+**Porquê.** Se o teste usasse os mesmos agentes do treino, o modelo podia aprender os tiques do programa e não o estilo. A família Objectivo nem sequer usa a lista de edifícios preferidos. É a prova mais difícil, e é a que conta.
+
+**O ruído.** Cada jogador tem a sua intensidade e a sua percentagem de jogadas ao acaso, sorteadas. As pessoas também hesitam e mudam de ideias.
+
+### 13.3 Dezoito números por exemplo 📝
+
+- **10 fracções das jogadas:** habitação, comércio, poluentes, energia limpa, água, verde, serviços, mobilidade, poupar e demolir.
+- **2 médias:** saldo e poluição emitida.
+- **6 fracções dos turnos:** em quantos é que cada indicador foi o pior.
+
+**Porquê fracções e não contagens.** Três parques em 5 jogadas dizem muito. Três em 15 dizem pouco. Com fracções, o mesmo modelo serve em qualquer turno.
+
+**O que fica de fora.** O resultado, o IDS final e o vencedor. Só se sabem no fim, e o modelo tem de responder a meio. Usá-los era **fuga de informação**.
+
+### 13.4 A partida inteira fica de um só lado 📝
+
+**O que é.** 2000 partidas, cada uma com registos nos turnos 5, 10 e 15:
+
+| Conjunto | Partidas | Família | Para que serve |
+|---|:-:|---|---|
+| Treino | 900 | Gosto e Meta | Ajustar os modelos |
+| Validação | 300 | Gosto e Meta | Escolher o modelo |
+| Teste | 300 | Gosto e Meta | Medir, uma vez, no fim |
+| Teste novo | 500 | Objectivo | Medir com jogadores nunca vistos |
+
+**Porquê por partida.** Os três registos de uma partida são parecidos. Com um no treino e outro no teste, o modelo reconhecia a partida.
+
+### 13.5 Três modelos e uma regra para escolher 📝
+
+Árvore de decisão, regressão logística e MLP, contra uma referência que responde sempre o mesmo estilo.
+
+**A regra, escrita antes de ver os resultados.** Conta o F1 macro na validação. Se um modelo mais simples ficar a menos de 0,02 do melhor, ganha o mais simples. A ordem é: árvore, regressão logística, MLP.
+
+**Porquê F1 macro.** Dá o mesmo peso aos quatro estilos. Um modelo que falhe sempre um deles não se esconde atrás dos outros.
+
+**O escalador** (média 0, desvio 1) ajusta-se só com o treino.
+
+### 13.6 O modelo guarda-se em JSON 📝
+
+**O que é.** O scikit-learn treina. O ficheiro guarda os números do modelo, e o jogo faz as contas da previsão com código nosso.
+
+**Porquê.**
+- O ficheiro abre-se e lê-se. Traz as métricas, a versão, a semente e a impressão digital dos dados.
+- O jogo não precisa do scikit-learn: abre mais depressa e o executável fica mais leve.
+- O formato habitual (*pickle*) pode correr código escondido e deixa de abrir com outra versão da biblioteca.
+
+**Como sei que as contas estão certas?** Um teste compara as nossas probabilidades com as do scikit-learn, nos três modelos.
+
+**Sem o ficheiro**, ou com um ficheiro estragado, o jogo continua: o rival não prevê o estilo e a missão aponta à área mais fraca.
+
+### 13.7 O que o rival faz com a previsão 📝
+
+**O que é.** Quando o Minimax imagina a **tua** jogada, só compara 8. Agora os edifícios do teu estilo provável vêm primeiro.
+
+**Só com confiança.** Abaixo de 50 % de certeza, joga como antes.
+
+### 13.8 O desafio D, com histerese 📝
+
+**O que é.** `D` vai de 0 a 1 e começa em 0,5. No fim de cada turno compara o teu IDS com uma curva de referência: 5 pontos acima, `D` sobe 0,05; 5 pontos abaixo, desce 0,05.
+
+**A curva** é o IDS médio dos jogadores simulados em cada turno.
+
+**Três níveis, com dois limites entre cada par:**
+
+| Passagem | Sobe quando D chega a | Desce quando D cai abaixo de |
+|---|:-:|:-:|
+| Calmo ↔ Normal | 0,40 | 0,25 |
+| Normal ↔ Forte | 0,70 | 0,55 |
+
+**Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de nível em quase todos os turnos.
+
+### 13.9 Missões 📝
+
+**O que é.** A partir do turno 6 recebes uma missão com 5 turnos de prazo: subir uma das áreas que o teu estilo descura. Escolhe-se a que está mais baixa. Quanto maior `D`, mais alto o alvo.
+
+**O prémio é uma estrela**, guardada no teu perfil. Não dá moedas: a partida contra o rival tem de ser justa, e subir a área fraca já faz subir o IDS.
+
+### 13.10 Partidas de pessoas, com carta secreta 📝
+
+**O que é.** Quem aceita ajudar recebe uma carta com um estilo e joga assim. A carta é a etiqueta verdadeira.
+
+**Nestas partidas a IA não se adapta.** Sem missões, sem previsão e sem desafio. Uma missão empurrava a pessoa para fora do estilo da carta e estragava a etiqueta.
+
+**Consentimento.** Antes de jogar, uma janela diz o que se guarda: a carta, as jogadas e os 18 números. Não se guarda nome, data, nem nada que identifique a pessoa. Fica tudo no computador, na pasta `partidas/`, que não vai para o Git.
+
+**Os resultados com pessoas aparecem à parte**, e não entram no treino.
+
+---
+
+## 14. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
