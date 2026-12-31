@@ -1,6 +1,7 @@
 import pytest
 
 from ecocity.configuracao import ErroConfiguracao, carregar
+from ecocity.nucleo import regras
 
 CAMPOS = {"nome", "custo", "manutencao", "energia", "agua", "moradores", "empregos", "poluicao"}
 
@@ -51,3 +52,18 @@ def test_toml_invalido_da_erro_claro(tmp_path):
     (tmp_path / "ia.toml").write_text("alfa = = 1", encoding="utf-8")
     with pytest.raises(ErroConfiguracao, match="tem um erro"):
         carregar("ia", tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor", "motivo"),
+    [
+        ("algoritmo", "a*", "Usa: bfs, dfs, ucs, gulosa, a_estrela"),
+        ("peso_heuristica", -1, "0 ou mais"),
+        ("peso_heuristica", "5", "0 ou mais"),
+    ],
+)
+def test_engano_na_pesquisa_da_erro_claro(monkeypatch, campo, valor, motivo):
+    ia = {"pesquisa": {"algoritmo": "ucs", "peso_heuristica": 1.0, campo: valor}}
+    monkeypatch.setattr(regras, "carregar", lambda nome: ia)
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras.carregar_regras()

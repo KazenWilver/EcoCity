@@ -247,7 +247,7 @@ flowchart LR
 **a) Caminhos.** Uma só função com cinco estratégias: BFS, DFS, UCS, Gulosa e A\*. Usos: trajecto dos cidadãos e ligação de cada edifício novo à rede viária.
 
 - Custo dos cidadãos: estrada 2; estrada servida por paragem 1.
-- Custo da construção: estrada existente 1; casa vazia 10.
+- Custo da construção: estrada existente 1; casa vazia 3. O caminho vai até à entrada da ponte. (Era 10; mudou na Parte 3, ver `DECISOES.md`, secção 8.4.)
 - Heurística: `h(n) = distância de Manhattan × custo mínimo de um passo`, que é 1 nos dois casos. É admissível e consistente, logo o A\* é óptimo.
 - Parâmetro para a defesa: `f(n) = g(n) + w·h(n)`. Com `w = 0` é UCS, com `w = 1` é A\*, com `w > 1` expande normalmente menos nós mas perde a garantia de óptimo.
 

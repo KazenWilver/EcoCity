@@ -456,11 +456,11 @@ Para ver uma partida na consola: `python -m scripts.simular --semente 7`.
 
 **Porquê.** Cada edifício tem de se ligar a uma estrada. Sem uma rua inicial, o primeiro não teria onde se ligar. O mapa é um espelho: nenhum lado começa melhor.
 
-### 6.3 A ligação à estrada é provisória ✅
+### 6.3 Cada edifício liga-se à estrada ✅
 
-**O que é.** Uma pesquisa em largura (BFS) parte das estradas e espalha-se pelas casas vazias. Dá o menor número de casas novas.
+**O que é.** Ao construir, o jogo faz as casas de estrada que faltam. Na Parte 1 procurava a rua mais próxima com BFS. A Parte 3 trocou-o pelo A\*, que procura o caminho até à ponte ([secção 8.4](#84-a-estrada-procura-se-até-à-ponte-)).
 
-**Porquê.** Nesta parte, todas as casas novas custam o mesmo. Nesse caso o BFS já é óptimo. Na Parte 3 entra o A\*, com custos diferentes.
+**Porquê começar pelo BFS.** Na Parte 1 todas as casas novas custavam o mesmo. Nesse caso o BFS já é óptimo.
 
 **Exemplo.** Um edifício a 3 casas da rua precisa de 2 casas de estrada: 2 × 5 = 10 moedas.
 
@@ -537,9 +537,9 @@ Todos ficam entre 0 e 100.
 
 ### 6.9 O que é provisório ✅
 
-| Agora | Depois | Parte |
+| Na Parte 1 | Depois | Parte |
 |---|---|:-:|
-| Estrada por BFS | A\* com custos | 3 |
+| Estrada por BFS | A\* com custos (já feito) | 3 |
 | Trajecto em linha, sem seguir ruas | Trajecto real pelas estradas | 4 |
 | Um cidadão médio (média dos 4 perfis) | Cidadãos individuais | 4 |
 | Sem eventos ao acaso | Seca, avaria, festa | 10 |
@@ -560,7 +560,7 @@ Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
 **O que é.** O núcleo não usa acaso. Só o agente aleatório sorteia, e recebe uma semente.
 
-**Exemplo.** A semente 7 acaba sempre no turno 9: a cidade 1 vai à falência e ganha a cidade 2.
+**Exemplo.** A semente 7 acaba sempre no turno 8: a cidade 2 vai à falência e ganha a cidade 1.
 
 **Porquê.** Um erro ou uma jogada curiosa podem repetir-se. E as experiências do relatório são reproduzíveis.
 
@@ -572,14 +572,16 @@ Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
 ### 6.13 O que medimos no fim da parte ✅
 
+Medido de novo na Parte 3, já com as estradas por A\*:
+
 | Medida | Resultado |
 |---|---|
-| Cidade de referência, por uma boa ordem | 20 edifícios em 20 turnos, IDS 94,7 |
+| Cidade de referência, por uma boa ordem | 20 edifícios em 20 turnos, IDS 93,4 |
 | 1000 partidas aleatórias | todas acabam sem erros |
-| Como acabam | 850 por falência, 150 no fim dos turnos |
-| Quem ganha | cidade 1: 470; cidade 2: 469; ninguém: 61 |
+| Como acabam | 861 por falência, 138 no fim dos turnos, 1 com o rio morto |
+| Quem ganha | cidade 1: 485; cidade 2: 455; ninguém: 60 |
 
-**O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se por igual, por isso nenhum lado tem vantagem visível.
+**O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se quase por igual. A diferença de 30 cabe no acaso, por isso nenhum lado tem vantagem visível.
 
 **O que falta calibrar.** Quem joga bem acaba com cerca de 1000 moedas por gastar. O fim da partida pode estar fácil demais. Fica para a Parte 10.
 
@@ -721,15 +723,19 @@ A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edi
 | Passo | Custo |
 |---|:-:|
 | Para uma rua que já existe | 1 |
-| Para uma casa vazia, onde se faz rua nova | 10 |
+| Para uma casa vazia, onde se faz rua nova | 3 |
 
 O jogador paga 5 moedas por cada casa nova. Estes custos servem só para escolher o caminho.
 
-**Porquê.** A ponte é o ponto comum das duas cidades. Com custos diferentes, o caminho aproveita as ruas feitas. Só constrói mais uma casa se isso poupar mais de 10 passos de viagem.
+**Porquê.** A ponte é o ponto comum das duas cidades. Com custos diferentes, o caminho aproveita as ruas feitas. Só constrói mais uma casa se isso poupar mais de 3 passos de viagem.
 
 **Porque é que o BFS já não chega.** O BFS conta passos e não vê custos. Constrói rua nova mesmo ao lado de uma rua que já existe.
 
 **Heurística.** `h = distância de Manhattan até à ponte × 1`. O passo mais barato custa 1, por isso `h` nunca exagera. Um passo muda a distância em 1 no máximo, por isso também é consistente.
+
+**O que mudou.** O plano previa 1 e 10. Medimos em 25 cidades aleatórias e o peso `w` quase não se notava: com w = 5, só 20 % menos nós do que com w = 1. Com 1 e 3 são 48 % menos. As casas construídas são quase as mesmas: 2,43 por edifício em vez de 2,38.
+
+**Consequência.** As ruas passam agora mais perto da ponte. A cidade de referência da Parte 1 precisou de mudar dois edifícios de sítio, e o IDS passou de 94,7 para 93,4.
 
 **Rejeitado.** Parar na rua mais próxima. Todas as casas novas custariam o mesmo, o BFS seria óptimo e os custos não serviam para nada.
 
