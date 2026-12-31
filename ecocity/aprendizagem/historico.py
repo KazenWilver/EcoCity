@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import asdict
 
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.indicadores import Indicadores, indicadores
@@ -23,7 +23,7 @@ AREAS = {
 AREA_DE = {tipo: area for area, tipos in AREAS.items() for tipo in tipos}
 POUPAR, DEMOLIR = "poupar", "demolir"
 JOGADAS = (*AREAS, POUPAR, DEMOLIR)
-# Construir o que a Kianda não pedia mostra o gosto. O que ela pedia, qualquer um fazia.
+# Construir o que o Willfredy não pedia mostra o gosto. O que ele pedia, qualquer um fazia.
 GOSTOS = {
     "economia": ("comercio", "poluentes"),
     "ambiente": ("verde", "energia_limpa"),

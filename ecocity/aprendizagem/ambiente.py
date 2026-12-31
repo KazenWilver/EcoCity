@@ -10,7 +10,7 @@ from ecocity.agentes.presidentes import criar
 from ecocity.aprendizagem.qlearning import POSSIVEIS
 from ecocity.aprendizagem.situacao import QUANTAS, resumir
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Estado, estado_inicial

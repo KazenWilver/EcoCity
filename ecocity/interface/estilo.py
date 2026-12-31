@@ -29,7 +29,7 @@ def explicar(sinal: Sinal) -> str:
     """``Parques e reciclagem: 40 % das jogadas (o normal é 12 %)``."""
     grupo, _, nome = sinal.entrada.partition("_")
     if sinal.entrada.startswith("por_gosto_"):
-        texto, fim = f"{GOSTOS[sinal.entrada[10:]]} sem a Kianda pedir", " %"
+        texto, fim = f"{GOSTOS[sinal.entrada[10:]]} sem o Willfredy pedir", " %"
     elif grupo == "jogadas":
         texto, fim = f"{JOGADAS[nome]} nas jogadas", " %"
     elif grupo == "pior":
@@ -101,12 +101,14 @@ def _desafio(ecra: pygame.Surface, segue: Acompanhamento, minimax: bool, x: int,
     fim = (RAIO_X.right - 14, y)
     tema.escrever(ecra, nome, fim, 13, tema.TEXTO, True, "topright")
     if desafio.ids is None:
-        texto = "Sobe se a tua cidade estiver acima do normal, e desce se estiver abaixo."
+        contra = "à frente da do rival" if segue.adapta else "acima do normal"
+        texto = f"Sobe se a tua cidade for {contra}, e desce no caso contrário."
     else:
+        quem = "o rival tem" if segue.adapta else "o normal é"
         mudou = {1: "subiu", 0: "ficou igual", -1: "desceu"}[desafio.mudanca]
         texto = (
             f"Turno {desafio.turno}: IDS {desafio.ids:.0f}, "
-            f"o normal é {desafio.normal(desafio.turno):.0f}. O desafio {mudou}."
+            f"{quem} {desafio.referencia:.0f}. O desafio {mudou}."
         )
     tema.escrever(ecra, texto, (x, y + 18), 13, tema.TEXTO_FRACO)
 

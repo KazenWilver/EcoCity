@@ -23,7 +23,11 @@ def ler_forcas(regras: Regras) -> tuple[Forca, ...]:
 
 
 class Desafio:
-    """Sobe quando a cidade está acima do normal e desce quando está abaixo."""
+    """Sobe quando a cidade vai à frente e desce quando fica para trás.
+
+    Contra um rival que muda de força, o que interessa é se a partida está equilibrada: compara-se
+    com a cidade dele. Contra os outros, que jogam sempre igual, compara-se com o normal do turno.
+    """
 
     def __init__(self, regras: Regras, inicio: float | None = None):
         """``inicio`` é o D com que a pessoa acabou a última partida."""
@@ -32,6 +36,7 @@ class Desafio:
         self.valor: float = self._opcoes["inicio"] if inicio is None else inicio
         self.mudanca = 0  # no último turno: 1 subiu, -1 desceu
         self.ids: float | None = None  # o que comparou no último turno
+        self.referencia: float | None = None  # e com o quê: a cidade do rival ou a curva
         self.turno = 0
         self.forca = self.forcas[0]
         self._mudar_de_forca()
@@ -41,9 +46,10 @@ class Desafio:
         curva = self._opcoes["curva"]
         return curva[min(turno, len(curva)) - 1]
 
-    def observar(self, turno: int, ids: float) -> None:
-        """No fim de cada turno, com o IDS do jogador."""
-        diferenca, margem = ids - self.normal(turno), self._opcoes["margem"]
+    def observar(self, turno: int, ids: float, ids_do_rival: float | None = None) -> None:
+        """No fim de cada turno, com o IDS do jogador e, se ele se adaptar, o do rival."""
+        self.referencia = self.normal(turno) if ids_do_rival is None else ids_do_rival
+        diferenca, margem = ids - self.referencia, self._opcoes["margem"]
         self.turno, self.ids = turno, ids
         self.mudanca = (diferenca > margem) - (diferenca < -margem)
         # O arredondamento evita que 0,55 fique 0,5499999 e mude a força.
