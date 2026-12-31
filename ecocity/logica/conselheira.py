@@ -63,6 +63,11 @@ class Parecer:
     def urgentes(self) -> int:
         return sum(c.grau == URGENTE for c in self.conselhos)
 
+    @property
+    def a_construir(self) -> tuple[Conselho, ...]:
+        """Os conselhos que pedem um edifício, do mais importante para o menos."""
+        return tuple(c for c in self.conselhos if c.grau in (URGENTE, RECOMENDA))
+
     def nome(self, termo: Termo) -> str:
         """Como se diz um argumento: uma casa pelo edifício que lá está."""
         if isinstance(termo, tuple):

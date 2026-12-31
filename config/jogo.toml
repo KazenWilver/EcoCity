@@ -3,6 +3,9 @@
 [partida]
 turnos = 20
 
+[cenario]                 # na demonstração e no torneio, cada semente dá um começo diferente
+edificios = 3             # já feitos em cada cidade; as duas começam iguais
+
 [mapa]
 colunas = 20
 linhas = 12

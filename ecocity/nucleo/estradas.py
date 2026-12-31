@@ -24,17 +24,17 @@ class Terreno:
     def custo(self, casa: Casa) -> float:
         return self.custo_rua if casa in self.estradas else self.custo_nova
 
-    def _passaveis(self, casa: Casa) -> list[Casa]:
+    def passaveis(self, casa: Casa) -> list[Casa]:
         return [v for v in self.mapa.vizinhas(casa) if v in self.livres or v in self.estradas]
 
     def para_a_ponte(self, casa: Casa) -> list[tuple[Casa, float]]:
         """Paga-se a casa onde se entra."""
-        return [(v, self.custo(v)) for v in self._passaveis(casa)]
+        return [(v, self.custo(v)) for v in self.passaveis(casa)]
 
     def a_partir_da_ponte(self, casa: Casa) -> list[tuple[Casa, float]]:
         """O mesmo caminho ao contrário: paga-se a casa de onde se sai."""
         custo = self.custo(casa)
-        return [(v, custo) for v in self._passaveis(casa)]
+        return [(v, custo) for v in self.passaveis(casa)]
 
     def heuristica(self, casa: Casa) -> float:
         return self.passo_minimo * distancia(casa, self.ponte)
@@ -59,6 +59,22 @@ def procurar_estrada(
 def casas_novas(estado: Estado, pesquisa: Pesquisa) -> tuple[Casa, ...]:
     """Casas do caminho onde é preciso fazer rua. A primeira é a do edifício e não conta."""
     return tuple(c for c in pesquisa.caminho[1:] if c not in estado.estradas)
+
+
+def contar_saidas(estado: Estado, jogador: int, ocupada: Casa) -> int:
+    """Casas livres a que as ruas ainda chegam se se construir em ``ocupada``.
+
+    Com a avenida toda ocupada só sobra a outra margem, e a cidade deixa de crescer.
+    """
+    terreno = Terreno(estado, jogador)
+    vistas, por_ver, livres = {terreno.ponte, ocupada}, [terreno.ponte], 0
+    while por_ver:
+        for casa in terreno.passaveis(por_ver.pop()):
+            if casa not in vistas:
+                vistas.add(casa)
+                por_ver.append(casa)
+                livres += casa in terreno.livres
+    return livres
 
 
 def contar_casas_novas(estado: Estado, jogador: int) -> dict[Casa, int]:

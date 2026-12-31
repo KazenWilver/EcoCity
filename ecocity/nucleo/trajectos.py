@@ -7,6 +7,8 @@ from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, Mapa, distancia
 from ecocity.pesquisa.caminhos import procurar
 
+ESTIMATIVA = "estimativa"  # não procura: supõe uma rua a direito até ao destino
+
 
 @dataclass(frozen=True)
 class Trajecto:
@@ -40,9 +42,15 @@ class Rede:
         """O passo mais barato que existe. Mantém a heurística admissível."""
         return min(self.custo_rua, self.custo_servida) if self.paragens else self.custo_rua
 
-    @lru_cache(maxsize=20_000)  # noqa: B019  (guarda redes pequenas, de propósito)
     def trajecto(self, origem: Casa, destino: Casa) -> Trajecto | None:
         """Caminho da porta de casa à porta do destino, ou ``None`` se não houver."""
+        if self.algoritmo == ESTIMATIVA:
+            passo = (self.custo(origem) + self.custo(destino)) / 2
+            return Trajecto((origem, destino), passo * distancia(origem, destino))
+        return self._procurar(origem, destino)
+
+    @lru_cache(maxsize=20_000)  # noqa: B019  (guarda redes pequenas, de propósito)
+    def _procurar(self, origem: Casa, destino: Casa) -> Trajecto | None:
         minimo = self.passo_minimo
 
         def vizinhos(casa: Casa) -> list[tuple[Casa, float]]:
@@ -65,6 +73,7 @@ class Rede:
 def rede_de(estado: Estado, jogador: int) -> Rede:
     """As ruas são de todos; as paragens que contam são as da própria cidade."""
     regras = estado.regras
+    algoritmo = ESTIMATIVA if regras.estimar_trajectos else regras["pesquisa"]["algoritmo"]
     return Rede(
         mapa=regras.mapa,
         ruas=estado.estradas,
@@ -72,6 +81,6 @@ def rede_de(estado: Estado, jogador: int) -> Rede:
         alcance_paragem=regras["distancias"]["paragem"],
         custo_rua=regras["trajectos"]["rua"],
         custo_servida=regras["trajectos"]["rua_servida"],
-        algoritmo=regras["pesquisa"]["algoritmo"],
+        algoritmo=algoritmo,
         peso=regras["pesquisa"]["peso_heuristica"],
     )
