@@ -29,7 +29,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
 13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
 14. [Parte 9: Q-learning](#14-parte-9-q-learning)
-15. [Resumo para rever antes da defesa](#15-resumo-para-rever-antes-da-defesa)
+15. [Parte 10: níveis, equilíbrio e acabamento](#15-parte-10-níveis-equilíbrio-e-acabamento)
+16. [Resumo para rever antes da defesa](#16-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -65,6 +66,13 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Prioridade** | A área em que o Q-learning decide construir |
 | **Recompensa** | Os pontos que o Q-learning ganha ou perde num turno |
 | **Exploração (ε)** | A probabilidade de experimentar uma prioridade ao acaso durante o treino |
+| **Nível** | Uma das partidas do jogo, com regras e objectivo próprios |
+| **Objectivo** | A nota mínima que um nível pede, além de vencer |
+| **Força** | O esforço do rival: Calmo, Normal ou Forte |
+| **Evento** | Algo que atinge as duas cidades: seca, avaria ou festa |
+| **Agenda** | Os eventos de uma partida, marcados pela semente |
+| **Bem comum** | O valor de uma equipa: a cidade mais fraca e o rio |
+| **Mundo** | A cidade começada do nível 5 |
 | **Folga** | Quantos pontos o rival aceita perder ao escolher a jogada |
 | **Perfil** | O tipo de cidadão: estudante, trabalhador, idoso ou família |
 | **Utilidade** | A nota que um cidadão dá a uma opção, de 0 a 100 |
@@ -1962,7 +1970,200 @@ A tendência é clara nas vitórias. Nas recompensas, as margens de erro ainda s
 
 ---
 
-## 15. Resumo para rever antes da defesa
+## 15. Parte 10: níveis, equilíbrio e acabamento
+
+O sistema passa a ser um jogo: cinco níveis, um modo de equipa, eventos, som e partidas guardadas.
+
+| Ficheiro | O que faz |
+|---|---|
+| `config/niveis.toml` | O que cada nível muda. Um nível novo não precisa de código |
+| `ecocity/nucleo/niveis.py` | Lê os níveis e diz se se passou |
+| `ecocity/nucleo/eventos.py` | Marca as secas, as avarias e as festas |
+| `ecocity/csp/gerador.py` | Cria o mundo do nível 5 |
+| `ecocity/interface/guia.py` | O tutorial do nível 1 |
+| `ecocity/interface/guardada.py` | Guarda a partida a meio |
+| `scripts/medir_niveis.py` | Mede a dificuldade |
+
+**Nível e força são coisas diferentes.** O **nível** é a partida que se escolhe: Bairro Novo, Cacimbo… A **força** é o esforço do rival: Calmo, Normal ou Forte.
+
+### 15.1 Cada nível ensina uma coisa 📝
+
+| Nível | Turnos | Rival | Folga | Para passar | Ensina |
+|---|:-:|---|:-:|---|---|
+| 1. Bairro Novo | 10 | Aleatório | – | Habitação, energia e água a 60 | O que uma casa precisa |
+| 2. Hora de Ponta | 15 | Utilidade | 14 | Transportes a 55 | Casas perto do emprego |
+| 3. Rio Partilhado | 20 | Minimax, 2 jogadas | 12 | Rio a 65 | O bem comum |
+| 4. Cacimbo | 20 | Minimax, 2 jogadas | 7 | Água e energia a 70 | Ter uma sobra |
+| 5. Cidade Equilibrada | 20 | Minimax, ajusta-se | 7 a 14 | A pior área a 60 | Não abandonar nada |
+
+**O que é passar.** É preciso **vencer e cumprir o objectivo**. Só vencer não chega: no nível 3 podia-se ganhar a poluir mais do que o outro.
+
+**Porquê a folga.** Com 2 ou 3 jogadas à frente o Minimax joga quase igual (secção 13.8). A folga é o botão que muda mesmo a dificuldade.
+
+**Todos os níveis estão abertos.** Quem passa um nível fica com um visto. Um jogo educativo não deve trancar a lição seguinte.
+
+**O que mudou em relação ao plano.** O plano dava o Reactivo ao nível 1. Medimos: a pessoa simulada passava o nível 1 em 42 % das vezes e o nível 2 em 58 %. O primeiro nível era mais difícil do que o segundo. Agora o rival é o Aleatório.
+
+**Pergunta provável.** *"Como sabem que a dificuldade sobe?"* O mesmo jogador simulado joga os cinco níveis. Segue os conselhos da Kianda e engana-se em 5 % a 30 % das jogadas. Os resultados estão na secção 15.14.
+
+### 15.2 Um nível só muda números 📝
+
+**O que é.** Cada nível troca alguns valores de `jogo.toml`. No nível 2, um trajecto com custo 18 já vale zero; no jogo livre é 24. No nível 3, o rio começa a 55 e não recupera sozinho.
+
+**Porquê.** As regras são as mesmas em todo o jogo. O que se aprende num nível serve no seguinte. E a IA não precisa de saber em que nível está: lê os números.
+
+**Enganos no ficheiro** dão um erro que diz o nível e o campo.
+
+### 15.3 Eventos: iguais para os dois, com um turno de aviso 📝
+
+| Evento | Dura | O que faz |
+|---|:-:|---|
+| Seca | 3 turnos | As estações dão metade da água; o rio perde 3 pontos por turno |
+| Avaria na rede | 2 turnos | Chega só 60 % da energia |
+| Festa do bairro | 2 turnos | Cada parque e cada comércio rende 15 moedas por turno |
+
+**Quando.** Só nos níveis 4 e 5, e nunca antes do turno 4. A semente decide a agenda. Nunca há dois ao mesmo tempo.
+
+**Quantos.** O desafio `D` decide: no Cacimbo são 2 com D = 0 e 4 com D = 1.
+
+**A IA não faz batota.** Quando o Minimax imagina o futuro, só vê os eventos já anunciados. Um teste esconde uma seca na agenda e confirma que a jogada não muda.
+
+**A Kianda também avisa.** Tem duas regras novas:
+
+```text
+R31:  Vem(seca) ∧ SemFolga(agua, d) → Recomenda(eta, d)
+R32:  Vem(avaria) ∧ SemFolga(energia, d) → Recomenda(parque_solar, d)
+```
+
+**Exemplo.** A cidade produz 14 de água e gasta 9. Hoje chega. Com a seca produz 7, e já não chega. A Kianda pede uma estação um turno antes.
+
+**Pergunta provável.** *"O Minimax não devia ter nós de sorte?"* Um Expectimax pesava todas as secas possíveis. Aqui não faz falta: os dois sabem do evento um turno antes, e ele atinge os dois da mesma maneira.
+
+### 15.4 O mundo do nível 5 é feito para ti 📝
+
+**O que é.** Recebes uma cidade já começada, com os problemas que o teu estilo costuma deixar. O rival recebe a mesma, ao espelho.
+
+| O teu estilo | O que herdas | O que falta |
+|---|---|---|
+| Industrialista | Casas, comércio e gasóleo | Água e ar limpo |
+| Ecologista | Parques e energia solar | Casas, água e trabalho |
+| Social | Escola, clínica e paragens | Energia, água e casas |
+| Equilibrado | Um pouco de tudo | Tudo o resto |
+
+**De onde vem o estilo.** Do classificador (secção 13). Guarda-se o último em que ele teve 50 % de certeza ou mais. Quem ainda não jogou recebe o mundo Equilibrado.
+
+**Como se garante que tem solução.** Faz-se em duas provas:
+
+1. **O CSP** coloca, num só plano, os 5 edifícios herdados e os 10 ou 11 que faltam. Se o plano existe, há espaço para tudo.
+2. **Joga-se a solução** até ao fim, com as regras do jogo. Se o objectivo se cumpre, também chegam o dinheiro e os turnos.
+
+Se uma das provas falha, sorteia-se outra vez. No mapa ficam só os herdados.
+
+**Porquê a segunda prova.** O CSP sabe de casas e distâncias, mas não sabe de turnos. Um mundo pode ter espaço para tudo e não haver tempo para o construir.
+
+**Porquê sem AC-3.** Com 15 edifícios poupava 2 nós em 17, mas demorava 5 vezes mais.
+
+**Um erro que os testes apanharam.** Um parque pode ficar na margem do outro lado. Quando se fazia o espelho, dois parques calhavam na mesma casa e um desaparecia. Agora esses planos são recusados.
+
+**Pergunta provável.** *"A solução garante que ganho ao rival?"* Não. Garante que o objectivo é possível. Vencer depende de como jogas.
+
+### 15.5 O desafio do nível 5 tem outra curva 📝
+
+**O problema.** O desafio compara o teu IDS com o normal para o turno (secção 13.8). Essa curva começa em 13, porque o mapa começa vazio. No nível 5 já começas com perto de 50. O desafio subia sempre, sem razão.
+
+**A solução.** O nível 5 tem a sua curva, medida em 96 partidas de jogadores simulados que começam nesse mundo. Vai de 52 a 70.
+
+### 15.6 Salvar o Rio: a mesma pesquisa, outro objectivo 📝
+
+**O que é.** Tu e a IA na mesma equipa. O rio começa a 30 e perde 1 ponto por turno. No fim, o rio e a cidade mais fraca têm de estar a 60. Ganham os dois, ou nenhum.
+
+```text
+Contra ti:  valor = IDS dele − IDS teu + 0,1 × rio
+Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 × rio no fim
+```
+
+**O que muda no Minimax.** Na equipa, os dois lados escolhem o **máximo**. Ninguém escolhe o mínimo, por isso não há cortes alfa-beta. Com 2 jogadas à frente cabe no limite de nós.
+
+**Um erro que corrigimos.** Primeiro contava o rio de hoje. O parceiro quase não cuidava dele: com um jogador forte, o rio acabava a 39. Um mangal dá 1 ponto por turno, e a 2 jogadas de distância isso não se vê. Agora conta o rio **no fim da partida, se nada mudar**. Com o mesmo jogador, o rio acaba a 91.
+
+**Exemplo.** Rio a 40, faltam 10 turnos, um mangal e nenhuma poluição. Ganha 2 por turno: `40 + 10 × 2 = 60`.
+
+**Pergunta provável.** *"Porquê a cidade mais fraca?"* Com a soma, o parceiro podia fazer uma cidade perfeita e deixar a tua cair. Assim, só ganha se a tua também estiver bem.
+
+### 15.7 Um erro na avaliação do Minimax 📝
+
+**Como apareceu.** Pusemos dois agentes de Utilidade iguais a jogar 200 partidas. Quem jogava primeiro venceu só 31 % das que tiveram vencedor. Devia ser perto de 50 %.
+
+**A causa.** A cidade 1 imaginava a sua jogada e media a cidade **a meio do turno**. A cidade 2 joga em último, por isso media-a **depois de o dia passar**: com os impostos, os moradores novos e o rio. Os dois faziam contas em horas diferentes.
+
+**A solução.** Mede-se sempre a cidade ao fim do dia. Se falta o outro jogar, imagina-se que ele poupa.
+
+**O que isto muda.** Todas as tabelas com o Minimax e o Utilidade foram medidas outra vez.
+
+**Pergunta provável.** *"Porque não viram isto antes?"* No torneio cada começo joga-se dos dois lados, e isso esconde a vantagem. Só se vê quando se separa quem joga primeiro.
+
+### 15.8 O tutorial faz-se a jogar 📝
+
+**O que é.** No nível 1 aparece um guia no lugar do Raio-X. Pede uma coisa de cada vez e realça o botão certo: uma habitação, energia, água, comércio e a Kianda.
+
+**Porquê.** Na Parte 2, uma pessoa fechou as instruções em 6 segundos e foi à falência sem construir uma casa. As pessoas não lêem antes; aprendem quando precisam.
+
+**O guia vê a cidade, não conta cliques.** Um passo acaba quando a cidade já tem o que ele pede, feito por qualquer ordem. Pode fechar-se.
+
+### 15.9 A partida guarda-se sozinha 📝
+
+**O que é.** Depois de cada jogada, o jogo escreve `perfis/partida.json`. No início aparece **Continuar**.
+
+**O que se guarda.** Só a receita: nível, semente, estilo, desafio do começo e a lista de jogadas. Para continuar, o jogo repete-as.
+
+**Porquê a lista e não a cidade inteira.** A mesma semente e as mesmas jogadas dão sempre a mesma cidade. O ficheiro é pequeno, lê-se à vista e não se pode ter uma cidade impossível: uma jogada ilegal é recusada.
+
+**Se o ficheiro estiver estragado,** ou se as regras mudaram, o jogo ignora-o e começa de novo.
+
+**Não se guardam** as demonstrações, que se repetem com a semente, nem as partidas do estudo.
+
+**Limitação.** O Raio-X não mostra as decisões anteriores à pausa. Só se guardou o que o rival fez, e não o que pensou.
+
+### 15.10 Nunca só pela cor 📝
+
+| Informação | Cor | E também |
+|---|---|---|
+| De quem é um edifício | Azul ou laranja | O do rival tem um canto cortado |
+| Casa riscada pelo CSP | Uma por família | A letra da família |
+| Objectivo cumprido | Verde | Um visto; por cumprir, um círculo vazio |
+| Edifício que polui, na Kianda | Vermelho | A letra P |
+
+**Contraste.** Um teste calcula o contraste de cada letra com o fundo, pela fórmula da norma WCAG. O mínimo é 4,5.
+
+### 15.11 Os sons são feitos por nós 📝
+
+**O que é.** Um programa, `scripts/criar_sons.py`, faz oito sons curtos com ondas e ruído. Os desenhos também são feitos em código.
+
+**Porquê.** Não há licenças de outros para cumprir. E qualquer pessoa os pode voltar a criar iguais.
+
+**Cada som repete algo que já se vê.** Quem joga sem som não perde nada. Desliga-se na pausa, e fica assim.
+
+O que não é nosso está em `CREDITOS.md`.
+
+### 15.12 O executável 📝
+
+**O que é.** `python -m scripts.criar_executavel` cria uma pasta `dist/EcoCity` com o jogo e o Python dentro. Abre num computador sem Python.
+
+**Porquê uma pasta e não um só ficheiro.** Um ficheiro único descomprime-se em cada arranque e demora mais. Alguns antivírus também desconfiam dele.
+
+**Continua a poder mudar-se um parâmetro.** A pasta `config` fica à vista, ao lado do programa.
+
+### 15.13 Para mostrar na defesa 📝
+
+1. **Nível 3.** Constrói indústria e vê o rio descer. Abre a Kianda: a R14 pede para evitar o que polui.
+2. **Nível 4.** Espera por "Amanhã: Seca". Abre a Kianda e vê a R31.
+3. **Nível 5.** Joga duas partidas com estilos diferentes e compara o mapa do começo.
+4. **Salvar o Rio.** No Raio-X, a coluna diz "Equipa" em vez de "Valor". Muda `peso_rio` de `[equipa]` para 0 em `ia.toml` e repete: o parceiro deixa de plantar mangais.
+5. Fecha o jogo a meio, abre outra vez e carrega em **Continuar**.
+
+---
+
+## 16. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
