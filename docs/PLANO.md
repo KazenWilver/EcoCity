@@ -487,10 +487,10 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** janela, mapa, menu de construção, painel dos seis indicadores, custo e legalidade ao passar o rato, fim de partida, espaço reservado ao Raio-X.
 
 **Validação:**
-- [ ] Uma pessoa de fora termina uma partida sem ajuda no controlo
-- [ ] 30 imagens por segundo ou mais no computador do autor
-- [ ] Nenhum módulo fora de `interface/` importa Pygame (teste automático)
-- [ ] Clicar em qualquer sítio, a qualquer momento, não faz o jogo falhar
+- [x] Uma pessoa de fora termina uma partida sem ajuda no controlo
+- [x] 30 imagens por segundo ou mais no computador do autor
+- [x] Nenhum módulo fora de `interface/` importa Pygame (teste automático)
+- [x] Clicar em qualquer sítio, a qualquer momento, não faz o jogo falhar
 
 **Commits previstos:** `feat(interface): desenha mapa` · `feat(interface): adiciona menu de construção` · `feat(interface): mostra indicadores` · `test: impede Pygame fora da interface`
 

@@ -1,0 +1,102 @@
+"""Desenha o mapa, os edifícios e a pré-visualização da jogada."""
+
+import pygame
+
+from ecocity.interface import icones, tema
+from ecocity.interface.disposicao import MAPA, Disposicao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, Sessao
+from ecocity.nucleo.mapa import Casa, Zona
+
+SOMBRA = (12, 26, 30, 120)
+
+
+def _cor_zona(zona: Zona, rio: float) -> tuple:
+    if zona is Zona.RIO:
+        return tema.misturar(tema.RIO_MORTO, tema.RIO_LIMPO, rio / 100)
+    if zona is Zona.MARGEM:
+        return tema.AREIA
+    return tema.TERRA[0 if zona is Zona.DISTRITO_1 else 1]
+
+
+def _legendas(ecra: pygame.Surface, disposicao: Disposicao) -> None:
+    mapa, lado = disposicao.mapa, disposicao.lado
+    meio = MAPA.x + mapa.colunas * lado // 2
+    distrito = mapa.colunas_distrito * lado
+    fim = MAPA.x + mapa.colunas * lado
+    for texto, x, cor in (
+        ("O teu distrito", MAPA.x + distrito // 2, tema.JOGADORES[0]),
+        ("Rio e margens dos dois", meio, tema.TEXTO_FRACO),
+        ("Distrito do rival", fim - distrito // 2, tema.JOGADORES[1]),
+    ):
+        tema.escrever(ecra, texto, (x, MAPA.y - 4), 14, cor, True, "midbottom")
+
+
+def _estrada(ecra: pygame.Surface, disposicao: Disposicao, casa: Casa, ligadas, cor) -> None:
+    """Quadrado de rua, com um braço até cada casa vizinha que esteja em ``ligadas``."""
+    rect = disposicao.rect_casa(casa)
+    miolo = rect.inflate(-14, -14)
+    pygame.draw.rect(ecra, cor, miolo)
+    for vizinha in disposicao.mapa.vizinhas(casa):
+        if vizinha in ligadas:
+            outro = disposicao.rect_casa(vizinha).inflate(-14, -14)
+            pygame.draw.rect(ecra, cor, miolo.union(outro).clip(rect))
+
+
+def _terreno(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    estado, mapa = sessao.estado, disposicao.mapa
+    for x in range(mapa.colunas):
+        for y in range(mapa.linhas):
+            cor = _cor_zona(mapa.zona((x, y)), estado.rio)
+            rect = disposicao.rect_casa((x, y))
+            ecra.fill(cor, rect)
+            if mapa.zona((x, y)) is not Zona.RIO:
+                pygame.draw.rect(ecra, tema.misturar(cor, (0, 0, 0), 0.08), rect, 1)
+    ligadas = estado.estradas.union(estado.edificios)
+    for casa in estado.estradas:
+        ponte = mapa.zona(casa) is Zona.RIO
+        cor = tema.PONTE if ponte else tema.ESTRADA
+        _estrada(ecra, disposicao, casa, ligadas, cor)
+    for casa, edificio in estado.edificios.items():
+        imagem = icones.edificio(edificio.tipo, edificio.dono, disposicao.lado)
+        ecra.blit(imagem, disposicao.rect_casa(casa))
+
+
+def _destacar_legais(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    """Escurece as casas onde a escolha actual não é permitida."""
+    legais = sessao.casas_legais[sessao.escolha]
+    sombra = pygame.Surface((disposicao.lado, disposicao.lado), pygame.SRCALPHA)
+    sombra.fill(SOMBRA)
+    for x in range(disposicao.mapa.colunas):
+        for y in range(disposicao.mapa.linhas):
+            if (x, y) not in legais:
+                ecra.blit(sombra, disposicao.rect_casa((x, y)))
+
+
+def _previsao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa) -> None:
+    previsao = sessao.prever(casa)
+    rect = disposicao.rect_casa(casa)
+    if not previsao.legal:
+        pygame.draw.rect(ecra, tema.RECUSA, rect, 3, border_radius=4)
+        return
+    ruas = sessao.estado.estradas.union(previsao.estrada, [casa])
+    for passo in previsao.estrada:
+        _estrada(ecra, disposicao, passo, ruas, tema.DESTAQUE)
+    if sessao.escolha != DEMOLIR:
+        ecra.blit(icones.edificio(sessao.escolha, HUMANO, disposicao.lado, 200), rect)
+    pygame.draw.rect(ecra, tema.DESTAQUE, rect, 3, border_radius=4)
+
+
+def desenhar(
+    ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa | None
+) -> None:
+    """``casa`` é a que está por baixo do rato, se houver."""
+    _legendas(ecra, disposicao)
+    _terreno(ecra, disposicao, sessao)
+    ultima = sessao.ultima_do_rival
+    if ultima and ultima.casa:
+        rect = disposicao.rect_casa(ultima.casa)
+        pygame.draw.rect(ecra, tema.TEXTO, rect, 3, border_radius=8)
+    if sessao.escolha:
+        _destacar_legais(ecra, disposicao, sessao)
+        if casa:
+            _previsao(ecra, disposicao, sessao, casa)

@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 1 de 12: núcleo da simulação. Já corre uma partida completa entre dois agentes aleatórios, ainda sem janela.
+Parte 2 de 12: interface mínima jogável. Já se joga com o rato uma partida completa contra um rival que ainda escolhe ao acaso.
 
 ## Instalar e testar
 
@@ -18,7 +18,15 @@ py -3.12 -m venv .venv
 .venv\Scripts\python -m pytest
 ```
 
-Para ver uma partida na consola:
+Para jogar:
+
+```powershell
+.venv\Scripts\python -m ecocity
+```
+
+F1 abre a ajuda, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
+
+Para ver uma partida na consola, sem janela:
 
 ```powershell
 .venv\Scripts\python -m scripts.simular --semente 7
@@ -31,7 +39,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | Pasta | Conteúdo |
 |---|---|
 | `ecocity/` | Código do jogo, um subpacote por módulo |
-| `config/` | Regras do jogo (`jogo.toml`) e parâmetros da IA (`ia.toml`) |
+| `config/` | Regras do jogo (`jogo.toml`), parâmetros da IA (`ia.toml`) e janela (`interface.toml`) |
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `docs/` | Plano e, mais tarde, relatório |

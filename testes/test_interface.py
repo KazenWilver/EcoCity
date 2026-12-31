@@ -1,0 +1,112 @@
+"""Usa a aplicação sem abrir uma janela: eventos falsos e uma imagem em memória."""
+
+import random
+
+import pygame
+import pytest
+
+from ecocity.interface import janelas, menu
+from ecocity.interface.app import App
+from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA
+from ecocity.interface.icones import icone
+from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, Sessao
+from testes.fabrica import REGRAS
+
+
+@pytest.fixture(scope="module")
+def ecra():
+    pygame.font.init()
+    return pygame.Surface((LARGURA, ALTURA))
+
+
+def nova_app(semente=1):
+    return App(Sessao(REGRAS, semente, atraso_rival_ms=700))
+
+
+def clicar(app, posicao, botao=1):
+    app.processar(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=posicao, button=botao))
+
+
+def comecar(app):
+    clicar(app, janelas.BOTOES_AJUDA[janelas.JOGAR].center)
+
+
+def test_construir_com_o_rato(ecra):
+    app = nova_app()
+    comecar(app)
+    clicar(app, app.disposicao.botoes["habitacao"].center)
+    clicar(app, app.disposicao.rect_casa((6, 5)).center)
+    app.desenhar(ecra)
+    assert app.sessao.estado.edificios[(6, 5)].dono == HUMANO
+
+
+def test_ajuda_tapa_o_jogo_e_pausa_o_rival():
+    app = nova_app()
+    clicar(app, app.disposicao.botoes[POUPAR].center)
+    assert not app.sessao.jogadas
+    comecar(app)
+    clicar(app, app.disposicao.botoes[POUPAR].center)
+    clicar(app, AJUDA.center)
+    app.passar_tempo(5000)
+    assert len(app.sessao.jogadas) == 1
+
+
+def test_botao_direito_e_esc_limpam_a_escolha():
+    app = nova_app()
+    comecar(app)
+    botao = app.disposicao.botoes["escola"].center
+    clicar(app, botao)
+    clicar(app, (400, 300), botao=3)
+    assert app.sessao.escolha is None
+    clicar(app, botao)
+    app.processar(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert app.sessao.escolha is None
+
+
+def test_casas_e_posicoes_correspondem():
+    disposicao = nova_app().disposicao
+    for x in range(REGRAS.mapa.colunas):
+        for y in range(REGRAS.mapa.linhas):
+            rect = disposicao.rect_casa((x, y))
+            assert disposicao.casa_em(rect.topleft) == (x, y)
+            assert disposicao.casa_em((rect.right - 1, rect.bottom - 1)) == (x, y)
+    assert disposicao.casa_em((0, 0)) is None
+
+
+def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
+    app = nova_app()
+    assert set(app.disposicao.botoes) == {*REGRAS.edificios, DEMOLIR, POUPAR}
+    for escolha in app.disposicao.botoes:
+        assert icone(escolha, 40).get_size() == (40, 40)
+        assert len(menu.dica_edificio(app.sessao, escolha)) > 1
+
+
+@pytest.mark.parametrize("semente", range(4))
+def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
+    """Eventos ao acaso, com os botões úteis mais frequentes, durante várias partidas."""
+    acaso = random.Random(semente)
+    app = nova_app(semente)
+    alvos = [
+        *(r.center for r in app.disposicao.botoes.values()),
+        *(r.center for r in (*janelas.BOTOES_AJUDA.values(), janelas.BOTOES_FIM["recomecar"])),
+    ]
+    fins = 0
+    for i in range(4000):
+        if acaso.random() < 0.4:
+            posicao = acaso.choice(alvos)
+        else:
+            posicao = (acaso.randrange(-50, LARGURA + 50), acaso.randrange(-50, ALTURA + 50))
+        sorte = acaso.random()
+        if sorte < 0.75:
+            clicar(app, posicao, acaso.choice((1, 1, 1, 1, 1, 2, 3, 4, 5)))
+        elif sorte < 0.95:
+            app.processar(pygame.event.Event(pygame.MOUSEMOTION, pos=posicao))
+        else:
+            tecla = acaso.choice((pygame.K_F1, pygame.K_ESCAPE, pygame.K_a))
+            app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
+        acabou_antes = app.sessao.acabou
+        app.passar_tempo(acaso.randrange(0, 900))
+        fins += app.sessao.acabou and not acabou_antes
+        if i % 20 == 0 or app.sessao.acabou:
+            app.desenhar(ecra)
+    assert fins >= 1
