@@ -153,11 +153,11 @@ Seis indicadores de 0 a 100, os seis que o enunciado nomeia:
 | Indicador | Como se mede |
 |---|---|
 | Habitação | Lugares em casas ÷ procura de habitação do turno |
-| Transportes | Média, por cidadão, de quão curto é o trajecto diário |
+| Transportes | Média, por cidadão, de quão curto é o trajecto diário; quem saiu conta zero |
 | Água | Oferta ÷ procura; a oferta desce se o rio estiver degradado |
 | Energia | Oferta ÷ procura, com bónus pela fracção renovável |
 | Espaços verdes | 60 % qualidade do ar nas habitações + 40 % cobertura verde |
-| Qualidade de vida | Satisfação média dos cidadãos |
+| Qualidade de vida | Utilidade média dos cidadãos; quem saiu conta zero (ver `DECISOES.md`, secção 9.7) |
 
 ```text
 IDS = 0,7 × média(indicadores) + 0,3 × mínimo(indicadores)
@@ -248,7 +248,7 @@ flowchart LR
 
 - Custo dos cidadãos: estrada 2; estrada servida por paragem 1.
 - Custo da construção: estrada existente 1; casa vazia 3. O caminho vai até à entrada da ponte. (Era 10; mudou na Parte 3, ver `DECISOES.md`, secção 8.4.)
-- Heurística: `h(n) = distância de Manhattan × custo mínimo de um passo`, que é 1 nos dois casos. É admissível e consistente, logo o A\* é óptimo.
+- Heurística: `h(n) = distância de Manhattan × custo mínimo de um passo`. É 1 na construção; nos cidadãos é 2, ou 1 se a cidade tiver paragens. É admissível e consistente, logo o A\* é óptimo.
 - Parâmetro para a defesa: `f(n) = g(n) + w·h(n)`. Com `w = 0` é UCS, com `w = 1` é A\*, com `w > 1` expande normalmente menos nós mas perde a garantia de óptimo.
 
 **b) Decisão com adversário.** Minimax com cortes alfa-beta.
@@ -520,11 +520,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. I, agentes e ambientes.
 
 **Validação:**
-- [ ] A mesma cidade dá satisfações diferentes a perfis diferentes
-- [ ] Teste de causa e efeito: retirar a clínica baixa mais a satisfação do idoso do que a do trabalhador
-- [ ] Cidadão insatisfeito durante 3 turnos muda de casa ou sai
-- [ ] A ficha mostra a utilidade de cada opção e a escolhida
-- [ ] Um turno com 50 cidadãos demora menos de 200 ms
+- [x] A mesma cidade dá satisfações diferentes a perfis diferentes
+- [x] Teste de causa e efeito: retirar a clínica baixa mais a satisfação do idoso do que a do trabalhador
+- [x] Cidadão insatisfeito durante 3 turnos muda de casa ou sai
+- [x] A ficha mostra a utilidade de cada opção e a escolhida (as 5 melhores; as restantes são contadas)
+- [x] Um turno com 50 cidadãos demora menos de 200 ms
 
 **Commits previstos:** `feat(agentes): define perfis de cidadão` · `feat(agentes): calcula utilidade e escolhe destino` · `feat(interface): anima cidadãos` · `test(agentes): verifica efeito da clínica`
 
