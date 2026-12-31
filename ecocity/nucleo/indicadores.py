@@ -30,11 +30,11 @@ def indicadores(estado: Estado, jogador: int) -> Indicadores:
     escolhas = [d.escolhida for d in cidade.decisoes]
     renovavel = contas.energia_renovavel / contas.energia_oferta if contas.energia_oferta else 0.0
     bonus = estado.regras["indicadores"]["bonus_renovavel"]
-    # Quem saiu conta zero. Senão, a nota subia quando os descontentes iam embora.
+    # Quem saiu conta zero nas médias por pessoa. Senão, subiam com cada saída.
     vieram = contas.moradores + estado.cidades[jogador].sairam
     notas = (
         cobertura(contas.lugares, contas.procura_habitacao),
-        _media([e.notas["trajecto"] for e in escolhas]),
+        sum(e.notas["trajecto"] for e in escolhas) / vieram,
         contas.cobertura_agua,
         contas.cobertura_energia * (1 - bonus + bonus * renovavel),
         _media([cidade.ar_verde(h) for h in cidade.lugares]),

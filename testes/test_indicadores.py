@@ -80,14 +80,16 @@ def test_rio_degradado_baixa_a_agua():
     assert indicadores(replace(estado, rio=5), 0).agua == pytest.approx(70)
 
 
-def test_quem_sai_conta_zero_na_qualidade_de_vida():
+def test_a_saida_de_um_descontente_nunca_sobe_as_notas():
     estado = habitada(BAIRRO)
     cidade = estado.cidades[0]
     pior = min(cidade.moradores, key=lambda c: utilidades(estado)[c.numero])
     ficam = tuple(c for c in cidade.moradores if c != pior)
     sem_ele = replace(cidade, moradores=ficam, sairam=1)
     depois = replace(estado, cidades=(sem_ele, estado.cidades[1]))
-    assert indicadores(depois, 0).qualidade_vida < indicadores(estado, 0).qualidade_vida
+    antes, agora = indicadores(estado, 0), indicadores(depois, 0)
+    assert agora.qualidade_vida < antes.qualidade_vida
+    assert agora.transportes <= antes.transportes
 
 
 def utilidades(estado):
