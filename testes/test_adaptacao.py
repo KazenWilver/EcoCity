@@ -1,4 +1,4 @@
-"""O jogo ajusta-se à pessoa: desafio, níveis, missões, perfil e a previsão do rival."""
+"""O jogo ajusta-se à pessoa: desafio, forças, missões, perfil e a previsão do rival."""
 
 import json
 from dataclasses import replace
@@ -12,7 +12,7 @@ from ecocity.agentes.estilos import FAMILIAS
 from ecocity.agentes.presidentes import criar
 from ecocity.aprendizagem import missoes
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
-from ecocity.aprendizagem.desafio import Desafio, Nivel, ler_niveis
+from ecocity.aprendizagem.desafio import Desafio, Forca, ler_forcas
 from ecocity.aprendizagem.historico import ENTRADAS
 from ecocity.aprendizagem.modelo import EstiloPrevisto, Sinal, carregar_modelo
 from ecocity.aprendizagem.perfil import PerfilDoJogador, carregar_perfil
@@ -28,7 +28,7 @@ from testes.fabrica import INICIAL, REGRAS
 
 BASE = carregar_base(REGRAS)
 MODELO = carregar_modelo()
-CALMO, NORMAL, FORTE = ler_niveis(REGRAS)
+CALMO, NORMAL, FORTE = ler_forcas(REGRAS)
 
 
 def previsao(estilo, confianca=0.8):
@@ -57,33 +57,33 @@ def levar(desafio, valor, acima):
 def test_o_exemplo_da_histerese():
     """O de DECISOES.md, 13.8: sobe a 0,70, e a 0,65 continua Forte."""
     desafio = Desafio(REGRAS)
-    assert (desafio.valor, desafio.nivel) == (0.5, NORMAL)
+    assert (desafio.valor, desafio.forca) == (0.5, NORMAL)
     levar(desafio, 0.65, acima=True)
-    assert desafio.nivel == NORMAL
+    assert desafio.forca == NORMAL
     levar(desafio, 0.70, acima=True)
-    assert desafio.nivel == FORTE
+    assert desafio.forca == FORTE
     for valor in (0.65, 0.55):
         levar(desafio, valor, acima=False)
-        assert desafio.nivel == FORTE
+        assert desafio.forca == FORTE
     levar(desafio, 0.50, acima=False)
-    assert desafio.nivel == NORMAL
+    assert desafio.forca == NORMAL
     levar(desafio, 0.25, acima=False)
-    assert desafio.nivel == NORMAL
+    assert desafio.forca == NORMAL
     levar(desafio, 0.20, acima=False)
-    assert desafio.nivel == CALMO
+    assert desafio.forca == CALMO
     levar(desafio, 0.35, acima=True)
-    assert desafio.nivel == CALMO
+    assert desafio.forca == CALMO
 
 
 def test_perto_do_limite_o_nivel_nao_salta():
     """A oscilar à volta de 0,70, um só limite mudava em todos os turnos."""
-    desafio, niveis = Desafio(REGRAS), []
+    desafio, forcas = Desafio(REGRAS), []
     levar(desafio, 0.70, acima=True)
     for i in range(20):
         desafio.observar(1, desafio.normal(1) + (10 if i % 2 else -10))
-        niveis.append((desafio.nivel, desafio.valor >= FORTE.sobe))
-    assert {nivel for nivel, _ in niveis} == {FORTE}
-    assert len({acima for _, acima in niveis}) == 2
+        forcas.append((desafio.forca, desafio.valor >= FORTE.sobe))
+    assert {forca for forca, _ in forcas} == {FORTE}
+    assert len({acima for _, acima in forcas}) == 2
 
 
 def test_dentro_da_margem_o_desafio_nao_muda_e_nunca_sai_de_0_a_1():
@@ -99,8 +99,8 @@ def test_dentro_da_margem_o_desafio_nao_muda_e_nunca_sai_de_0_a_1():
 
 
 def test_o_desafio_continua_onde_ficou():
-    assert Desafio(REGRAS, 0.9).nivel == FORTE
-    assert Desafio(REGRAS, 0.0).nivel == CALMO
+    assert Desafio(REGRAS, 0.9).forca == FORTE
+    assert Desafio(REGRAS, 0.0).forca == CALMO
 
 
 # Níveis do rival
@@ -111,13 +111,13 @@ def test_com_folga_so_sorteia_jogadas_perto_da_melhor():
     for semente in range(8):
         estado = cenario_sorteado(REGRAS, semente // 4)
         rival = criar("minimax", BASE, semente)
-        rival.nivel = CALMO
+        rival.forca = CALMO
         registo = rival.decidir(estado)
         jogada = next(a for a in registo.analise.avaliadas if a.jogada == registo.accao)
         assert jogada.exacto
         assert jogada.valor >= registo.analise.melhor.valor - CALMO.folga
         assert registo.accao in accoes_legais(estado)
-        assert registo.nivel == CALMO
+        assert registo.forca == CALMO
         assert registo.analise.profundidade <= CALMO.profundidade
         escolhidas.add((semente // 4, registo.accao))
     assert len(escolhidas) > 2  # mais do que uma por cidade
@@ -126,10 +126,10 @@ def test_com_folga_so_sorteia_jogadas_perto_da_melhor():
 def test_a_folga_da_o_valor_exacto_de_todas_as_que_cabem_nela():
     estado = cenario_sorteado(REGRAS, 4)
     rival = criar("minimax", BASE, 0)
-    rival.nivel = Nivel("x", "X", profundidade=2, folga=10)
+    rival.forca = Forca("x", "X", profundidade=2, folga=10)
     com = rival.decidir(estado).analise
     certa = criar("minimax", BASE, 0)
-    certa.nivel = Nivel("x", "X", profundidade=2, folga=100)
+    certa.forca = Forca("x", "X", profundidade=2, folga=100)
     verdade = {a.jogada: a.valor for a in certa.decidir(estado).analise.avaliadas}
     perto = {j for j, v in verdade.items() if v > com.melhor.valor - 10}
     assert perto <= {a.jogada for a in com.avaliadas if a.exacto}
@@ -139,7 +139,7 @@ def test_a_folga_da_o_valor_exacto_de_todas_as_que_cabem_nela():
 def test_o_nivel_forte_joga_como_o_minimax_sem_niveis():
     estado = cenario_sorteado(REGRAS, 2)
     livre, forte = criar("minimax", BASE, 0), criar("minimax", BASE, 0)
-    forte.nivel = FORTE
+    forte.forca = FORTE
     assert livre.decidir(estado).analise == forte.decidir(estado).analise
 
 
@@ -183,7 +183,7 @@ def test_o_rival_so_usa_o_estilo_quando_tem_confianca():
     assert all(registo.estilo is None for registo, *_ in vistos)
 
     rival, estado = criar("minimax", BASE, 0, modelo=MODELO), cenario_sorteado(REGRAS, 3)
-    rival.nivel, usos = Nivel("x", "X", profundidade=1, folga=0), []
+    rival.forca, usos = Forca("x", "X", profundidade=1, folga=0), []
     while estado.resultado is None:
         agente = rival if estado.jogador else pessoa
         registo = agente.decidir(estado)
@@ -242,7 +242,7 @@ def test_missoes_durante_a_partida():
 
 def test_um_fraco_e_um_forte_recebem_desafio_e_missoes_diferentes():
     forte, _ = jogar(criar("utilidade", BASE, 1), 1)
-    assert forte.desafio.nivel == FORTE
+    assert forte.desafio.forca == FORTE
     valores = []
     for semente, gosto in enumerate(("industrialista", "ecologista", "social")):
         pessoa = FAMILIAS["gosto"](gosto, BASE, f"fraco-{semente}")
@@ -250,7 +250,7 @@ def test_um_fraco_e_um_forte_recebem_desafio_e_missoes_diferentes():
         fraco, _ = jogar(pessoa, semente)
         assert fraco.desafio.valor < forte.desafio.valor
         assert [m for m, _ in fraco.acabadas] != [m for m, _ in forte.acabadas]
-        valores.append(fraco.desafio.nivel)
+        valores.append(fraco.desafio.forca)
     assert CALMO in valores
 
 
@@ -311,9 +311,9 @@ def ate_ao_fim(sessao, acaso):
 def test_na_sessao_o_rival_segue_o_nivel_do_desafio():
     sessao = Sessao(REGRAS, 1, 0, modelo=MODELO, perfil=PerfilDoJogador(desafio=0.0))
     sessao.jogar_contra("minimax", 1)
-    assert sessao.presidentes[RIVAL].nivel == CALMO
+    assert sessao.presidentes[RIVAL].forca == CALMO
     ate_ao_fim(sessao, Random(1))
-    assert {j.registo.nivel for j in sessao.decisoes} == {CALMO}
+    assert {j.registo.forca for j in sessao.decisoes} == {CALMO}
     assert sessao.perfil.partidas == 1
     assert sessao.acompanhamento.acabadas
 
@@ -321,10 +321,10 @@ def test_na_sessao_o_rival_segue_o_nivel_do_desafio():
 def test_so_o_minimax_tem_niveis_e_a_demonstracao_nao_se_adapta():
     sessao = Sessao(REGRAS, 1, 0, modelo=MODELO, perfil=PerfilDoJogador(desafio=0.0))
     sessao.jogar_contra("utilidade", 1)
-    assert sessao.presidentes[RIVAL].nivel is None
+    assert sessao.presidentes[RIVAL].forca is None
     sessao.demonstrar(("minimax", "minimax"), 1)
     assert sessao.acompanhamento is None
-    assert all(p.nivel is None and p.modelo is None for p in sessao.presidentes)
+    assert all(p.forca is None and p.modelo is None for p in sessao.presidentes)
 
 
 def test_a_missao_anuncia_se_na_mensagem():
@@ -347,7 +347,7 @@ def test_os_textos_da_adaptacao_cabem_no_painel():
         assert largura(texto) <= estilo.LARGURA_TEXTO, texto
 
     rival = criar("minimax", BASE, 0)
-    rival.nivel = Nivel("x", "X", profundidade=1, folga=10)
+    rival.forca = Forca("x", "X", profundidade=1, folga=10)
     registo = replace(rival.decidir(cenario_sorteado(REGRAS, 1)), estilo_usado=True)
     for id_ in REGRAS["estilos"]:
         titulo = raio_x.esperada(replace(registo, estilo=previsao(id_, 1.0)))
@@ -355,8 +355,8 @@ def test_os_textos_da_adaptacao_cabem_no_painel():
     texto = raio_x.trabalho(registo).replace("1 à", "3 à").replace(" 9 nós", " 250 nós")
     assert largura(texto) <= RAIO_X.w - 28
 
-    for nivel in ler_niveis(REGRAS):
-        titulo = f"Raio-X do rival (Minimax, {nivel.nome.lower()})"
+    for forca in ler_forcas(REGRAS):
+        titulo = f"Raio-X do rival (Minimax, {forca.nome.lower()})"
         assert RAIO_X.x + 14 + largura(titulo, 16, True) < PESQUISA.x, titulo
     # A barra dos indicadores começa a 204 da margem do painel.
     assert PAINEL.x + 14 + largura("missão: 95 até ao turno 20", 12) < PAINEL.x + 204
@@ -365,7 +365,7 @@ def test_os_textos_da_adaptacao_cabem_no_painel():
 def test_a_jogada_sorteada_aparece_sempre_na_comparacao():
     for semente in range(8):
         rival = criar("minimax", BASE, semente)
-        rival.nivel = Nivel("x", "X", profundidade=1, folga=100)
+        rival.forca = Forca("x", "X", profundidade=1, folga=100)
         registo = rival.decidir(cenario_sorteado(REGRAS, semente))
         linhas = raio_x.comparadas(registo)
         assert len(linhas) == raio_x.MAX_CANDIDATAS

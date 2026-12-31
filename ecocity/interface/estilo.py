@@ -91,12 +91,12 @@ def _desafio(ecra: pygame.Surface, segue: Acompanhamento, minimax: bool, x: int,
     pygame.draw.rect(ecra, tema.FUNDO, barra, border_radius=3)
     cheia = pygame.Rect(barra.x, barra.y, max(2, round(barra.w * desafio.valor)), barra.h)
     pygame.draw.rect(ecra, tema.TEXTO, cheia, border_radius=3)
-    for nivel in desafio.niveis[1:]:
-        for limite, de, ate in ((nivel.sobe, -5, 0), (nivel.desce, barra.h, barra.h + 5)):
+    for forca in desafio.forcas[1:]:
+        for limite, de, ate in ((forca.sobe, -5, 0), (forca.desce, barra.h, barra.h + 5)):
             lugar = barra.x + round(barra.w * limite)
             comeco, fim = (lugar, barra.y + de), (lugar, barra.y + ate)
             pygame.draw.line(ecra, tema.DESTAQUE, comeco, fim, 2)
-    nome = desafio.nivel.nome if minimax else f"{desafio.valor:.2f}".replace(".", ",")
+    nome = desafio.forca.nome if minimax else f"{desafio.valor:.2f}".replace(".", ",")
     fim = (RAIO_X.right - 14, y)
     tema.escrever(ecra, nome, fim, 13, tema.TEXTO, True, "topright")
     if desafio.ids is None:

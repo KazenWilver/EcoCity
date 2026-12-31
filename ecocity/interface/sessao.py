@@ -251,10 +251,10 @@ class Sessao:
             self._mudar(estado_inicial(self.regras))
 
     def _ajustar_rival(self) -> None:
-        """O desafio só muda a força do Minimax: os outros agentes não têm níveis."""
+        """O desafio só muda a força do Minimax: os outros agentes não têm forças."""
         rival = self.presidentes[RIVAL]
         if self.acompanhamento and type(rival) is Minimax:
-            rival.nivel = self.acompanhamento.desafio.nivel
+            rival.forca = self.acompanhamento.desafio.forca
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado

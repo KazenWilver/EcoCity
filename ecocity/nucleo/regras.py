@@ -192,27 +192,27 @@ def _validar_desafio(regras: Regras) -> None:
     curva = desafio.get("curva")
     if not isinstance(curva, list) or not curva or not all(_numero(v, 0, 100) for v in curva):
         raise ErroConfiguracao("ia.toml: curva tem de ser uma lista de notas, 0 a 100")
-    niveis = list(regras["niveis"].items())
-    if not niveis:
-        raise ErroConfiguracao("ia.toml: falta pelo menos um nível em [niveis]")
+    forcas = list(regras["forcas"].items())
+    if not forcas:
+        raise ErroConfiguracao("ia.toml: falta pelo menos uma força em [forcas]")
     anterior = 0.0
-    for i, (id_, nivel) in enumerate(niveis):
-        onde = f"ia.toml, nível {id_}"
+    for i, (id_, forca) in enumerate(forcas):
+        onde = f"ia.toml, força {id_}"
         campos = {"nome", "profundidade", "folga"} | ({"sobe", "desce"} if i else set())
-        if set(nivel) != campos:
+        if set(forca) != campos:
             raise ErroConfiguracao(f"{onde}: os campos são {', '.join(sorted(campos))}")
-        if type(nivel["profundidade"]) is not int or nivel["profundidade"] < 1:
+        if type(forca["profundidade"]) is not int or forca["profundidade"] < 1:
             raise ErroConfiguracao(f"{onde}: profundidade tem de ser um inteiro, 1 ou mais")
-        if not _numero(nivel["folga"], 0, 100):
+        if not _numero(forca["folga"], 0, 100):
             raise ErroConfiguracao(f"{onde}: folga tem de ser um número, 0 a 100")
         if i == 0:
             continue
-        # Entre os dois limites o nível não muda. Sem esse intervalo, não havia histerese.
-        if not all(_numero(nivel[c], 0, 1) for c in ("sobe", "desce")):
+        # Entre os dois limites a força não muda. Sem esse intervalo, não havia histerese.
+        if not all(_numero(forca[c], 0, 1) for c in ("sobe", "desce")):
             raise ErroConfiguracao(f"{onde}: sobe e desce vão de 0 a 1")
-        if not anterior < nivel["sobe"] or not nivel["desce"] < nivel["sobe"]:
+        if not anterior < forca["sobe"] or not forca["desce"] < forca["sobe"]:
             raise ErroConfiguracao(f"{onde}: sobe tem de ser maior que desce e que o anterior")
-        anterior = nivel["sobe"]
+        anterior = forca["sobe"]
 
 
 def _validar_missoes(regras: Regras) -> None:
@@ -266,7 +266,7 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 
 SECCOES_DE_IA = (
-    "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "niveis",
+    "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "forcas",
     "missoes", "qlearning",
 )  # fmt: skip
 # Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.

@@ -160,10 +160,10 @@ def trabalho(registo: RegistoDecisao) -> str:
     segundos = f"{max(0.1, registo.tempo_ms / 1000):.1f} s".replace(".", ",")
     if registo.tempo_ms < 100:
         segundos = f"menos de {segundos}"
-    if registo.nivel and registo.nivel.folga:
+    if registo.forca and registo.forca.folga:
         return (
             f"{analise.profundidade} à frente, {_contar(analise.nos, 'nó', 'nós')}. "
-            f"Sorteou entre as que perdem até {registo.nivel.folga:g} pontos."
+            f"Sorteou entre as que perdem até {registo.forca.folga:g} pontos."
         )
     return (
         f"{_contar(analise.profundidade, 'jogada', 'jogadas')} à frente, "
@@ -195,8 +195,8 @@ def _titulo(sessao: Sessao) -> str:
         agente = f": {AGENTES[sessao.vista.registo.agente][0]}" if sessao.vista else ""
         return f"Raio-X da IA{agente}"
     nome = AGENTES[sessao.adversario][0]
-    nivel = sessao.vista.registo.nivel if sessao.vista else None
-    return f"Raio-X do rival ({nome}{f', {nivel.nome.lower()}' if nivel else ''})"
+    forca = sessao.vista.registo.forca if sessao.vista else None
+    return f"Raio-X do rival ({nome}{f', {forca.nome.lower()}' if forca else ''})"
 
 
 def _botao(ecra: pygame.Surface, rect: pygame.Rect, texto: str, activo: bool, rato) -> None:

@@ -4,7 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from ecocity.aprendizagem.desafio import Nivel
+from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.modelo import EstiloPrevisto
 from ecocity.aprendizagem.situacao import Situacao
 from ecocity.logica.conselheira import Conselho, Parecer
@@ -54,7 +54,7 @@ class RegistoDecisao:
     prioridade: Prioridade | None = None  # a área que o Q-learning escolheu
     estilo: EstiloPrevisto | None = None  # o que pensa do adversário
     estilo_usado: bool = False  # se mudou as jogadas que imaginou
-    nivel: Nivel | None = None  # o desafio com que jogou; ``None`` é sem adaptação
+    forca: Forca | None = None  # o desafio com que jogou; ``None`` é sem adaptação
     sorteadas: int = 0  # entre quantas acções sorteou; zero se não sorteou
     tempo_ms: float = field(default=0.0, compare=False)
 

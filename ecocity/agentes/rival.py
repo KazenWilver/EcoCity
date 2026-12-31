@@ -11,7 +11,7 @@ from time import perf_counter
 from ecocity.agentes.candidatas import gerar, imaginar, planear
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
-from ecocity.aprendizagem.desafio import Nivel
+from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.historico import Historico
 from ecocity.aprendizagem.modelo import EstiloPrevisto, Modelo
 from ecocity.logica.conhecimento import Base
@@ -100,15 +100,15 @@ class Minimax(Agente):
     def __init__(self, base: Base, max_ms: float = inf, modelo: Modelo | None = None, semente=0):
         self.base, self.max_ms, self.modelo = base, max_ms, modelo
         self._acaso = Random(semente)  # só serve com folga
-        self.nivel: Nivel | None = None  # muda-o quem ajusta o desafio
+        self.forca: Forca | None = None  # muda-o quem ajusta o desafio
         self._historicos = [Historico(j, base) for j in (0, 1)] if modelo else []
 
     def profundidade(self, estado: Estado) -> int:
-        return self.nivel.profundidade if self.nivel else estado.regras["minimax"]["profundidade"]
+        return self.forca.profundidade if self.forca else estado.regras["minimax"]["profundidade"]
 
     @property
     def folga(self) -> float:
-        return self.nivel.folga if self.nivel else 0
+        return self.forca.folga if self.forca else 0
 
     def observar(self, antes: Estado, accao: Accao, depois: Estado) -> None:
         for historico in self._historicos:
@@ -166,7 +166,7 @@ class Minimax(Agente):
             analise,
             estilo=previsto,
             estilo_usado=bool(esperados),
-            nivel=self.nivel,
+            forca=self.forca,
             tempo_ms=tempo,
         )
 

@@ -1694,18 +1694,18 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 
 **O que corrigimos.** A primeira curva juntava também partidas que já começavam com edifícios. Pedia 20 pontos no turno 1, quando o normal é 13. Contra uma pessoa o mapa começa sempre vazio, por isso `D` descia sem razão.
 
-**Três níveis, com dois limites entre cada par:**
+**Três forças do rival, com dois limites entre cada par:**
 
 | Passagem | Sobe quando D chega a | Desce quando D cai abaixo de |
 |---|:-:|:-:|
 | Calmo ↔ Normal | 0,40 | 0,25 |
 | Normal ↔ Forte | 0,70 | 0,55 |
 
-**Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de nível em quase todos os turnos.
+**Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de força em quase todos os turnos.
 
-**O que muda em cada nível.** A profundidade e a **folga**. A folga é quantos pontos o rival aceita perder: sorteia uma das jogadas que ficam a essa distância da melhor.
+**O que muda em cada força.** A profundidade e a **folga**. A folga é quantos pontos o rival aceita perder: sorteia uma das jogadas que ficam a essa distância da melhor.
 
-| Nível | Jogadas à frente | Folga | Vence o Reactivo | Vence o Utilidade |
+| Força | Jogadas à frente | Folga | Vence o Reactivo | Vence o Utilidade |
 |---|:-:|:-:|:-:|:-:|
 | Calmo | 2 | 10 | 20 % | 5 % |
 | Normal | 2 | 3 | 50 % | 25 % |
@@ -1717,7 +1717,7 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **A folga e os cortes.** Um corte só prova o **máximo** que uma jogada vale. Para sortear é preciso o valor exacto. Por isso, com folga, o Minimax só corta o que fica abaixo da melhor jogada menos a folga.
 
-**Só o Minimax tem níveis.** Contra os outros agentes, `D` serve só para as missões. Na demonstração não há adaptação, para se poder repetir.
+**Só o Minimax tem forças.** Contra os outros agentes, `D` serve só para as missões. Na demonstração não há adaptação, para se poder repetir.
 
 **Pergunta provável.** *"Isto é aprendizagem?"* Não. É uma regra com dois limites. A aprendizagem está no classificador.
 
@@ -1749,7 +1749,7 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **O jogo reage ao jogador?** 20 partidas por linha contra o Minimax, com o mapa vazio no começo:
 
-| Jogador simulado | D no fim | Nível no fim | Margem sem adaptação | Com adaptação |
+| Jogador simulado | D no fim | Força no fim | Margem sem adaptação | Com adaptação |
 |---|:-:|---|:-:|:-:|
 | Fraco: 70 % das jogadas ao acaso | 0,14 | Calmo em 15 de 20 | −50,7 | −40,8 |
 | Médio: 20 % ao acaso | 0,47 | Dividido | −35,3 | −29,2 |
@@ -1761,13 +1761,13 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **As missões** também mudam. O alvo médio foi 43 para o fraco e 82 para o forte. Os jogadores simulados não sabem que há missões e cumprem 26 % a 40 % delas por acaso. Não são impossíveis nem de graça.
 
-**Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `niveis` e `previsao`.
+**Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `forcas` e `previsao`.
 
 ### 13.12 Para mostrar na defesa ✅
 
 1. Joga contra o Minimax e constrói indústria, comércio e central a gasóleo, sem esquecer as habitações.
 2. Carrega em F5 depois do turno 5. Vês a certeza de cada estilo, o que mais pesou, o desafio e a missão.
-3. Fecha o F5. No Raio-X, a coluna das respostas diz que estilo o rival esperava. O título diz em que nível jogou.
+3. Fecha o F5. No Raio-X, a coluna das respostas diz que estilo o rival esperava. O título diz com que força jogou.
 4. Fecha o jogo e muda o nome de `modelos/estilo.json`. O jogo abre na mesma: o F5 diz que falta o modelo, e a missão aponta à área mais fraca.
 
 ---

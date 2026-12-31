@@ -95,23 +95,23 @@ margem = 5                # pontos de IDS acima ou abaixo da curva até D mudar
 # Sai de scripts/gerar_dados.py.
 curva = [13, 24, 35, 44, 49, 53, 58, 60, 62, 64, 65, 65, 65, 66, 66, 66, 66, 66, 66, 67]
 
-# Do mais fraco ao mais forte. Sobe para um nível quando D chega a "sobe",
+# Do mais fraco ao mais forte. Sobe para uma força quando D chega a "sobe",
 # e só desce quando D cai abaixo de "desce". Com um só limite, saltava a toda a hora.
 # Folga: pontos que o rival aceita perder. Sorteia uma das jogadas que não passam disso.
 
-[niveis.calmo]
+[forcas.calmo]
 nome = "Calmo"
 profundidade = 2
 folga = 10
 
-[niveis.normal]
+[forcas.normal]
 nome = "Normal"
 profundidade = 2
 folga = 3
 sobe = 0.40
 desce = 0.25
 
-[niveis.forte]
+[forcas.forte]
 nome = "Forte"
 profundidade = 3
 folga = 0
