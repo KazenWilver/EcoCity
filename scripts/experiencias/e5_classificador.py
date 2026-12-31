@@ -165,7 +165,7 @@ def figuras(dados: pd.DataFrame) -> dict:
         folgas = [centros - baixos, altos - centros]
         x = [turno + desvio for turno in turnos]
         linha_com_margem(curva, x, centros, folgas, CORES[modelo], NOMES[modelo])
-    referencia(curva, META, f"Meta: {numero(META, 2)}")
+    referencia(curva, META, f"Meta: {numero(META, 2)}", lugar=0.4)
     curva.set(xticks=turnos, yticks=(0.6, 0.7, 0.8, 0.9), ylim=(0.6, 0.9), xlabel="Turno")
     eixo_com_virgulas(curva.yaxis)
     curva.grid(axis="x", visible=False)

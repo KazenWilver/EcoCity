@@ -146,8 +146,11 @@ def eixo_com_virgulas(eixo) -> None:
     eixo.set_major_formatter(lambda valor, _: numero(valor))
 
 
-def referencia(eixo, valor: float, texto: str, *, vertical: bool = False) -> None:
-    """Uma meta ou um ponto de comparação, a tracejado, com o nome na ponta."""
+def referencia(eixo, valor: float, texto: str, *, vertical=False, lugar: float = 1) -> None:
+    """Uma meta ou um ponto de comparação, a tracejado.
+
+    ``lugar`` diz onde acaba o nome, de 0 a 1, para não ficar em cima dos dados.
+    """
     estilo = {"color": TINTA_2, "linewidth": 1.5, "linestyle": (0, (6, 4)), "zorder": 1}
     if vertical:
         eixo.axvline(valor, **estilo)
@@ -155,7 +158,7 @@ def referencia(eixo, valor: float, texto: str, *, vertical: bool = False) -> Non
         coordenadas = eixo.get_xaxis_transform()
     else:
         eixo.axhline(valor, **estilo)
-        onde, desvio, alinhar = (1, valor), (0, 4), {"ha": "right", "va": "bottom"}
+        onde, desvio, alinhar = (lugar, valor), (0, 4), {"ha": "right", "va": "bottom"}
         coordenadas = eixo.get_yaxis_transform()
     eixo.annotate(texto, onde, desvio, xycoords=coordenadas, textcoords="offset points",
                   color=TINTA_2, fontsize=8.5, **alinhar)  # fmt: skip
