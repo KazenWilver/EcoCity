@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 10 de 12: níveis, equilíbrio e acabamento. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
+Parte 11 de 12: experiências. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
 
 - **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
 - **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
@@ -39,6 +39,14 @@ Para criar a pasta do jogo para Windows, em `dist/EcoCity`, que corre sem Python
 ```powershell
 .venv\Scripts\python -m scripts.criar_executavel
 ```
+
+Para fazer as sete experiências do relatório, com todas as tabelas e gráficos:
+
+```powershell
+.venv\Scripts\python -m scripts.experiencias
+```
+
+Demora cerca de uma hora, quase tudo no torneio e na adaptação. Para repetir só algumas, junta os nomes, por exemplo `e1 e4`. Com `--desenhar` não mede: refaz as tabelas e os gráficos com as medições guardadas. Com `--rapido` mede um décimo dos casos e guarda à parte.
 
 Para medir a dificuldade dos níveis:
 
@@ -133,7 +141,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
-| `docs/` | Plano e, mais tarde, relatório |
+| `docs/` | Plano, decisões, resultados das experiências e figuras |
 
 ## Inteligência Artificial
 
@@ -149,5 +157,6 @@ Para só jogar, basta instalar `requirements.txt`.
 
 - [Plano do projecto](docs/PLANO.md): regras, IA, arquitectura, partes e critérios de validação
 - [Decisões explicadas](docs/DECISOES.md): o porquê de cada escolha, com exemplos
+- [Resultados das experiências](docs/resultados/RESULTADOS.md): tabelas e gráficos, com margens de erro
 - [Teste com pessoas](docs/TESTE_COM_PESSOAS.md): guião e folha de registo
 - [Créditos](CREDITOS.md): o que não foi feito por nós

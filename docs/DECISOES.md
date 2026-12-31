@@ -849,13 +849,15 @@ Se escreveres mal o nome do algoritmo, o jogo não abre e diz quais são os nome
 
 | Algoritmo | Nós | Custo a mais | Óptimas |
 |---|--:|--:|--:|
-| BFS | 50,4 | 42 % | 27 % |
-| DFS | 39,0 | 507 % | 11 % |
-| UCS | 31,4 | 0 % | 100 % |
-| Gulosa | 8,6 | 44 % | 26 % |
-| **A\*, w = 1** | **15,6** | **0 %** | **100 %** |
-| A\*, w = 2 | 12,5 | 1 % | 95 % |
-| A\*, w = 5 | 8,6 | 23 % | 54 % |
+| BFS | 49,7 | 40 % | 29 % |
+| DFS | 38,2 | 490 % | 11 % |
+| UCS | 31,1 | 0 % | 100 % |
+| Gulosa | 8,5 | 43 % | 29 % |
+| **A\*, w = 1** | **15,5** | **0 %** | **100 %** |
+| A\*, w = 2 | 12,4 | 1 % | 95 % |
+| A\*, w = 5 | 8,5 | 21 % | 58 % |
+
+Medido outra vez na Parte 11, porque as regras do jogo mudaram desde a Parte 3. As margens de erro estão em `resultados/RESULTADOS.md`, E1 e E2.
 
 **O que mostra.** O A\* dá o mesmo custo do UCS com metade dos nós. A Gulosa é a que visita menos, mas paga mais em 3 de cada 4 estradas. Com w = 2, o A\* quase não perde qualidade. Com w = 5, comporta-se quase como a Gulosa.
 
@@ -1172,7 +1174,7 @@ Um teste confirma os números dos passos 1, 3 e 4.
 | + AC-3 | 4,0 | 23,3 | 90 de 90 |
 | MRV + *forward checking* | 4,0 | 15,9 | 90 de 90 |
 | As três | 4,0 | 15,9 | 90 de 90 |
-| Conflitos mínimos | 2,9 mudanças | desiste | 0 de 90 |
+| Conflitos mínimos | 2,7 mudanças | desiste | 0 de 90 |
 
 **O que mostra.**
 
@@ -1775,6 +1777,8 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **As missões** também mudam. O alvo médio foi 43 para o fraco e 82 para o forte. Os jogadores simulados não sabem que há missões e cumprem 26 % a 41 % delas por acaso. Não são impossíveis nem de graça.
 
+**Medido outra vez na Parte 11, com 100 partidas por linha:** os números finais estão na secção 16.12. A ajuda ao Médio é mais pequena do que aqui parece.
+
 **Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `forcas` e `previsao`.
 
 ### 13.12 Para mostrar na defesa ✅
@@ -1924,7 +1928,7 @@ Situação 181 de 216. Treinou Energia 184 vezes aqui.
 
 **A curva**, em 100 partidas contra o Reactivo, sem exploração:
 
-![Curva de aprendizagem](figuras/curva_q.png)
+![Curva de aprendizagem](figuras/e6_torneio_curva_q.png)
 
 | Partidas de treino | Recompensa média | Vence |
 |:-:|:-:|:-:|
@@ -2227,7 +2231,7 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 | `docs/resultados/RESULTADOS.md` | As tabelas, feitas pelo programa |
 | `docs/figuras/` | Os gráficos |
 
-### 16.1 Medir e desenhar são dois passos 📝
+### 16.1 Medir e desenhar são dois passos ✅
 
 **O que é.** Primeiro medem-se os casos e guarda-se cada um numa linha de um CSV. Depois as tabelas e os gráficos fazem-se só a partir dos CSV.
 
@@ -2237,13 +2241,13 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 **Pergunta provável.** *"Como sei que a tabela não foi escrita à mão?"* Apaga `RESULTADOS.md` e corre o comando com `--desenhar`. Sai igual.
 
-### 16.2 Todos resolvem os mesmos problemas 📝
+### 16.2 Todos resolvem os mesmos problemas ✅
 
 **O que é.** Em cada experiência, todos os concorrentes recebem as mesmas estradas, cidades, planos ou começos. A semente está escrita no código e aparece na tabela.
 
 **Porquê.** Se cada um tivesse os seus casos, a diferença podia ser sorte. Com os mesmos casos, compara-se caso a caso.
 
-### 16.3 Cada número leva a sua margem 📝
+### 16.3 Cada número leva a sua margem ✅
 
 | O que se mede | Margem usada | Porquê |
 |---|---|---|
@@ -2254,17 +2258,142 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 **Exemplo.** 128 vitórias em 200 são 64 %. O intervalo de Wilson vai de 57 a 70 %. Como 50 % fica de fora, a vantagem não é sorte.
 
-### 16.4 Os nós contam mais do que o tempo 📝
+### 16.4 Os nós contam mais do que o tempo ✅
 
 **O que é.** O trabalho de uma pesquisa mede-se em nós. O tempo aparece ao lado, só como informação.
 
 **Porquê.** Os nós são sempre iguais, em qualquer computador. O tempo muda com o computador e com o que ele estiver a fazer.
 
-### 16.5 Os resultados maus também entram 📝
+### 16.5 Os resultados maus também entram ✅
 
 **O que é.** Cada experiência tem uma parte "O que não correu bem".
 
 **Porquê.** Um relatório em que tudo resulta não convence. Assumir o limite antes de perguntarem mostra que se percebe o método.
+
+### 16.6 E1: que algoritmo de caminho é melhor? ✅
+
+![E1](figuras/e1_caminhos.png)
+
+**Resposta: o A\*.** Em 1000 estradas, o UCS e o A\* dão sempre o menor custo. O A\* abre 15,5 nós (± 0,9) e o UCS 31,1 (± 1,0). Em 98 % das estradas abre menos nós do que o UCS, e nunca abre mais.
+
+**O que não correu bem.**
+
+- A Gulosa é mais rápida: abre 8,5 nós. Quem só quisesse velocidade escolhia-a, mas pagava 43 % a mais.
+- A vantagem do A\* não se sente a jogar. Todos demoram menos de 1 milésimo de segundo, porque o mapa é pequeno.
+
+**Pergunta provável.** *"Porque é que a margem conta uma média por cidade?"* Dez estradas da mesma cidade parecem-se. Se as contássemos como dez provas separadas, a margem saía pequena demais.
+
+### 16.7 E2: que efeito tem o peso `w`? ✅
+
+![E2](figuras/e2_peso.png)
+
+**Resposta: até 1, só poupa trabalho. Acima de 1, começa a custar qualidade.** De w = 0 para w = 1, os nós descem de 31,1 para 15,5 e o custo fica igual. Com w = 2 abre 12,4 nós e já falha o melhor caminho em 5 % das estradas. Com w = 5 falha em 42 %.
+
+**O que não correu bem.** Com w = 1,5 o custo sobe só 0,1 %. Na prática serviria. Ficámos em 1 pela garantia de óptimo, não por uma diferença que se veja.
+
+### 16.8 E3: quanto poupam os cortes alfa-beta? ✅
+
+![E3](figuras/e3_cortes.png)
+
+**Resposta: 71 % (± 2) dos estados a 3 jogadas, sem mudar a decisão.** O valor da jogada foi igual nas 200 cidades, nas três profundidades. Quanto mais fundo, mais se poupa: 0, 55 e 71 %.
+
+**O que não correu bem.**
+
+- A média esconde casos maus. Em 6 das 200 cidades poupou-se menos de 40 %, e em 2 não se poupou nada. Nessas 2, o adversário só tinha uma resposta possível. Sem alternativas, não há nada para cortar.
+- Em 17 % das cidades, 3 jogadas à frente pedem mais de 250 estados mesmo com cortes. É o limite do jogo. Aí o rival fica com a resposta de 2 jogadas.
+
+### 16.9 E4: que técnica de CSP mais ajuda? ✅
+
+![E4](figuras/e4_csp.png)
+
+**Resposta: o MRV, e só quando não há solução.** Nos 90 planos impossíveis, o simples experimenta 2708 nós em média e desiste em 9. Com MRV bastam 15,9, e prova os 90.
+
+**Porquê.** Em 66 dos 90, um dos edifícios não tem nenhuma casa possível logo no início. O MRV começa por esse edifício e pára ao fim de 0 nós. O simples só dá por isso depois de tentar tudo com os outros.
+
+**O que não correu bem.**
+
+- O AC-3 não ajuda. Com MRV e *forward checking* já ligados, os nós ficam iguais e o tempo sobe de 0,9 para 3,5 milésimos de segundo.
+- Quando há solução, as ajudas que riscam casas saem caras: o simples demora 0,07 milésimos e o *forward checking* 0,77. Há muitas casas livres e quase tudo serve.
+- Os conflitos mínimos falharam 1 dos 110 planos possíveis e nunca provam que um é impossível.
+
+**Pergunta provável.** *"Porque é que a margem do simples é tão grande (2708 ± 1287)?"* Metade dos planos resolve-se em menos de 100 nós, e nove chegam ao limite de 20 000. Esses nove fazem quase três quartos da média. Por isso a tabela traz também a mediana, 94.
+
+### 16.10 E5: que modelo classifica melhor? ✅
+
+![E5](figuras/e5_classificador.png)
+
+**Resposta: empate entre os três, e todos muito acima da referência.** No turno 10, com jogadores que o treino nunca viu, a regressão logística faz 0,77 (0,73 a 0,81). A diferença para a árvore é +0,002 e para o MLP +0,015. Os dois intervalos incluem o zero: não se prova que um seja melhor.
+
+**Porque ficou a regressão logística, se há empate.** A regra foi escrita antes (secção 13.5) e usa só a validação. O teste não serve para escolher.
+
+**O que não correu bem.**
+
+- **A meta de 0,80 não foi atingida.** Também não se prova que o valor verdadeiro esteja abaixo dela, porque o intervalo chega a 0,81.
+- **O Equilibrado é mal reconhecido:** 47 em 120. O modelo chama Ecologista a 40 e Social a 26.
+- **Mais jogadas não ajudam com a família nova:** 0,79 no turno 5 e 0,80 no turno 15. Com as famílias conhecidas ajudam: 0,68 e 0,78.
+- Os jogadores são simulados. O intervalo diz como o modelo se sai com outros jogadores simulados, não com pessoas.
+
+### 16.11 E6: que agente joga melhor? ✅
+
+![E6](figuras/e6_torneio.png)
+
+**Resposta: Minimax, Utilidade, Q-learning, Reactivo e Aleatório, por esta ordem.** São 2000 partidas, 200 por par. Cada agente vence todos os que estão abaixo dele, e nenhuma margem de erro toca nos 50 %.
+
+| Agente | Vence, no total | Milésimos de segundo por jogada |
+|---|:-:|:-:|
+| Minimax | 86,5 % | 764 |
+| Utilidade | 71,9 % | 48 |
+| Q-learning | 54,5 % | 4 |
+| Reactivo | 35,8 % | 4 |
+| Aleatório | 0 % | não medido |
+
+**O que mostra.** Pensar mais dá mais vitórias. O Q-learning é a excepção interessante: vence o Reactivo em 73,5 % e demora o mesmo que ele, porque já pensou durante o treino.
+
+**A curva de aprendizagem** está na secção 14.10. Sai do mesmo comando.
+
+**O que não correu bem.**
+
+- **Vencer mais não é jogar muito melhor.** O Minimax vence o Utilidade em 64 %, mas só por 0,8 pontos de IDS (± 0,4). Demora 16 vezes mais por jogada.
+- **O intervalo de Wilson é um pouco optimista.** As duas partidas do mesmo começo parecem-se. Contando uma média por começo, os 64 % têm ± 8,2, e não ± 7. A conclusão mantém-se: o limite de baixo é 55,8 %.
+- **O Aleatório é um adversário fraco demais.** Vai à falência em cerca de metade das partidas. Vencê-lo prova pouco.
+- **Os tempos** foram medidos com nove processos ao mesmo tempo. No jogo, uma jogada do Minimax demora 0,3 a 0,5 segundos (secção 12.14).
+
+**Pergunta provável.** *"Porque não fazer mais partidas, para ter menos margem?"* Para cortar a margem para metade é preciso o quádruplo das partidas. A ordem dos agentes já está decidida com 200.
+
+### 16.12 E7: a adaptação ao jogador funciona? ✅
+
+![E7](figuras/e7_adaptacao.png)
+
+**Resposta: sim, ajuda quem joga pior e não facilita a quem joga bem. Mas ajuda pouco.** São 600 partidas contra o Minimax, 100 por linha. A margem é o IDS do jogador menos o do rival.
+
+| Jogador simulado | D no fim | Sem adaptação | Com adaptação | Diferença |
+|---|:-:|:-:|:-:|:-:|
+| Fraco | 0,19 | −47,4 | −41,1 | **+6,3 ± 2,4** |
+| Médio | 0,56 | −29,1 | −26,3 | **+2,8 ± 1,7** |
+| Forte | 0,98 | −13,2 | −14,2 | −1,0 ± 1,2 |
+
+**Como ler.** Nos dois primeiros a diferença passa a margem de erro. No Forte não: jogar com ou sem adaptação dá o mesmo. É o que se quer, porque o rival já está na força máxima em 98 das 100 partidas.
+
+**Porque se compara partida a partida.** As margens dos dois Fracos, −47,4 ± 5,0 e −41,1 ± 5,2, tocam-se. Mas é o mesmo jogador, com a mesma semente, nas duas. Ao subtrair cada par, a sorte comum desaparece e o efeito vê-se: melhorou em 83 das 100 partidas.
+
+**As missões** também acompanham o jogador. O alvo médio é 40 para o Fraco, 64 para o Médio e 85 para o Forte. São cumpridas 31 a 37 % das vezes por jogadores que não sabem que elas existem.
+
+**O que não correu bem.**
+
+- **Aproximar não é ganhar.** O Fraco perde as 100 partidas, com ou sem adaptação. O Médio vence 1 nos dois casos e o Forte vence 2 com adaptação.
+- **O desafio engana-se às vezes.** Em 14 das 100 partidas do Fraco, o rival acaba na força máxima. O `D` compara o jogador com uma curva média, e não com o rival.
+- **Com 20 partidas parecia maior.** A secção 13.11 dava +6,9 ao Fraco e +5,4 ao Médio. Com 100 partidas são +6,3 e +2,8. Estes são os números a dizer na defesa.
+- São jogadores simulados. Se uma pessoa sente a diferença, só o teste com pessoas o diz.
+
+**O que se faria a seguir.** Uma folga maior no Calmo, como a dos níveis (secção 15.1), aproximava mais o jogador fraco.
+
+### 16.13 Para mostrar na defesa ✅
+
+1. Corre `python -m scripts.experiencias e1 e2 e4 --rapido`. Demora menos de um minuto e guarda à parte.
+2. Abre `docs/resultados/RESULTADOS.md` e, ao lado, um CSV de `dados/`. Cada linha é um caso medido.
+3. Muda `w` numa estrada (secção 8.5) e compara com o gráfico da E2.
+
+**Para repetir tudo:** `python -m scripts.experiencias`. Demora cerca de uma hora: 30 minutos do torneio e 15 da adaptação. Os nós, os pontos e as vitórias saem iguais. Só os tempos mudam.
 
 ---
 
