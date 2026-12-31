@@ -1,0 +1,422 @@
+{
+"barcos/canoa": [
+27.0,
+22,
+54,
+36
+],
+"barcos/pesca": [
+51.0,
+62,
+102,
+85
+],
+"barcos/vela": [
+50.0,
+106,
+100,
+129
+],
+"carros/candongueiro": [
+31.0,
+39,
+79,
+55
+],
+"carros/carrinha": [
+29.0,
+29,
+69,
+44
+],
+"carros/sedan": [
+29.0,
+33,
+69,
+48
+],
+"carros/taxi": [
+29.0,
+35,
+70,
+49
+],
+"edificios/central_gasoleo_1_0": [
+90.0,
+126
+],
+"edificios/central_gasoleo_1_90": [
+90.0,
+155
+],
+"edificios/clinica_1_0": [
+90.0,
+96
+],
+"edificios/clinica_1_90": [
+90.0,
+109
+],
+"edificios/comercio_1_0": [
+90.0,
+110
+],
+"edificios/comercio_1_90": [
+90.0,
+108
+],
+"edificios/comercio_2_0": [
+90.0,
+130
+],
+"edificios/comercio_2_90": [
+90.0,
+122
+],
+"edificios/escola_1_0": [
+90.0,
+111
+],
+"edificios/escola_1_90": [
+90.0,
+109
+],
+"edificios/eta_1_0": [
+90.0,
+141
+],
+"edificios/eta_1_90": [
+90.0,
+121
+],
+"edificios/habitacao_1_0": [
+90.0,
+74
+],
+"edificios/habitacao_1_90": [
+90.0,
+76
+],
+"edificios/habitacao_2_0": [
+90.0,
+81
+],
+"edificios/habitacao_2_90": [
+90.0,
+78
+],
+"edificios/habitacao_3_0": [
+90.0,
+120
+],
+"edificios/habitacao_3_90": [
+90.0,
+105
+],
+"edificios/habitacao_4_0": [
+90.0,
+102
+],
+"edificios/habitacao_4_90": [
+90.0,
+118
+],
+"edificios/industria_1_0": [
+90.0,
+114
+],
+"edificios/industria_1_90": [
+90.0,
+130
+],
+"edificios/industria_2_0": [
+90.0,
+116
+],
+"edificios/industria_2_90": [
+90.0,
+97
+],
+"edificios/mangal_1_0": [
+90.0,
+99
+],
+"edificios/mangal_1_90": [
+90.0,
+83
+],
+"edificios/paragem_1_0": [
+90.0,
+82
+],
+"edificios/paragem_1_90": [
+90.0,
+88
+],
+"edificios/parque_1_0": [
+90.0,
+129
+],
+"edificios/parque_1_90": [
+90.0,
+107
+],
+"edificios/parque_2_0": [
+90.0,
+106
+],
+"edificios/parque_2_90": [
+90.0,
+117
+],
+"edificios/parque_solar_1_0": [
+90.0,
+69
+],
+"edificios/parque_solar_1_90": [
+90.0,
+69
+],
+"edificios/reciclagem_1_0": [
+90.0,
+100
+],
+"edificios/reciclagem_1_90": [
+90.0,
+84
+],
+"ferramentas/demolir": [
+67.0,
+80
+],
+"ferramentas/kianda": [
+68.0,
+106
+],
+"ferramentas/planear": [
+92.0,
+74
+],
+"ferramentas/poupar": [
+43.0,
+67
+],
+"gente/estudante_1": [
+27.0,
+58,
+59,
+70
+],
+"gente/estudante_2": [
+27.0,
+60,
+59,
+72
+],
+"gente/estudante_3": [
+27.0,
+58,
+59,
+70
+],
+"gente/familia_1": [
+37.0,
+60,
+79,
+76
+],
+"gente/familia_2": [
+39.0,
+60,
+81,
+76
+],
+"gente/familia_3": [
+37.0,
+60,
+79,
+76
+],
+"gente/idoso_1": [
+31.0,
+57,
+63,
+73
+],
+"gente/idoso_2": [
+31.0,
+60,
+63,
+76
+],
+"gente/trabalhador_1": [
+27.0,
+60,
+59,
+72
+],
+"gente/trabalhador_2": [
+27.0,
+60,
+59,
+72
+],
+"gente/trabalhador_3": [
+27.0,
+60,
+59,
+72
+],
+"natureza/acacia": [
+45.0,
+92
+],
+"natureza/arbusto_1": [
+24.0,
+32
+],
+"natureza/arbusto_2": [
+20.0,
+25
+],
+"natureza/arvore_1": [
+31.0,
+121
+],
+"natureza/arvore_2": [
+34.0,
+104
+],
+"natureza/arvore_3": [
+31.0,
+103
+],
+"natureza/arvore_4": [
+30.0,
+78
+],
+"natureza/capim": [
+35.0,
+27
+],
+"natureza/erva_1": [
+20.0,
+22
+],
+"natureza/erva_2": [
+29.0,
+23
+],
+"natureza/flor_1": [
+8.0,
+16
+],
+"natureza/flor_2": [
+8.0,
+25
+],
+"natureza/horta": [
+69.0,
+64
+],
+"natureza/imbondeiro": [
+48.0,
+111
+],
+"natureza/mangue": [
+30.0,
+93
+],
+"natureza/milho": [
+70.0,
+89
+],
+"natureza/palmeira_1": [
+48.0,
+123
+],
+"natureza/palmeira_2": [
+45.0,
+115
+],
+"natureza/palmeira_3": [
+44.0,
+90
+],
+"natureza/pedra_1": [
+16.0,
+16
+],
+"natureza/pedra_2": [
+18.0,
+27
+],
+"ruas/0": [
+96.0,
+51
+],
+"ruas/1": [
+96.0,
+51
+],
+"ruas/10": [
+96.0,
+51
+],
+"ruas/11": [
+96.0,
+51
+],
+"ruas/12": [
+96.0,
+51
+],
+"ruas/13": [
+96.0,
+51
+],
+"ruas/14": [
+96.0,
+51
+],
+"ruas/15": [
+96.0,
+51
+],
+"ruas/2": [
+96.0,
+51
+],
+"ruas/3": [
+96.0,
+51
+],
+"ruas/4": [
+96.0,
+51
+],
+"ruas/5": [
+96.0,
+51
+],
+"ruas/6": [
+96.0,
+51
+],
+"ruas/7": [
+96.0,
+51
+],
+"ruas/8": [
+96.0,
+51
+],
+"ruas/9": [
+96.0,
+51
+],
+"ruas/ponte": [
+96.0,
+64
+]
+}
