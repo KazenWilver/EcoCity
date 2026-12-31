@@ -133,7 +133,7 @@ def test_exemplo_da_memoria_em_decisoes(monkeypatch):
 
     def sempre_20(self, *args):
         decisao = original(self, *args)
-        return replace(decisao, escolhida=replace(decisao.escolhida, utilidade=0.2))
+        return decisao._replace(escolhida=decisao.escolhida._replace(utilidade=0.2))
 
     monkeypatch.setattr(Bairros, "decidir", sempre_20)
     historia = []
@@ -228,7 +228,7 @@ def test_um_turno_com_48_cidadaos_demora_menos_de_200_ms():
     assert sum(len(c.moradores) for c in cheia.cidades) == 48
     tempos = []
     for _ in range(3):
-        Rede.trajecto.cache_clear()  # o pior caso: nenhum caminho já calculado
+        Rede._procurar.cache_clear()  # o pior caso: nenhum caminho já calculado
         estado = replace(cheia, turno=19)
         inicio = perf_counter()
         viver_turno(estado)

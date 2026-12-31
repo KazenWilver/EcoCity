@@ -5,7 +5,7 @@ import random
 import pygame
 import pytest
 
-from ecocity.interface import janelas, kianda, mapa, menu
+from ecocity.interface import inicio, janelas, kianda, mapa, menu
 from ecocity.interface.app import App
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.disposicao import (
@@ -19,6 +19,7 @@ from ecocity.interface.disposicao import (
 )
 from ecocity.interface.icones import icone
 from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, PLANEAR, POUPAR, Sessao
+from ecocity.nucleo.regras import Regras
 from testes.fabrica import REGRAS, espelhar, habitada
 from testes.test_partida import ORDEM, _partida
 
@@ -29,8 +30,14 @@ def ecra():
     return pygame.Surface((LARGURA, ALTURA))
 
 
+# O Minimax a uma só jogada: aqui prova-se a janela, não a força do rival.
+RAPIDAS = Regras(REGRAS.dados | {"minimax": REGRAS["minimax"] | {"profundidade": 1}})
+
+
 def nova_app(semente=1):
-    return App(Sessao(REGRAS, semente, atraso_rival_ms=700), ms_por_custo=220)
+    app = App(Sessao(RAPIDAS, semente, atraso_rival_ms=700), ms_por_custo=220)
+    app.escolhas.rival = "aleatorio"  # o mais rápido
+    return app
 
 
 def clicar(app, posicao, botao=1):
@@ -38,6 +45,7 @@ def clicar(app, posicao, botao=1):
 
 
 def comecar(app):
+    clicar(app, inicio.BOTOES[(inicio.JOGAR,)].center)
     clicar(app, janelas.BOTOES_AJUDA[janelas.JOGAR].center)
 
 
@@ -214,8 +222,9 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
             app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
         acabou_antes = app.sessao.acabou
         app.passar_tempo(acaso.randrange(0, 900))
-        fins += app.sessao.acabou and not acabou_antes
-        if i % 20 == 0 or app.sessao.acabou:
+        acabou_agora = app.sessao.acabou and not acabou_antes
+        fins += acabou_agora
+        if i % 20 == 0 or acabou_agora:
             app.desenhar(ecra)
     assert fins >= 1
 

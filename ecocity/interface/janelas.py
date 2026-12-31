@@ -4,25 +4,33 @@ import pygame
 
 from ecocity.interface import tema
 from ecocity.interface.disposicao import ALTURA, LARGURA
-from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
+from ecocity.interface.sessao import Sessao
 
 CAIXA = pygame.Rect(0, 0, 640, 440)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)
 
 JOGAR = "jogar"
 RECOMECAR = "recomecar"
-SAIR = "sair"
+REVER = "rever"
+INICIO = "inicio"
 
 
-def _botao(centro_x: int, largura: int = 200) -> pygame.Rect:
+def _botao(centro_x: int, largura: int = 180) -> pygame.Rect:
     rect = pygame.Rect(0, 0, largura, 46)
     rect.midbottom = (centro_x, CAIXA.bottom - 24)
     return rect
 
 
 BOTOES_AJUDA = {JOGAR: _botao(CAIXA.centerx)}
-BOTOES_FIM = {RECOMECAR: _botao(CAIXA.centerx - 115), SAIR: _botao(CAIXA.centerx + 115)}
-ROTULOS = {JOGAR: "Jogar", RECOMECAR: "Jogar de novo", SAIR: "Sair"}
+BOTOES_FIM = {
+    nome: _botao(CAIXA.centerx + 196 * (i - 1)) for i, nome in enumerate((RECOMECAR, REVER, INICIO))
+}
+ROTULOS = {
+    JOGAR: "Percebi",
+    RECOMECAR: "Outra partida",
+    REVER: "Rever decisões",
+    INICIO: "Início",
+}
 
 
 def botao_em(botoes: dict[str, pygame.Rect], posicao) -> str | None:
@@ -87,10 +95,8 @@ def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     for linha in tema.partir(desfecho.explicacao, CAIXA.w - 72, 17):
         tema.escrever(ecra, linha, (CAIXA.centerx, y), 17, ancora="midtop")
         y += 24
-    for jogador, nome, x in (
-        (HUMANO, "A tua cidade", CAIXA.centerx - 130),
-        (RIVAL, "Rival", CAIXA.centerx + 130),
-    ):
+    for jogador, nome in enumerate(sessao.nomes.titulos):
+        x = CAIXA.centerx + (130 if jogador else -130)
         cor = tema.JOGADORES[jogador]
         tema.escrever(ecra, nome, (x, CAIXA.y + 150), 18, cor, True, "midtop")
         ids = tema.numero(sessao.resumos[jogador].ids)
@@ -98,4 +104,6 @@ def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         saldo = tema.moedas(sessao.estado.cidades[jogador].saldo)
         tema.escrever(ecra, saldo, (x, CAIXA.y + 246), 16, tema.TEXTO_FRACO, ancora="midtop")
     rio = f"Turno {sessao.estado.turno} · rio a {tema.numero(sessao.estado.rio)}"
+    if sessao.demo:
+        rio += f" · semente {sessao.semente}"
     tema.escrever(ecra, rio, (CAIXA.centerx, CAIXA.y + 296), 16, tema.TEXTO_FRACO, ancora="midtop")

@@ -2,15 +2,19 @@
 
 import random
 
-from ecocity.nucleo.accoes import Accao, accoes_legais
+from ecocity.agentes.registo import Agente, RegistoDecisao
+from ecocity.nucleo.accoes import accoes_legais
 from ecocity.nucleo.estado import Estado
 
 
-class Aleatorio:
+class Aleatorio(Agente):
     """Sorteia entre todas as acções legais, com uma semente própria."""
 
     def __init__(self, semente: int | str):
         self._sorteio = random.Random(semente)
 
-    def escolher(self, estado: Estado) -> Accao:
-        return self._sorteio.choice(accoes_legais(estado))
+    def decidir(self, estado: Estado) -> RegistoDecisao:
+        legais = accoes_legais(estado)
+        return RegistoDecisao(
+            "aleatorio", estado, self._sorteio.choice(legais), sorteadas=len(legais)
+        )

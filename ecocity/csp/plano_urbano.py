@@ -1,6 +1,6 @@
 """Onde cabem os próximos edifícios? Traduz a cidade para um CSP e explica a resposta."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from itertools import combinations
 
@@ -17,6 +17,11 @@ POLUICAO, SERVICO, AGUA, ORCAMENTO = "poluicao", "servico", "agua", "orcamento"
 RELAXAVEIS = (POLUICAO, SERVICO, AGUA, ORCAMENTO)
 
 Ruas = dict[Casa, tuple[Casa, ...]]
+Falha = Callable[[Casa], bool]
+
+
+def _nunca(casa: Casa) -> bool:
+    return False
 
 
 @dataclass(frozen=True)
@@ -116,18 +121,39 @@ class _Regras:
     def serve(self, tipo: str, casa: Casa, habitacoes: Iterable[Casa]) -> bool:
         return any(distancia(casa, h) <= self.maximos[tipo] for h in habitacoes)
 
-    def longe_do_rio(self, tipo: str, casa: Casa) -> bool:
-        tira_agua = self.catalogo[tipo].agua > 0
-        return tira_agua and distancia_ao_rio(self.mapa, casa) > self.opcoes["distancia_rio"]
+    # Restrições unárias: cada uma diz se um edifício deste tipo falha numa casa.
 
-    def ar_mau(self, tipo: str, casa: Casa) -> bool:
-        return any(
-            self.incompativeis(tipo, outro) and not self.afastados(casa, onde)
-            for outro, onde in self.existentes
-        )
+    def longe_do_rio(self, tipo: str) -> Falha:
+        if self.catalogo[tipo].agua <= 0:
+            return _nunca
+        return lambda casa: distancia_ao_rio(self.mapa, casa) > self.opcoes["distancia_rio"]
 
-    def sem_habitacao(self, tipo: str, casa: Casa) -> bool:
-        return self.precisa_de_habitacao(tipo) and not self.serve(tipo, casa, self.habitacoes)
+    def ar_mau(self, tipo: str) -> Falha:
+        maus = [onde for outro, onde in self.existentes if self.incompativeis(tipo, outro)]
+        return lambda casa: not all(self.afastados(casa, onde) for onde in maus)
+
+    def sem_habitacao(self, tipo: str) -> Falha:
+        if not self.precisa_de_habitacao(tipo):
+            return _nunca
+        return lambda casa: not self.serve(tipo, casa, self.habitacoes)
+
+    def unarias(self, tipo: str) -> dict[str, Falha]:
+        return {
+            AGUA: self.longe_do_rio(tipo),
+            POLUICAO: self.ar_mau(tipo),
+            SERVICO: self.sem_habitacao(tipo),
+        }
+
+
+def filtro_de_sitios(estado: Estado, jogador: int) -> Callable[[str, Iterable[Casa]], list[Casa]]:
+    """Para um só edifício não é preciso procurar: basta riscar as casas proibidas."""
+    regras = _Regras(estado, jogador)
+
+    def permitidas(tipo: str, casas: Iterable[Casa]) -> list[Casa]:
+        falhas = [falha for falha in regras.unarias(tipo).values() if falha is not _nunca]
+        return [c for c in casas if not any(falha(c) for falha in falhas)]
+
+    return permitidas
 
 
 def _restricoes(regras: _Regras, plano: PlanoUrbano) -> list[Restricao]:
@@ -185,34 +211,37 @@ def montar(
     tipos: Iterable[str],
     ignorar: Iterable[str] = (),
     preferidas: Iterable[Casa] = (),
+    pontos: Callable[[str, Casa], float] | None = None,
 ) -> PlanoUrbano:
     """O CSP para colocar ``tipos``. ``ignorar`` diz que famílias ficam de fora.
 
-    Os domínios vêm por ordem de rua nova. ``preferidas`` são casas a tentar primeiro.
+    Os domínios vêm por ordem de rua nova ou, se houver, de ``pontos(tipo, casa)``, do
+    maior para o menor. ``preferidas`` são casas a tentar primeiro.
     """
     tipos, ignorar = tuple(tipos), frozenset(ignorar)
     regras, ruas = _Regras(estado, jogador), ruas_possiveis(estado, jogador)
     custo_rua = estado.regras["economia"]["custo_estrada"]
     preferidas = dict(enumerate(preferidas))
 
-    # Restrições unárias: só dependem do edifício e do que já está no mapa.
-    unarias = {AGUA: regras.longe_do_rio, POLUICAO: regras.ar_mau, SERVICO: regras.sem_habitacao}
     if any(regras.e_habitacao(t) for t in tipos):
-        del unarias[SERVICO]  # a habitação pode vir no plano: passa a ligar variáveis
-    unarias = {familia: falha for familia, falha in unarias.items() if familia not in ignorar}
+        # A habitação pode vir no plano: o serviço passa a ligar variáveis.
+        fora = ignorar | {SERVICO}
+    else:
+        fora = ignorar
+
+    def ordem(i: int, casa: Casa) -> tuple:
+        valor = -pontos(tipos[i], casa) if pontos else len(ruas[casa])
+        return casa != preferidas.get(i), valor, regras.mapa.ordem(casa)
 
     dominios, eliminadas = {}, []
     for i, tipo in enumerate(tipos):
         riscadas: dict[Casa, str] = {}
-        for familia, falha in unarias.items():
-            riscadas |= {c: familia for c in ruas if c not in riscadas and falha(tipo, c)}
+        for familia, falha in regras.unarias(tipo).items():
+            if familia not in fora:
+                riscadas |= {c: familia for c in ruas if c not in riscadas and falha(c)}
         eliminadas.append(riscadas)
-        dominios[i] = tuple(
-            sorted(
-                (c for c in ruas if c not in riscadas),
-                key=lambda c, i=i: (c != preferidas.get(i), len(ruas[c]), regras.mapa.ordem(c)),
-            )
-        )
+        livres = (c for c in ruas if c not in riscadas)
+        dominios[i] = tuple(sorted(livres, key=lambda c, i=i: ordem(i, c)))
     custos = tuple(
         {c: regras.catalogo[t].custo + custo_rua * len(rua) for c, rua in ruas.items()}
         for t in tipos

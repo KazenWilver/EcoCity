@@ -51,6 +51,9 @@ class Estado:
     resultado: Resultado | None = None
     # Contas já feitas sobre este estado. Um estado novo começa sempre sem nenhuma.
     memo: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+    # O último dia calculado de cada cidade. Passa para o estado seguinte, porque muitas
+    # vezes nada do que os cidadãos vêem mudou. Quem o usa confirma-o primeiro.
+    dias: dict = field(default_factory=dict, repr=False, compare=False)
 
     def do_jogador(self, jogador: int) -> list[tuple[Casa, str]]:
         """Edifícios de um jogador como pares ``(casa, tipo)``."""

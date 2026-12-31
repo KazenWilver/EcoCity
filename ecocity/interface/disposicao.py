@@ -10,11 +10,15 @@ LARGURA, ALTURA = 1280, 720
 
 TOPO = Rect(0, 0, LARGURA, 52)
 AJUDA = Rect(LARGURA - 104, 11, 88, 30)
+INICIO = Rect(AJUDA.x - 84, 11, 76, 30)
 MAPA = Rect(16, 78, 800, 480)
 MENSAGEM = Rect(16, 562, 800, 28)
 INDICADORES = Rect(832, 60, 432, 256)
 RAIO_X = Rect(832, 324, 432, 266)
 PESQUISA = Rect(RAIO_X.right - 148, RAIO_X.y + 6, 138, 24)
+ANTERIOR = Rect(RAIO_X.x + 14, RAIO_X.y + 34, 26, 20)
+PROXIMA = ANTERIOR.move(30, 0)
+PORQUE = Rect(RAIO_X.right - 78, RAIO_X.y + 77, 68, 19)
 MENU = Rect(16, 596, 1248, 112)
 SEGUINTE = Rect(RAIO_X.x + 8, RAIO_X.bottom - 24, RAIO_X.w - 16, 20)
 
@@ -27,6 +31,11 @@ def linha_do_plano(i: int) -> Rect:
 def linha_do_conselho(i: int) -> Rect:
     """Linha do conselho ``i`` no painel da Kianda."""
     return Rect(RAIO_X.x + 8, RAIO_X.y + 38 + 22 * i, RAIO_X.w - 16, 21)
+
+
+def linha_da_candidata(i: int) -> Rect:
+    """Linha da jogada ``i`` na comparação do Raio-X."""
+    return Rect(RAIO_X.x + 8, RAIO_X.y + 152 + 17 * i, RAIO_X.w - 16, 17)
 
 
 class Disposicao:

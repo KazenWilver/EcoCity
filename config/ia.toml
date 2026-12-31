@@ -5,10 +5,25 @@
 algoritmo = "a_estrela"   # bfs, dfs, ucs, gulosa ou a_estrela
 peso_heuristica = 1.0     # f(n) = g(n) + w * h(n); 0 equivale a UCS
 
-[minimax]
-profundidade = 2
-max_candidatas = 8
-cortes_alfa_beta = true
+[minimax]                 # como o rival compara jogadas
+profundidade = 3          # jogadas à frente: a minha, a tua e outra vez a minha
+max_candidatas = 8        # jogadas que compara em cada nível
+cortes_alfa_beta = true   # saltar ramos que já não podem ganhar
+max_nos_minimax = 250     # estados visitados até ficar com a resposta que já tem
+prazo_ms = 1200           # no jogo ao vivo, rede de segurança se o computador estiver lento
+casas_por_tipo = 2        # sítios diferentes para o mesmo edifício
+peso_rio = 0.1            # pontos por cada ponto de saúde do rio
+multa_saldo = 20          # pontos perdidos com saldo negativo
+saida_minima = 12         # casas livres que tem de deixar ao alcance da rua; a outra margem tem 11
+
+[sitios]                  # pontos de uma casa, para o rival tentar primeiro as melhores
+perto = 0.2               # perde por casa de distância média: habitações ao resto, e o resto a elas
+servir = 1.0              # por habitação que ainda não tinha este serviço, e por serviço perto
+repetir = 0.2             # por habitação que já o tinha
+ar = 0.5                  # perde uma habitação, por unidade de poluição que lá chega
+limpar = 0.25             # ganha um edifício que limpa, por unidade de poluição que lá chega
+margem = 1.0              # ganha um parque na margem, se o rio não estiver a 100
+rua = 0.25                # perde por cada casa de rua nova
 
 [csp]                      # onde construir os próximos edifícios
 mrv = true                # começar pelo edifício com menos casas possíveis

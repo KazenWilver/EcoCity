@@ -58,10 +58,17 @@ class Parecer:
     percebidos: Factos
     saber: Inferencia
     conselhos: tuple[Conselho, ...]
+    # Como se chamam nas frases: a própria e a outra.
+    cidades: tuple[str, str] = ("a tua cidade", "a cidade do rival")
 
     @property
     def urgentes(self) -> int:
         return sum(c.grau == URGENTE for c in self.conselhos)
+
+    @property
+    def a_construir(self) -> tuple[Conselho, ...]:
+        """Os conselhos que pedem um edifício, do mais importante para o menos."""
+        return tuple(c for c in self.conselhos if c.grau in (URGENTE, RECOMENDA))
 
     def nome(self, termo: Termo) -> str:
         """Como se diz um argumento: uma casa pelo edifício que lá está."""
@@ -70,9 +77,9 @@ class Parecer:
             artigo, _, resto = self._nome_do_tipo(tipo).partition(" ")
             return f"{artigo.removeprefix('um') or 'o'} {resto} {termo}"
         if termo == cidade(self.jogador):
-            return "a tua cidade"
+            return self.cidades[0]
         if termo == cidade(1 - self.jogador):
-            return "a cidade do rival"
+            return self.cidades[1]
         return self._nome_do_tipo(termo)
 
     def _nome_do_tipo(self, tipo: str) -> str:

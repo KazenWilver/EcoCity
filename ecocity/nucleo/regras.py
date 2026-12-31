@@ -1,6 +1,6 @@
 """Regras do jogo, de ``config/jogo.toml``, com os parâmetros de IA de ``config/ia.toml``."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cached_property
 from math import inf, isclose
 
@@ -53,6 +53,12 @@ class Regras:
     """Todos os números do jogo. Cada secção do ficheiro é um dicionário."""
 
     dados: dict
+    estimar_trajectos: bool = False  # só durante o Minimax, para ser rápido
+
+    @cached_property
+    def estimadas(self) -> "Regras":
+        """As mesmas regras, com os trajectos dos cidadãos estimados em vez de procurados."""
+        return replace(self, estimar_trajectos=True)
 
     @cached_property
     def mapa(self) -> Mapa:
@@ -126,6 +132,37 @@ def _validar_logica(logica: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, {minimo} {ate}")
 
 
+INTEIROS_DO_MINIMAX = (
+    "profundidade", "max_candidatas", "max_nos_minimax", "prazo_ms", "casas_por_tipo",
+)  # fmt: skip
+
+
+def _validar_minimax(minimax: dict) -> None:
+    if not isinstance(minimax.get("cortes_alfa_beta"), bool):
+        raise ErroConfiguracao("ia.toml: cortes_alfa_beta tem de ser true ou false")
+    for nome in INTEIROS_DO_MINIMAX:
+        valor = minimax.get(nome)
+        if type(valor) is not int or valor < 1:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, 1 ou mais")
+    if minimax["max_nos_minimax"] < minimax["max_candidatas"]:
+        raise ErroConfiguracao("ia.toml: max_nos_minimax tem de chegar para todas as candidatas")
+    for nome in ("peso_rio", "multa_saldo", "saida_minima"):
+        valor = minimax.get(nome)
+        if type(valor) not in (int, float) or not 0 <= valor < inf:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
+
+
+# O que torna um sítio bom para um edifício. Ver ecocity/agentes/candidatas.py.
+SITIOS = ("perto", "servir", "repetir", "ar", "limpar", "margem", "rua")
+
+
+def _validar_sitios(sitios: dict) -> None:
+    for nome in SITIOS:
+        valor = sitios.get(nome)
+        if type(valor) not in (int, float) or not 0 <= valor < inf:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -145,16 +182,18 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 def carregar_regras() -> Regras:
     ia = carregar("ia")
-    pesquisa, csp, logica = (ia.get(s, {}) for s in ("pesquisa", "csp", "logica"))
-    _validar_pesquisa(pesquisa)
-    _validar_logica(logica)
-    regras = Regras(carregar("jogo") | {"pesquisa": pesquisa, "csp": csp, "logica": logica})
+    seccoes = {s: ia.get(s, {}) for s in ("pesquisa", "csp", "logica", "minimax", "sitios")}
+    _validar_pesquisa(seccoes["pesquisa"])
+    _validar_logica(seccoes["logica"])
+    _validar_minimax(seccoes["minimax"])
+    _validar_sitios(seccoes["sitios"])
+    regras = Regras(carregar("jogo") | seccoes)
     try:
         _ = regras.mapa, regras.edificios
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
-        _validar_csp(csp, regras)
+        _validar_csp(regras["csp"], regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
     if min(custos) <= 0:

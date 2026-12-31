@@ -26,7 +26,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
 10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
 11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
-12. [Resumo para rever antes da defesa](#12-resumo-para-rever-antes-da-defesa)
+12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
+13. [Resumo para rever antes da defesa](#13-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -109,7 +110,7 @@ A cidade A tem melhor média. Mesmo assim, ganha a B.
 - A estrada automática poupa trabalho aborrecido ao jogador.
 - Torna a pesquisa necessária: sem ela não se constrói nada.
 
-### 2.4 Três modos 📝
+### 2.4 Três modos: jogador e demonstração ✅, cooperativo 📝
 
 | Modo | Quem joga | Porquê existe |
 |---|---|---|
@@ -125,7 +126,7 @@ A cidade A tem melhor média. Mesmo assim, ganha a B.
 
 Esta é a parte mais importante para a defesa.
 
-### 3.1 O que é 📝
+### 3.1 O que é ✅
 
 O Raio-X é um painel ao lado do mapa. Mostra **como o rival chegou à jogada**, passo a passo.
 
@@ -144,6 +145,8 @@ O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica respo
 | 5 | Que jogada resiste à melhor resposta dele? | Minimax | Parque solar |
 | 6 | Por onde passa a estrada? | A\* | Pela direita, 2 casas |
 
+**As perguntas 2 e 4 ainda não estão no jogo.** O classificador chega na Parte 8 e o Q-learning na Parte 9.
+
 **Porquê esta ordem.** Cada passo reduz o trabalho do seguinte. A lógica escolhe os tipos de edifício. O CSP elimina os sítios proibidos. Assim, o Minimax só compara poucas jogadas, todas válidas.
 
 **Porquê várias técnicas e não uma só.** Cada uma tem uma fraqueza que outra cobre:
@@ -157,29 +160,45 @@ O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica respo
 
 ### 3.3 Uma jogada completa
 
-Situação: turno 7. A cidade do rival produz 10 de energia e precisa de 14. O ar está poluído.
+Esta jogada é **real**. Para a ver no jogo: **Ver demonstração**, cidade 1 Minimax, cidade 2 Utilidade, **semente 7**. Joga até ao turno 6 e recua com a seta esquerda até à decisão da cidade 1.
 
-> Os números deste exemplo são simplificados para se fazerem à mão. As contas estão certas, mas não vêm de uma partida real. Na Parte 7 juntamos aqui uma partida verdadeira.
+Situação: turno 6. A cidade 1 tem 268 moedas. Produz 10 de energia e gasta 12.
 
 **Passo 1. A lógica encontra o problema.**
 
 ```text
-Factos:    Defice(energia, d2)      porque 10 < 14
-           PoluicaoAlta(d2)
-Regra R4:  Defice(energia, d) ∧ PoluicaoAlta(d) → Recomenda(parque_solar, d)
-Conclusão: Recomenda(parque_solar, d2)
+Factos:    Defice(energia, d1)             porque 10 < 12
+           PodePagar(parque_solar, d1)     porque custa 160 e há 268
+Regra R9:  Defice(energia, d) ∧ PodePagar(parque_solar, d) → Recomenda(parque_solar, d)
+Conclusão: Recomenda(parque_solar, d1)
 ```
 
-A regra fala de um distrito qualquer, `d`. O motor descobre que `d = d2` serve. Isso chama-se **unificação**.
+A regra fala de uma cidade qualquer, `d`. O motor descobre que `d = d1` serve. Isso chama-se **unificação**.
 
-**Passo 2. O Q-learning escolhe a prioridade.** Na tabela, para este estado, "energia" tem o valor mais alto. O rival prioriza a energia.
+A lógica também recomenda um comércio, para duas habitações.
 
-**Passo 3. O CSP procura sítios válidos.** O rival quer colocar três edifícios: indústria (I), habitação (H) e parque solar (S). Há quatro casas livres em fila: 1, 2, 3 e 5.
+**Passo 2. O CSP procura sítios válidos.** Põe os dois edifícios num só plano, sem violar regras:
 
-- Restrição 1: não podem ocupar a mesma casa.
-- Restrição 2: I e H ficam a 3 casas ou mais uma da outra.
+- Parque solar em (5, 7).
+- Comércio em (6, 8).
 
-O que acontece:
+Precisou de 2 tentativas e nunca voltou atrás.
+
+**Passo 3. O Minimax compara jogadas.** Para cada candidata, imagina a **melhor resposta do adversário** e a sua jogada seguinte. O valor é a vantagem da cidade 1 no fim.
+
+| Candidata | Se ele fizer um parque solar | Um comércio | Um parque | Pior caso |
+|---|:-:|:-:|:-:|:-:|
+| Parque solar (5, 7) | 19,5 | 21,8 | 18,2 | **18,2** |
+| Parque solar (6, 8) | 18,9 | 21,1 | 17,5 | **17,5** |
+| Poupar | 13,8 | 16,1 | 12,5 | **12,5** |
+
+O pior caso é sempre a resposta com um parque, por isso é a que o painel mostra. A cidade 1 escolhe o melhor dos piores casos: **parque solar em (5, 7), 18,2**.
+
+*Corte alfa-beta.* Em Poupar, o painel mostra "≤ 13,8" e não 12,5. A primeira resposta já dava 13,8, menos do que 18,2. Poupar já não podia ganhar, e as outras respostas ficaram por ver.
+
+**Passo 4. O A\* liga a estrada.** A casa (5, 7) já toca numa rua. Não é preciso construir mais. A jogada custa **160** moedas.
+
+**Um exemplo com retrocesso, feito à mão.** Nesta jogada o CSP acertou à primeira. Para perceber como ele desiste, usa estes números pequenos. O rival quer colocar indústria (I), habitação (H) e parque solar (S). Há quatro casas livres em fila: 1, 2, 3 e 5. I e H ficam a 3 casas ou mais uma da outra.
 
 1. Tenta I na casa 3. Para H sobram 1, 2 e 5, todas demasiado perto. **H fica sem opções, por isso desiste já desta casa.**
 2. Tenta I na casa 1. Para H só serve a 5.
@@ -187,44 +206,37 @@ O que acontece:
 
 Resultado: I = 1, H = 5, S = 2, em 4 tentativas. Sem o *forward checking* eram 12.
 
-**Passo 4. O classificador diz como joga o adversário.** Viu 6 jogadas, 4 delas em indústria e centrais. Responde: 70 % Industrialista. O Minimax vai analisar primeiro as jogadas típicas desse estilo.
-
-**Passo 5. O Minimax compara jogadas.** Para cada candidata, imagina a **melhor resposta do adversário**. O valor é a vantagem do rival depois dessa resposta.
-
-| Candidata | Se o adversário responder com A | Com B | Pior caso |
-|---|:-:|:-:|:-:|
-| Parque solar | +6 | +3 | **+3** |
-| Central a gasóleo | −2 | +9 | **−2** |
-
-A central podia dar +9, mas só se o adversário jogasse mal. O rival escolhe o melhor dos piores casos: **parque solar, +3**.
-
-*Corte alfa-beta:* depois de ver −2 na central, nem calcula o +9. A central já não pode vencer o +3.
-
-**Passo 6. O A\* liga a estrada.** Encontra o caminho mais barato, com 2 casas novas. A 5 moedas cada, são 10 moedas. Com as 160 do parque solar, a jogada custa **170**.
-
 ### 3.4 O que o painel mostra
 
+A mesma jogada, como aparece no jogo:
+
 ```text
-┌─ RAIO-X DA IA ─────────────── turno 7 ─┐
-│ JOGADA   Parque solar na casa 2 (−170) │
-│                                        │
-│ 1 Problema     falta energia (10 < 14) │
-│                regra R4        [Porquê?]│
-│ 2 Prioridade   energia                 │
-│ 3 Sítios       3 edifícios, 4 nós      │
-│ 4 Adversário   Industrialista 70 %     │
-│ 5 Comparação   solar +3  ◄ escolhida   │
-│                gasóleo −2              │
-│                1 ramo cortado          │
-│ 6 Estrada      2 casas, 10 moedas      │
-└────────────────────────────────────────┘
+┌─ Raio-X da IA: Minimax ─────────────────────────────┐
+│ ◄ ► Turno 6, cidade 1: Parque solar (5, 7)          │
+│ Problema   Falta energia (produz 10, gasta 12)      │
+│            Regra R9: convém               [Porquê?] │
+│ Sítios     CSP: 2 edifícios num só plano, 2 nós,    │
+│            0 retrocessos                            │
+│            Construiu na casa do plano.              │
+│ Comparação                 Valor  Resposta esperada │
+│ Parque solar (5, 7)         18,2  Parque (16, 10)   │
+│ Habitação (6, 8)          ≤ 18,2  Parque (16, 10)   │
+│ Parque solar (6, 8)       ≤ 17,5  Parque (16, 10)   │
+│ Comércio (6, 8)           ≤ 15,0  Parque solar (15,6)│
+│ 3 jogadas à frente, 156 nós, 148 ramos cortados     │
+│ Estrada    A*: 5 nós. Já havia rua à porta.         │
+└─────────────────────────────────────────────────────┘
 ```
+
+- **◄ ►** mostram as decisões anteriores. O mapa volta a ser o que o agente viu, com o plano do CSP numerado.
+- **Porquê?** abre a árvore da lógica, até aos números da cidade.
+- **O rato numa candidata** mostra a casa no mapa.
 
 **Como ler na defesa.** Lê de cima para baixo e junta as linhas com "por isso":
 
-> "Falta energia e há poluição, **por isso** a regra R4 recomenda parque solar. O CSP encontrou um sítio válido. O Minimax comparou com a central a gasóleo e o solar resiste melhor à resposta do adversário, **por isso** foi o escolhido."
+> "Falta energia, **por isso** a regra R9 recomenda um parque solar. O CSP encontrou um sítio válido para ele e para o comércio que vem a seguir. O Minimax comparou oito jogadas e o parque solar é o que resiste melhor à resposta do adversário, **por isso** foi o escolhido."
 
-### 3.5 Como é feito 📝
+### 3.5 Como é feito ✅
 
 **O que é.** Cada decisão cria uma ficha chamada `RegistoDecisao`. Cada técnica escreve nela o que fez, **no momento em que o faz**. O painel só lê a ficha.
 
@@ -299,9 +311,9 @@ Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-m
 
 **Pergunta provável.** *"Porque é que o resultado é óptimo?"* Porque a estimativa nunca exagera (é admissível) e nunca desce mais do que o custo do passo (é consistente). Usamos a distância em casas vezes o custo mínimo de um passo. O custo real é sempre igual ou maior.
 
-### 4.3 Decisão com adversário: Minimax 📝
+### 4.3 Decisão com adversário: Minimax ✅
 
-**O que é.** O rival imagina a sua jogada, a tua melhor resposta e escolhe o melhor dos piores casos. O exemplo está na [secção 3.3](#33-uma-jogada-completa), passo 5.
+**O que é.** O rival imagina a sua jogada, a tua melhor resposta e escolhe o melhor dos piores casos. O exemplo está na [secção 3.3](#33-uma-jogada-completa), passo 3. Os pormenores estão na [secção 12](#12-parte-7-rival-e-modo-demonstração).
 
 **Porquê.** Há dois jogadores com objectivos opostos. Escolher só a jogada mais vistosa ignora a tua resposta.
 
@@ -309,7 +321,7 @@ Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-m
 - Só compara as 8 melhores candidatas. Com 3 níveis são no máximo 8 × 8 × 8 = 512 finais.
 - Durante o cálculo ignora eventos ao acaso e estima os trajectos. Fica muito mais rápido e um pouco menos exacto.
 
-**Pergunta provável.** *"O corte alfa-beta muda a decisão?"* Não. Só salta ramos que já não podem ganhar. Um teste vai comparar os dois em 200 estados.
+**Pergunta provável.** *"O corte alfa-beta muda a decisão?"* Não. Só salta ramos que já não podem ganhar. Comparámos os dois em 200 cidades e o valor foi sempre o mesmo. Com cortes, visita menos 71 % dos estados.
 
 ### 4.4 CSP: onde construir ✅
 
@@ -672,7 +684,7 @@ Para jogar: `python -m ecocity`.
 
 ### 7.7 O lugar do Raio-X já está reservado ✅
 
-**O que é.** O painel tem o seu espaço à direita, com o tamanho pedido pela [secção 3.4](#34-o-que-o-painel-mostra). Por agora mostra as últimas jogadas e diz que o rival joga ao acaso.
+**O que é.** O painel tem o seu espaço à direita, com o tamanho pedido pela [secção 3.4](#34-o-que-o-painel-mostra). Nesta parte só mostrava as últimas jogadas. Desde a Parte 7 mostra a decisão completa.
 
 **Porquê.** Na Parte 7 basta preencher o painel, sem mudar a janela. E o jogo não finge ter uma IA que ainda não existe.
 
@@ -1299,14 +1311,14 @@ As casas contam-se a partir de 0, e o "Porquê?" mostra-as assim. Um teste repet
 
 **Está certo?** O motor prova `Mortal(Sócrates)` e `Criminoso(West)`, os exemplos das aulas. Em 300 bases de regras ao acaso, muitas em círculo, dá o mesmo que a força bruta. A força bruta troca as variáveis por todos os nomes possíveis.
 
-**Os conselhos são bons?** 100 partidas contra o Aleatório, com `python -m scripts.medir_logica --partidas 100`. Um jogador de teste faz sempre o primeiro conselho que consegue pagar.
+**Os conselhos são bons?** 100 partidas contra o Aleatório, com `python -m scripts.medir_logica --partidas 100`. O agente Reactivo, da Parte 7, faz sempre o primeiro conselho que consegue pagar.
 
 | Quem joga | IDS médio | Vitórias |
 |---|--:|--:|
-| Segue a Kianda | **79,8** | 100 de 100 |
+| Reactivo: segue a Kianda | **80,5** | 100 de 100 |
 | Aleatório | 11,9 | 49 de 100 |
 
-Com outra semente deu 80,6 contra 13,5. **O adversário é fraco.** Isto mostra que os conselhos fazem sentido, não que ganhem a um bom jogador.
+**O adversário é fraco.** Isto mostra que os conselhos fazem sentido, não que ganhem a um bom jogador.
 
 **Quanto trabalha?** Em 2294 cidades dessas partidas:
 
@@ -1332,7 +1344,193 @@ Com outra semente deu 80,6 contra 13,5. **O adversário é fraco.** Isto mostra 
 
 ---
 
-## 12. Resumo para rever antes da defesa
+## 12. Parte 7: rival e modo demonstração
+
+O rival deixa de jogar ao acaso. Junta a lógica, o CSP, o Minimax e o A\* numa só decisão, e o Raio-X mostra-a.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/pesquisa/minimax.py` | Minimax com cortes alfa-beta. Não conhece o jogo |
+| `ecocity/agentes/registo.py` | `RegistoDecisao`, a ficha de cada jogada |
+| `ecocity/agentes/sitios.py` | Dá pontos a cada casa livre |
+| `ecocity/agentes/candidatas.py` | As jogadas que vale a pena comparar |
+| `ecocity/agentes/reactivo.py` | O agente reactivo |
+| `ecocity/agentes/rival.py` | Os agentes Utilidade e Minimax, e o valor de um estado |
+| `ecocity/agentes/presidentes.py` | A lista dos agentes que se podem escolher |
+| `ecocity/nucleo/cenario.py` | Um começo diferente para cada semente |
+| `ecocity/interface/demonstracao.py` | Pausa, passo, velocidade e escolha dos agentes |
+| `ecocity/interface/comandos.py` | A barra da demonstração |
+| `ecocity/interface/inicio.py` | A janela inicial |
+| `ecocity/interface/raio_x.py` | Desenha o Raio-X |
+| `scripts/torneio.py` | Partidas entre agentes, sem janela |
+| `scripts/medir_minimax.py` | Compara o Minimax com e sem cortes |
+
+### 12.1 Quatro agentes, do mais simples ao mais completo ✅
+
+| Agente | Como decide | Tipo, nos slides |
+|---|---|---|
+| Aleatório | Sorteia uma acção permitida | Referência |
+| Reactivo | Faz o primeiro conselho da lógica que consegue pagar | Reactivo simples |
+| Utilidade | Escolhe a jogada que deixa a **sua** cidade com maior IDS | Baseado em utilidade |
+| Minimax | Imagina a sua jogada, a tua resposta e a sua jogada seguinte | Utilidade com pesquisa |
+
+**Porquê os quatro.** Cada um acrescenta uma só ideia ao anterior. Quando um ganha a outro, sabe-se que ideia o fez ganhar.
+
+**Comparação justa.** O Utilidade e o Minimax recebem **as mesmas candidatas**. Só muda o que fazem com elas.
+
+### 12.2 O Minimax não conhece a cidade ✅
+
+**O que é.** `minimax.py` recebe um "jogo" com cinco perguntas: que jogadas há, o que acontece depois de uma, de quem é a vez, se acabou, e quanto vale.
+
+**Porquê.** O mesmo código joga ao **jogo do galo**, onde se sabe a resposta certa: quem joga bem nunca perde. Se passa aí, o algoritmo está certo. Um erro que apareça na cidade está na cidade.
+
+### 12.3 Primeiro a 1 jogada, depois a 2, depois a 3 ✅
+
+**O que é.** O rival procura três vezes, cada vez mais fundo. Chama-se **aprofundamento iterativo**.
+
+**Porquê.**
+- A volta curta diz que jogadas parecem melhores. A volta longa começa por essas e corta mais.
+- Há um limite de estados visitados (`max_nos_minimax`). Se acabar a meio, fica a resposta da volta anterior, que está completa.
+
+**Há dois limites:**
+
+| Limite | Valor | Onde se usa | Para que serve |
+|---|---|---|---|
+| Estados visitados (`max_nos_minimax`) | 250 | Sempre | A mesma semente dá a mesma partida |
+| Tempo (`prazo_ms`) | 1,2 segundos, desde o início da decisão | Só no jogo ao vivo | Responder a tempo num computador ocupado |
+
+**Porquê o principal é em estados.** Num computador lento, o mesmo tempo dá para menos contas e a jogada podia ser outra. Os torneios e os testes não usam o prazo, por isso repetem-se em qualquer computador.
+
+**Limitação.** Se o prazo cortar uma procura ao vivo, a partida pode não se repetir. O painel mostra sempre a quantas jogadas à frente o rival chegou.
+
+### 12.4 Três jogadas à frente, e não duas ✅
+
+**Mudou em relação ao plano.** A profundidade era 2.
+
+**Porquê.** Com 2, o rival vê a sua jogada e a tua resposta. Mas as cidades tocam-se pouco: só no rio, nas margens e no ar perto delas. A tua resposta quase não depende do que ele fez, e o Minimax jogava igual ao Utilidade. Com 3, vê também a **sua** jogada seguinte e percebe que uma construção prepara outra.
+
+### 12.5 Quanto vale um estado ✅
+
+```text
+valor = IDS do rival − IDS do adversário + 0,1 × saúde do rio − multa se dever dinheiro
+```
+
+- Rio morto: −1000. Perdem os dois, por isso é o pior que há.
+- Falência do rival: −1000. Falência do adversário: +1000.
+- Saldo negativo: −20 pontos, ou +20 se for o do adversário.
+
+**Exemplo.** O rival tem 74, tu tens 70 e o rio está a 100: 74 − 70 + 10 = **14**.
+
+Os pesos estão em `ia.toml`, em `[minimax]`.
+
+### 12.6 Só 8 jogadas em cada nível ✅
+
+**O que é.** Uma cidade tem mais de 500 jogadas permitidas. Três níveis seriam mais de 100 milhões de finais. O rival só compara 8, por esta ordem:
+
+1. Os edifícios que a **lógica** pede, cada um na melhor casa.
+2. Os mesmos edifícios, na segunda melhor casa.
+3. Outros edifícios, se ainda houver lugar.
+4. Demolir o edifício próprio que mais polui as habitações, se houver.
+5. Poupar, sempre.
+
+**Onde entra o CSP.** O rival junta os 4 primeiros pedidos num plano e o resolvedor da Parte 5 dá uma casa a cada um. Assim, o edifício de hoje não ocupa o lugar do de amanhã. Se não couberem os 4, tira o último e volta a tentar.
+
+**Nas jogadas imaginadas** não há plano conjunto, que é lento. Aplicam-se só as regras de cada edifício sozinho.
+
+**Limitação.** Se a melhor jogada não estiver nas 8, o rival nunca a vê.
+
+### 12.7 Cada casa tem pontos ✅
+
+**O que é.** Uma casa ganha pontos por servir habitações e por limpar ar sujo. Perde por ficar longe, por ter ar mau e por exigir rua nova. Os pesos estão em `ia.toml`, em `[sitios]`.
+
+**Para que serve.** Só para **ordenar**: as melhores casas entram nas 8. Quem decide é o Minimax. É uma heurística, como no A\*: orienta a procura.
+
+### 12.8 Não se tranca a si próprio ✅
+
+**O que é.** O rival recusa uma casa se, depois de construir, a rua chegar a menos de 12 casas livres.
+
+**Porquê.** Aconteceu nos testes. Um agente que só seguia os conselhos encheu os dois lados da avenida. No turno 11 já não havia por onde fazer rua, e passou metade da partida sem construir, com mais de 800 moedas.
+
+**Porque não bastava o Minimax.** O problema só se nota muitos turnos depois, e ele só vê 3 jogadas.
+
+### 12.9 Duas contas aproximadas, e uma exacta mais rápida ✅
+
+**Aproximadas, só durante a pesquisa:**
+- O trajecto de um cidadão não se procura com A\*. Supõe-se uma rua a direito: distância × custo médio de um passo nas duas pontas. Conta se há uma paragem perto.
+- Os eventos ao acaso, que chegam na Parte 10, ficam de fora.
+
+**Exacta.** Os cidadãos só voltam a decidir se mudou algo de que dependem. Antes, faziam as mesmas contas cerca de 8 vezes por turno. Os resultados do jogo são iguais até à última casa decimal.
+
+**A memória também demora.** O Python pára de vez em quando para procurar memória que já não serve. A meio da pesquisa não encontra nada e perde tempo. O rival adia essa procura e, no fim, deita fora os futuros que imaginou.
+
+### 12.10 Cada semente é um começo diferente ✅
+
+**O problema.** O Reactivo, o Utilidade e o Minimax não usam o acaso. Entre dois deles, todas as partidas seriam a mesma, e 100 sementes não provavam nada.
+
+**O que é.** Na demonstração e no torneio, cada cidade começa com 3 edifícios já feitos, sorteados pela semente. A cidade 2 é o **espelho** da cidade 1.
+
+**Porquê assim.** Ninguém começa com vantagem, e todas as jogadas da partida são decididas pelos agentes. Além disso, cada começo joga-se duas vezes, com os lados trocados.
+
+**Rejeitado.** Sortear as primeiras jogadas: o Raio-X não as podia explicar.
+
+**Contra ti** o mapa começa vazio, como até agora.
+
+### 12.11 A ficha escreve-se durante a decisão ✅
+
+**O que é.** `RegistoDecisao` guarda a cidade antes da jogada, os conselhos da lógica, o plano do CSP, os valores do Minimax e a jogada. O painel só lê.
+
+**Uma técnica que o agente não usa fica vazia.** No Reactivo, o painel diz que não comparou jogadas. Não inventa.
+
+**O sinal "≤".** Um corte alfa-beta pára as contas quando já sabe que a jogada não ganha. O valor exacto fica por saber. O painel escreve "≤ 13,9": vale isso ou menos.
+
+### 12.12 O rival pensa sem parar a janela ✅
+
+**O que é.** A decisão corre em segundo plano (noutra *thread*). Os cidadãos continuam a andar. Se recomeçares a partida a meio, a resposta antiga deita-se fora.
+
+**Porquê.** Meio segundo com a imagem parada parece uma avaria.
+
+**Nos testes** pensa em primeiro plano, para não dependerem do tempo.
+
+### 12.13 A demonstração ✅
+
+**O que é.** No início escolhe-se **Jogar** ou **Demonstração**. Na demonstração escolhem-se os dois agentes e a semente. A barra de baixo troca os edifícios por: pausa, uma jogada de cada vez, velocidade e voltar ao início.
+
+**Pode voltar-se atrás no Raio-X.** As setas mostram a decisão de qualquer jogada já feita, e o mapa volta a ser o que o agente viu. Funciona também depois de a partida acabar. É o que se faz na defesa quando pedem "explique esta decisão".
+
+### 12.14 O que medimos ✅
+
+**Torneios.** Cada linha são 200 partidas: 100 começos, cada um jogado dos dois lados.
+
+| Quem | Contra | Vence | Margem de erro (95 %) | IDS médio |
+|---|---|:-:|:-:|:-:|
+| Minimax | Aleatório | **100 %** | 98,1 a 100 | 92,2 contra 20,8 |
+| Minimax | Reactivo | **92 %** | 87,4 a 95,0 | 93,6 contra 89,5 |
+| Minimax | Utilidade | **70 %** | 63,3 a 75,9 | 93,8 contra 92,4 |
+| Utilidade | Reactivo | **87,5 %** | 82,2 a 91,4 | 92,4 contra 89,7 |
+
+**Como ler.** Cada ideia nova ganha à anterior. Contra o Utilidade a diferença no IDS é pequena (1,3 pontos): os dois jogam bem, e olhar em frente só decide as partidas renhidas.
+
+**O preço de responder a tempo.** Com um limite de 1500 estados, o Minimax vencia o Utilidade em 78 %. Mas uma jogada chegou a demorar mais de 2 segundos. Com 250 vence 70 % e responde a tempo.
+
+**Cortes alfa-beta**, em 200 cidades. O valor da jogada foi igual nas 200.
+
+| Jogadas à frente | Estados sem cortes | Com cortes | Poupa |
+|:-:|:-:|:-:|:-:|
+| 1 | 8 | 8 | 0 % |
+| 2 | 78 | 35 | 55 % |
+| 3 | 647 | 190 | 71 % |
+
+**Jogo do galo**, desde o tabuleiro vazio: 43 347 estados com cortes, contra 1 290 105 sem. Nunca perde.
+
+**Tempo por jogada ao vivo**, com a janela a desenhar, em 8 partidas: em média 0,3 a 0,5 segundos. A mais lenta demorou 1,4.
+
+**Para repetir:** `python -m scripts.torneio minimax utilidade --sementes 100` e `python -m scripts.medir_minimax --cidades 200`.
+
+**Pergunta provável.** *"Porque é que o Minimax só vence 70 % ao Utilidade?"* As cidades tocam-se pouco, por isso a melhor jogada para a minha cidade é quase sempre a melhor contra o adversário. O Minimax só ganha vantagem quando uma construção prepara outra.
+
+---
+
+## 13. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|

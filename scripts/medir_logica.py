@@ -10,47 +10,12 @@ from statistics import mean, median
 from time import perf_counter
 
 from ecocity.agentes.aleatorio import Aleatorio
-from ecocity.csp.plano_urbano import propor
-from ecocity.logica.conhecimento import RECOMENDA, URGENTE, Base, carregar_base
-from ecocity.logica.conselheira import Conselho, aconselhar
-from ecocity.logica.percepcao import SERVICOS
-from ecocity.nucleo.accoes import Accao, Construir, Poupar, accoes_legais
-from ecocity.nucleo.estado import Estado
+from ecocity.agentes.reactivo import Reactivo
+from ecocity.logica.conhecimento import Base, carregar_base
+from ecocity.logica.conselheira import aconselhar
 from ecocity.nucleo.indicadores import ids
-from ecocity.nucleo.mapa import Casa, distancia
 from ecocity.nucleo.partida import Presidente, jogar
 from ecocity.nucleo.regras import Regras, carregar_regras
-
-
-class SegueKianda:
-    """Faz sempre o primeiro conselho que consegue. Só serve para avaliar as regras."""
-
-    def __init__(self, base: Base):
-        self.base = base
-
-    def escolher(self, estado: Estado) -> Accao:
-        legais: dict[str, set[Casa]] = {}
-        for accao in accoes_legais(estado):
-            if isinstance(accao, Construir):
-                legais.setdefault(accao.tipo, set()).add(accao.casa)
-        for conselho in aconselhar(estado, estado.jogador, self.base).conselhos:
-            if conselho.grau in (URGENTE, RECOMENDA) and conselho.tipo in legais:
-                return self._colocar(estado, conselho, legais[conselho.tipo])
-        return Poupar()
-
-    def _colocar(self, estado: Estado, conselho: Conselho, casas: set[Casa]) -> Construir:
-        """Onde serve mais habitações do conselho; se empatar, onde o CSP gasta menos rua."""
-        tipo, regras = conselho.tipo, estado.regras
-        plano = propor(estado, estado.jogador, [tipo]).plano
-        permitidas = casas & set(plano.problema.dominios[0]) or casas
-        alvos = [f.termos[1] for f in conselho.factos if isinstance(f.termos[1], tuple)]
-        alcance = regras["distancias"].get(SERVICOS.get(tipo), 0)
-
-        def ordem(casa: Casa) -> tuple:
-            servidas = sum(distancia(casa, h) <= alcance for h in alvos)
-            return -servidas, len(plano.ruas[casa]), regras.mapa.ordem(casa)
-
-        return Construir(tipo, min(permitidas, key=ordem))
 
 
 def _medir_motor(regras: Regras, base: Base, partidas: int, semente: int) -> None:
@@ -78,13 +43,13 @@ def _medir_motor(regras: Regras, base: Base, partidas: int, semente: int) -> Non
 
 
 def _por_a_prova(regras: Regras, base: Base, partidas: int, semente: int) -> None:
-    """O mesmo adversário, com e sem os conselhos. Os lados trocam a cada partida."""
+    """O Reactivo faz sempre o primeiro conselho que pode. Os lados trocam a cada partida."""
     print(f"\n{partidas} partidas contra o Aleatório, com os lados trocados:")
-    for nome in ("Segue a Kianda", "Aleatório"):
+    for nome in ("Reactivo", "Aleatório"):
         notas, dele, vitorias, rios = [], [], 0, []
         for i in range(partidas):
             lado = i % 2
-            eu: Presidente = SegueKianda(base) if nome != "Aleatório" else Aleatorio(f"{i}-eu")
+            eu: Presidente = Reactivo(base) if nome != "Aleatório" else Aleatorio(f"{i}-eu")
             outro = Aleatorio(f"{semente}-{i}-outro")
             *_, fim = jogar(regras, (eu, outro) if lado == 0 else (outro, eu))
             notas.append(ids(fim, lado))

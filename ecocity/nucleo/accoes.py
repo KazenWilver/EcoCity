@@ -98,6 +98,7 @@ def aplicar_accao(estado: Estado, accao: Accao) -> Estado:
     """Devolve um estado novo. Depois do jogador 2, a cidade vive um turno."""
     if estado.resultado:
         raise AccaoIlegal("A partida já acabou")
+    estado = replace(estado, dias=dict(estado.dias))  # cada futuro com os seus dias
     match accao:
         case Construir():
             novo = _construir(estado, accao)

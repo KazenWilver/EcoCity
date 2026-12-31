@@ -126,3 +126,24 @@ def test_engano_na_logica_da_erro_claro(monkeypatch, campo, valor, motivo):
     monkeypatch.setattr(regras, "carregar", ficheiros.get)
     with pytest.raises(ErroConfiguracao, match=f"{campo} tem de ser um número, {motivo}"):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("seccao", "campo", "valor", "motivo"),
+    [
+        ("minimax", "profundidade", 0, "profundidade tem de ser um inteiro, 1 ou mais"),
+        ("minimax", "cortes_alfa_beta", 1, "true ou false"),
+        ("minimax", "max_nos_minimax", 3, "todas as candidatas"),
+        ("minimax", "prazo_ms", 1.5, "prazo_ms tem de ser um inteiro"),
+        ("minimax", "peso_rio", -1, "peso_rio tem de ser um número"),
+        ("sitios", "perto", "muito", "perto tem de ser um número"),
+        ("sitios", "servir", None, "servir tem de ser um número"),
+    ],
+)
+def test_engano_no_rival_da_erro_claro(monkeypatch, seccao, campo, valor, motivo):
+    ia = carregar("ia")
+    ia[seccao][campo] = valor
+    ficheiros = {"jogo": carregar("jogo"), "ia": ia}
+    monkeypatch.setattr(regras, "carregar", ficheiros.get)
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras.carregar_regras()
