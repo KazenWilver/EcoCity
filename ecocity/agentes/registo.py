@@ -4,6 +4,8 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from functools import cached_property
 
+from ecocity.aprendizagem.desafio import Nivel
+from ecocity.aprendizagem.modelo import EstiloPrevisto
 from ecocity.logica.conselheira import Conselho, Parecer
 from ecocity.nucleo.accoes import Accao, Construir, Obra, planear_obra
 from ecocity.nucleo.estado import Estado
@@ -32,6 +34,9 @@ class RegistoDecisao:
     parecer: Parecer | None = field(default=None, repr=False)
     plano: PlanoDoRival | None = None
     analise: Analise | None = None
+    estilo: EstiloPrevisto | None = None  # o que pensa do adversário
+    estilo_usado: bool = False  # se mudou as jogadas que imaginou
+    nivel: Nivel | None = None  # o desafio com que jogou; ``None`` é sem adaptação
     sorteadas: int = 0  # entre quantas acções sorteou; zero se não sorteou
     tempo_ms: float = field(default=0.0, compare=False)
 
@@ -63,6 +68,9 @@ class Agente(ABC):
 
     @abstractmethod
     def decidir(self, estado: Estado) -> RegistoDecisao: ...
+
+    def observar(self, antes: Estado, accao: Accao, depois: Estado) -> None:  # noqa: B027
+        """Vê uma jogada de qualquer das cidades. A maior parte dos agentes não tem memória."""
 
     def escolher(self, estado: Estado) -> Accao:
         return self.decidir(estado).accao

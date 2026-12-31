@@ -1,6 +1,6 @@
 """As jogadas que vale a pena comparar: a lógica diz o quê, o CSP diz onde."""
 
-from collections.abc import Iterator
+from collections.abc import Collection, Iterator
 from itertools import islice
 
 from ecocity.agentes.registo import PlanoDoRival
@@ -32,12 +32,19 @@ def planear(estado: Estado, parecer: Parecer, sitios: Sitios) -> PlanoDoRival | 
     return None
 
 
-def _tipos(estado: Estado, parecer: Parecer) -> tuple[list[str], list[str]]:
-    """Os edifícios que se podem pagar: os que a lógica pede, por ordem, e os outros."""
+def _tipos(
+    estado: Estado, parecer: Parecer, esperados: Collection[str]
+) -> tuple[list[str], list[str]]:
+    """Os edifícios que se podem pagar: os que a lógica pede, por ordem, e os outros.
+
+    Os ``esperados`` de quem joga passam à frente, mesmo que a lógica não os aconselhe.
+    """
     saldo, catalogo = estado.cidades[estado.jogador].saldo, estado.regras.edificios
     evitar = {c.tipo for c in parecer.conselhos if c.grau == EVITA}
     pagaveis = [t for t in catalogo if catalogo[t].custo <= saldo]
     pedidos = [c.tipo for c in parecer.a_construir if c.tipo in pagaveis]
+    gostos = [t for t in esperados if t in pagaveis and t not in pedidos]
+    pedidos = sorted([*pedidos, *gostos], key=lambda t: t not in esperados)
     return pedidos, [t for t in pagaveis if t not in pedidos and t not in evitar]
 
 
@@ -54,7 +61,11 @@ def _demolir(estado: Estado, sitios: Sitios) -> list[Demolir]:
 
 
 def gerar(
-    estado: Estado, parecer: Parecer, sitios: Sitios, plano: PlanoDoRival | None = None
+    estado: Estado,
+    parecer: Parecer,
+    sitios: Sitios,
+    plano: PlanoDoRival | None = None,
+    esperados: Collection[str] = (),
 ) -> list[Accao]:
     """As jogadas por ordem de interesse. Poupar entra sempre, em último."""
     opcoes = estado.regras["minimax"]
@@ -68,7 +79,7 @@ def gerar(
 
     def construcoes() -> Iterator[Construir]:
         """O que a lógica pede, em vários sítios. Depois, os outros edifícios."""
-        pedidos, outros = _tipos(estado, parecer)
+        pedidos, outros = _tipos(estado, parecer, esperados)
         por_tipo = [casas_para(tipo) for tipo in pedidos]
         for _ in range(opcoes["casas_por_tipo"]):
             for casas in por_tipo:
@@ -81,9 +92,12 @@ def gerar(
     return [*islice(construcoes(), lugares), *fixas]
 
 
-def imaginar(estado: Estado, base: Base) -> list[Accao]:
-    """As de um estado que o Minimax imagina: sem o plano conjunto, que é mais lento."""
+def imaginar(estado: Estado, base: Base, esperados: Collection[str] = ()) -> list[Accao]:
+    """As de um estado que o Minimax imagina: sem o plano conjunto, que é mais lento.
+
+    ``esperados`` são os edifícios preferidos de quem joga, se o estilo for conhecido.
+    """
     if "candidatas" not in estado.memo:
         parecer = aconselhar(estado, estado.jogador, base)
-        estado.memo["candidatas"] = gerar(estado, parecer, Sitios(estado))
+        estado.memo["candidatas"] = gerar(estado, parecer, Sitios(estado), esperados=esperados)
     return estado.memo["candidatas"]

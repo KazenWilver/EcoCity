@@ -180,6 +180,54 @@ def _validar_estilos(regras: Regras) -> None:
                 raise ErroConfiguracao(f"{onde}: {campo} não aceita {min(estranhos)!r}")
 
 
+def _numero(valor: object, minimo: float, maximo: float) -> bool:
+    return type(valor) in (int, float) and minimo <= valor <= maximo
+
+
+def _validar_desafio(regras: Regras) -> None:
+    desafio = regras["desafio"]
+    for nome, maximo in (("inicio", 1), ("passo", 1), ("margem", 100)):
+        if not _numero(desafio.get(nome), 0, maximo):
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 a {maximo}")
+    curva = desafio.get("curva")
+    if not isinstance(curva, list) or not curva or not all(_numero(v, 0, 100) for v in curva):
+        raise ErroConfiguracao("ia.toml: curva tem de ser uma lista de notas, 0 a 100")
+    niveis = list(regras["niveis"].items())
+    if not niveis:
+        raise ErroConfiguracao("ia.toml: falta pelo menos um nível em [niveis]")
+    anterior = 0.0
+    for i, (id_, nivel) in enumerate(niveis):
+        onde = f"ia.toml, nível {id_}"
+        campos = {"nome", "profundidade", "folga"} | ({"sobe", "desce"} if i else set())
+        if set(nivel) != campos:
+            raise ErroConfiguracao(f"{onde}: os campos são {', '.join(sorted(campos))}")
+        if type(nivel["profundidade"]) is not int or nivel["profundidade"] < 1:
+            raise ErroConfiguracao(f"{onde}: profundidade tem de ser um inteiro, 1 ou mais")
+        if not _numero(nivel["folga"], 0, 100):
+            raise ErroConfiguracao(f"{onde}: folga tem de ser um número, 0 a 100")
+        if i == 0:
+            continue
+        # Entre os dois limites o nível não muda. Sem esse intervalo, não havia histerese.
+        if not all(_numero(nivel[c], 0, 1) for c in ("sobe", "desce")):
+            raise ErroConfiguracao(f"{onde}: sobe e desce vão de 0 a 1")
+        if not anterior < nivel["sobe"] or not nivel["desce"] < nivel["sobe"]:
+            raise ErroConfiguracao(f"{onde}: sobe tem de ser maior que desce e que o anterior")
+        anterior = nivel["sobe"]
+
+
+def _validar_missoes(regras: Regras) -> None:
+    missoes = regras["missoes"]
+    for nome in ("primeira", "turnos"):
+        if type(missoes.get(nome)) is not int or missoes[nome] < 1:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, 1 ou mais")
+    if not _numero(missoes.get("teto"), 1, 100):
+        raise ErroConfiguracao("ia.toml: teto tem de ser um número, 1 a 100")
+    subida = missoes.get("subida")
+    certa = isinstance(subida, list) and len(subida) == 2
+    if not certa or not all(_numero(s, 1, 100) for s in subida) or subida[0] > subida[1]:
+        raise ErroConfiguracao("ia.toml: subida tem de ser [menor, maior], de 1 a 100")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -197,7 +245,10 @@ def _validar_cidadaos(regras: Regras) -> None:
         raise ErroConfiguracao("jogo.toml: a chegada de [cidadaos] só pode ter perfis que existem")
 
 
-SECCOES_DE_IA = ("pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos")
+SECCOES_DE_IA = (
+    "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "niveis",
+    "missoes",
+)  # fmt: skip
 # Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.
 INDICADORES = (
     "habitacao", "transportes", "agua", "energia", "espacos_verdes", "qualidade_vida",
@@ -219,6 +270,8 @@ def carregar_regras() -> Regras:
         _validar_cidadaos(regras)
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)
+        _validar_desafio(regras)
+        _validar_missoes(regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
     if min(custos) <= 0:
