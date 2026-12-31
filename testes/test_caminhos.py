@@ -28,6 +28,13 @@ def test_bfs_da_o_caminho_com_menos_passos_e_nao_o_mais_barato():
     assert (pesquisa.caminho, pesquisa.custo) == (("S", "G"), 10)
 
 
+def test_ucs_do_exemplo_dos_slides():
+    grafo = {"S": {"A": 1, "B": 5, "C": 15}, "A": {"G": 10}, "B": {"G": 5}, "C": {"G": 5}}
+    pesquisa = resolver(grafo, "S", "G", "ucs")
+    assert "".join(pesquisa.explorados) == "SABG"
+    assert (pesquisa.caminho, pesquisa.custo) == (("S", "B", "G"), 10)
+
+
 @pytest.mark.parametrize("algoritmo", PRIORIDADES)
 def test_sem_caminho_acaba_e_diz_que_nao_ha_solucao(algoritmo):
     ciclo = {"A": {"B": 1}, "B": {"C": 1}, "C": {"A": 1}, "G": {"A": 1}}

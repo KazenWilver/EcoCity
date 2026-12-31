@@ -8,10 +8,11 @@ from math import inf
 from time import perf_counter
 
 # Prioridade de um nó na fronteira: sai primeiro o que tiver o menor valor.
-# ``n`` é a ordem de chegada.
+# ``n`` é a ordem de chegada e ``g`` o custo desde o início.
 PRIORIDADES: dict[str, Callable] = {
-    "bfs": lambda n: n,  # o mais antigo: fila (FIFO)
-    "dfs": lambda n: -n,  # o mais recente: pilha (LIFO)
+    "bfs": lambda n, g: n,  # o mais antigo: fila (FIFO)
+    "dfs": lambda n, g: -n,  # o mais recente: pilha (LIFO)
+    "ucs": lambda n, g: g,  # o mais barato até agora
 }
 
 
@@ -64,7 +65,7 @@ def procurar(
             passos.reverse()
         for vizinho, passo in passos:
             if vizinho not in anterior:
-                n = next(chegada)
-                heapq.heappush(fronteira, (prioridade(n), n, vizinho, no, g + passo))
+                n, novo_g = next(chegada), g + passo
+                heapq.heappush(fronteira, (prioridade(n, novo_g), n, vizinho, no, novo_g))
 
     return Pesquisa(caminho, custo, tuple(anterior), anterior, 1000 * (perf_counter() - comeco))
