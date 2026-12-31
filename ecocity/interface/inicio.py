@@ -1,73 +1,94 @@
-"""A janela inicial: escolher um nível, jogar livremente ou ver dois agentes a jogar."""
+"""A janela inicial: escolher um nível, jogar livremente ou ver dois agentes a jogar.
+
+Fica de um lado do ecrã. Do outro vê-se uma cidade viva, que dois agentes vão construindo.
+"""
 
 import pygame
 
 from ecocity.agentes.presidentes import AGENTES
-from ecocity.interface import tema
+from ecocity.interface import sprites, tema, tinta
 from ecocity.interface.demonstracao import Escolhas
-from ecocity.interface.disposicao import ALTURA, LARGURA
+from ecocity.interface.disposicao import ALTURA, LARGURA, prender, prender_todas
 from ecocity.interface.estilo import estrela
 from ecocity.interface.sessao import METAS, Sessao
 from ecocity.nucleo.niveis import Nivel
 
-CAIXA = pygame.Rect(0, 0, 1040, 640)
-CAIXA.center = (LARGURA // 2, ALTURA // 2)
-ESQUERDA = pygame.Rect(CAIXA.x + 28, CAIXA.y + 88, 520, 478)
-LIVRE = pygame.Rect(ESQUERDA.right + 20, ESQUERDA.y, 444, 166)
-DEMO = pygame.Rect(LIVRE.x, LIVRE.bottom + 14, LIVRE.w, ESQUERDA.bottom - LIVRE.bottom - 14)
+CAIXA = pygame.Rect(40, 34, 560, 652)
+CORPO = pygame.Rect(CAIXA.x + 20, CAIXA.y + 148, CAIXA.w - 40, 398)
+LEGENDA = pygame.Rect(LARGURA - 440, ALTURA - 58, 400, 34)
 
 NIVEL, JOGAR, DEMONSTRAR, AJUDA, SAIR = "jogar nível", "jogar", "demonstrar", "ajuda", "sair"
 CONTINUAR, ESTUDO = "continuar", "estudo"
-SEMENTE = "semente"
+SEMENTE, TAMANHO, SEPARADOR = "semente", "tamanho", "separador"
+SEPARADORES = {"niveis": "Níveis", "livre": "Jogo livre", "demo": "Ver a IA jogar"}
+# O que só se vê em cada separador. O resto está sempre à vista.
+DE_CADA_UM = {
+    "niveis": ("nivel", NIVEL),
+    "livre": ("rival", TAMANHO, SEMENTE, JOGAR),
+    "demo": (0, 1, SEMENTE, DEMONSTRAR),
+}
 MAX_NIVEIS = 6  # os que cabem na lista
-
-
-def _setas(rect: pygame.Rect) -> tuple[pygame.Rect, pygame.Rect]:
-    esquerda = pygame.Rect(rect.x + 98, rect.y, 30, 30)
-    return esquerda, pygame.Rect(rect.right - 30, rect.y, 30, 30)
+ICONES = ("habitacao", "paragem", "industria", "eta", "escola", "parque")
 
 
 def _linha(i: int) -> pygame.Rect:
-    """Linha ``i`` de escolhas do lado da demonstração."""
-    return pygame.Rect(DEMO.x + 18, DEMO.y + 44 + 56 * i, DEMO.w - 36, 50)
-
-
-RIVAL = pygame.Rect(LIVRE.x + 18, LIVRE.y + 44, LIVRE.w - 36, 50)
-
-
-def _linha_do_nivel(i: int) -> pygame.Rect:
-    return pygame.Rect(ESQUERDA.x + 12, ESQUERDA.y + 42 + 48 * i, ESQUERDA.w - 24, 44)
+    """Linha ``i`` das escolhas com setas."""
+    return pygame.Rect(CORPO.x + 18, CORPO.y + 58 + 74 * i, CORPO.w - 36, 56)
 
 
 def _dispor() -> dict[tuple, pygame.Rect]:
     """Cada botão tem por nome o que faz."""
-    botoes = {("nivel", i): _linha_do_nivel(i) for i in range(MAX_NIVEIS)}
-    botoes["rival", -1], botoes["rival", 1] = _setas(RIVAL)
-    for i, quem in enumerate((0, 1, SEMENTE)):
-        botoes[quem, -1], botoes[quem, 1] = _setas(_linha(i))
-    for nome, lado in ((NIVEL, ESQUERDA), (JOGAR, LIVRE), (DEMONSTRAR, DEMO)):
-        botoes[(nome,)] = pygame.Rect(lado.x + 14, lado.bottom - 54, lado.w - 28, 42)
-    x, y = CAIXA.x + 28, CAIXA.bottom - 54
-    for nome, largura in ((CONTINUAR, 250), (AJUDA, 200), (ESTUDO, 200), (SAIR, 130)):
-        botoes[(nome,)] = pygame.Rect(x, y, largura, 38)
-        x += largura + 68
+    botoes = {
+        ("nivel", i): pygame.Rect(CORPO.x + 10, CORPO.y + 10 + 42 * i, CORPO.w - 20, 39)
+        for i in range(MAX_NIVEIS)
+    }
+    for i, nomes in enumerate((("rival", 0), (TAMANHO, 1), (SEMENTE,))):
+        linha = _linha(i)
+        for nome in nomes:
+            botoes[nome, -1] = pygame.Rect(linha.x + 98, linha.y, 32, 32)
+            botoes[nome, 1] = pygame.Rect(linha.right - 32, linha.y, 32, 32)
+    for nome in (NIVEL, JOGAR, DEMONSTRAR):
+        botoes[(nome,)] = pygame.Rect(CORPO.x + 12, CORPO.bottom - 56, CORPO.w - 24, 44)
+    largura = CORPO.w // 3
+    for i, nome in enumerate(SEPARADORES):
+        botoes[SEPARADOR, nome] = pygame.Rect(CORPO.x + largura * i, CORPO.y - 38, largura - 4, 38)
+    botoes[(CONTINUAR,)] = pygame.Rect(CORPO.x, CORPO.bottom + 10, CORPO.w, 38)
+    x = CORPO.x
+    for nome, largura in ((AJUDA, 180), (ESTUDO, 180), (SAIR, 144)):
+        botoes[(nome,)] = pygame.Rect(x, CAIXA.bottom - 44, largura, 32)
+        x += largura + 8
     return botoes
 
 
-BOTOES = _dispor()
+BOTOES = prender_todas(_dispor(), "meio")
+prender(CAIXA, "meio")
+prender(CORPO, "meio")
+prender(LEGENDA, "direita", "baixo")
 
 
-def botao_em(posicao) -> tuple | None:
-    return next((nome for nome, rect in BOTOES.items() if rect.collidepoint(posicao)), None)
+def a_vista(nome: tuple, separador: str) -> bool:
+    return all(nome[0] not in nomes for nomes in DE_CADA_UM.values()) or (
+        nome[0] in DE_CADA_UM[separador]
+    )
+
+
+def botao_em(posicao, separador: str) -> tuple | None:
+    """Os três separadores partilham o mesmo sítio: só conta o que está aberto."""
+    por_baixo = (nome for nome, rect in BOTOES.items() if rect.collidepoint(posicao))
+    return next((nome for nome in por_baixo if a_vista(nome, separador)), None)
 
 
 def marcar(escolhas: Escolhas, botao: tuple) -> None:
     """Muda uma escolha. Os botões que começam uma partida são com a aplicação."""
     match botao:
+        case ("separador", nome):
+            escolhas.separador = nome
         case ("nivel", i):
             escolhas.nivel = min(i, escolhas.quantos_niveis - 1)
         case ("rival", passo):
             escolhas.rodar_rival(passo)
+        case ("tamanho", passo):
+            escolhas.rodar_tamanho(passo)
         case ("semente", passo):
             escolhas.somar_semente(passo)
         case (int(cidade), passo):
@@ -76,10 +97,10 @@ def marcar(escolhas: Escolhas, botao: tuple) -> None:
 
 def _seta(ecra: pygame.Surface, rect: pygame.Rect, sentido: int, rato) -> None:
     cor = tema.CONTORNO if rect.collidepoint(rato) else tema.PAINEL_CLARO
-    pygame.draw.rect(ecra, cor, rect, border_radius=6)
+    tinta.rect(ecra, cor, rect, border_radius=6)
     x, y = rect.center
     pontos = [(x + 6 * sentido, y), (x - 5 * sentido, y - 7), (x - 5 * sentido, y + 7)]
-    pygame.draw.polygon(ecra, tema.TEXTO, pontos)
+    tinta.polygon(ecra, tema.TEXTO, pontos)
 
 
 def _botao(ecra: pygame.Surface, nome: str, texto: str, principal: bool, rato) -> None:
@@ -87,7 +108,7 @@ def _botao(ecra: pygame.Surface, nome: str, texto: str, principal: bool, rato) -
     cor = tema.DESTAQUE if principal else tema.PAINEL_CLARO
     if rect.collidepoint(rato):
         cor = tema.misturar(cor, (255, 255, 255), 0.25)
-    pygame.draw.rect(ecra, cor, rect, border_radius=8)
+    tinta.rect(ecra, cor, rect, border_radius=8)
     letra = tema.FUNDO if principal else tema.TEXTO
     tema.escrever(ecra, texto, rect.center, 18 if principal else 15, letra, True, "center")
 
@@ -102,26 +123,27 @@ def pedido(nivel: Nivel) -> str:
 
 
 def _niveis(ecra: pygame.Surface, sessao: Sessao, escolhas: Escolhas, rato) -> None:
-    x = ESQUERDA.x + 18
-    tema.escrever(ecra, "Níveis", (x, ESQUERDA.y + 10), 18, negrito=True)
+    x = CORPO.x + 18
     niveis = list(sessao.niveis.values())
     for i, nivel in enumerate(niveis[:MAX_NIVEIS]):
         rect, marcado = BOTOES["nivel", i], i == escolhas.nivel
         fundo = tema.PAINEL_CLARO if marcado or rect.collidepoint(rato) else tema.PAINEL
-        pygame.draw.rect(ecra, fundo, rect, border_radius=8)
+        tinta.rect(ecra, fundo, rect, border_radius=8)
         if marcado:
-            pygame.draw.rect(ecra, tema.DESTAQUE, rect, 2, border_radius=8)
+            tinta.rect(ecra, tema.DESTAQUE, rect, 2, border_radius=8)
+        imagem = sprites.icone(ICONES[i], tinta.px(38))
+        tinta.blit(ecra, imagem, True, center=(rect.x + 28, rect.centery))
         cor = tema.DESTAQUE if marcado else tema.TEXTO
         nome = f"Em equipa: {nivel.nome}" if nivel.equipa else f"{i + 1}. {nivel.nome}"
-        tema.escrever(ecra, nome, (rect.x + 14, rect.centery), 16, cor, True, "midleft")
+        tema.escrever(ecra, nome, (rect.x + 54, rect.centery), 16, cor, True, "midleft")
         fim = rect.right - 42
-        tema.escrever(ecra, nivel.ensina, (fim, rect.centery), 14, ancora="midright")
+        tema.escrever(ecra, nivel.ensina, (fim, rect.centery), 13, ancora="midright")
         tema.visto(ecra, (rect.right - 22, rect.centery), nivel.id in sessao.perfil.niveis)
-    nivel, y = niveis[escolhas.nivel], ESQUERDA.y + 340
+    nivel, y = niveis[escolhas.nivel], CORPO.y + 264
     for texto, cor in ((nivel.descricao, tema.TEXTO_FRACO), (pedido(nivel), tema.TEXTO)):
-        for linha in tema.partir(texto, ESQUERDA.w - 36, 15):
-            tema.escrever(ecra, linha, (x, y), 15, cor)
-            y += 20
+        for linha in tema.partir(texto, CORPO.w - 36, 14):
+            tema.escrever(ecra, linha, (x, y), 14, cor)
+            y += 18
     _botao(ecra, NIVEL, f"Jogar {nivel.nome}", True, rato)
 
 
@@ -138,23 +160,46 @@ def _escolha(ecra: pygame.Surface, rect: pygame.Rect, nome, rotulo: tuple, rato)
     tema.escrever(ecra, frase, posicao, 13, tema.TEXTO_FRACO, ancora="midtop")
 
 
-def _livre(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
-    tema.escrever(ecra, "Jogo livre", (LIVRE.x + 18, LIVRE.y + 10), 18, negrito=True)
-    rotulo = ("Contra", *AGENTES[escolhas.rival], tema.TEXTO)
-    _escolha(ecra, RIVAL, "rival", rotulo, rato)
-    _botao(ecra, JOGAR, "Jogar livre", False, rato)
-
-
-def _demonstrar(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
-    texto = "Ver a IA a jogar sozinha"
-    tema.escrever(ecra, texto, (DEMO.x + 18, DEMO.y + 10), 18, negrito=True)
-    for j, agente in enumerate(escolhas.agentes):
-        rotulo = (f"Cidade {j + 1}", *AGENTES[agente], tema.JOGADORES[j])
-        _escolha(ecra, _linha(j), j, rotulo, rato)
+def _semente(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
     dica = "decide o começo; podes escrevê-la"
     rotulo = ("Semente", str(escolhas.semente), dica, tema.TEXTO)
     _escolha(ecra, _linha(2), SEMENTE, rotulo, rato)
-    _botao(ecra, DEMONSTRAR, "Ver demonstração", False, rato)
+
+
+def _livre(ecra: pygame.Surface, sessao: Sessao, escolhas: Escolhas, rato) -> None:
+    texto = "Uma partida sem objectivo: ganha quem tiver o maior IDS."
+    tema.escrever(ecra, texto, (CORPO.x + 18, CORPO.y + 18), 14, tema.TEXTO_FRACO)
+    rotulo = ("Contra", *AGENTES[escolhas.rival], tema.TEXTO)
+    _escolha(ecra, _linha(0), "rival", rotulo, rato)
+    tamanho = sessao.regras_do_jogo["tamanhos"][escolhas.tamanho]
+    rotulo = ("Cidade", tamanho["nome"], tamanho["texto"], tema.TEXTO)
+    _escolha(ecra, _linha(1), TAMANHO, rotulo, rato)
+    _semente(ecra, escolhas, rato)
+    _botao(ecra, JOGAR, "Jogar livre", True, rato)
+
+
+def _demonstrar(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
+    texto = "Dois agentes jogam sozinhos e vês cada decisão."
+    tema.escrever(ecra, texto, (CORPO.x + 18, CORPO.y + 18), 14, tema.TEXTO_FRACO)
+    for j, agente in enumerate(escolhas.agentes):
+        rotulo = (f"Cidade {j + 1}", *AGENTES[agente], tema.JOGADORES[j])
+        _escolha(ecra, _linha(j), j, rotulo, rato)
+    _semente(ecra, escolhas, rato)
+    _botao(ecra, DEMONSTRAR, "Ver demonstração", True, rato)
+
+
+def _separadores(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
+    for nome, texto in SEPARADORES.items():
+        rect, aberto = BOTOES[SEPARADOR, nome], nome == escolhas.separador
+        cor = tema.FUNDO if aberto else tema.PAINEL
+        if not aberto and rect.collidepoint(rato):
+            cor = tema.PAINEL_CLARO
+        tinta.rect(ecra, cor, rect, border_radius=8)
+        if aberto:  # a parte de baixo junta-se ao corpo
+            tinta.rect(ecra, cor, (rect.x, rect.bottom - 10, rect.w, 14))
+            tinta.rect(ecra, tema.DESTAQUE, (rect.x + 12, rect.y + 2, rect.w - 24, 3))
+        cor = tema.TEXTO if aberto else tema.TEXTO_FRACO
+        tema.escrever(ecra, texto, rect.center, 16, cor, True, "center")
 
 
 def _perfil(ecra: pygame.Surface, sessao: Sessao) -> None:
@@ -162,34 +207,47 @@ def _perfil(ecra: pygame.Surface, sessao: Sessao) -> None:
     perfil = sessao.perfil
     if not perfil.partidas and not perfil.estrelas:
         return
-    fim = (CAIXA.right - 28, CAIXA.y + 20)
+    fim = (CORPO.right, CAIXA.y + 24)
     rect = tema.escrever(ecra, str(perfil.estrelas), fim, 20, negrito=True, ancora="topright")
     estrela(ecra, (rect.x - 18, rect.centery), 11, tema.DESTAQUE)
     vitorias = "vitória" if perfil.vitorias == 1 else "vitórias"
     texto = f"{perfil.vitorias} {vitorias} em {perfil.partidas}"
-    fim = (CAIXA.right - 28, rect.bottom + 3)
+    fim = (CORPO.right, rect.bottom + 3)
     tema.escrever(ecra, texto, fim, 13, tema.TEXTO_FRACO, ancora="topright")
 
 
 def desenhar(ecra: pygame.Surface, escolhas: Escolhas, rato, sessao: Sessao) -> None:
-    veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
-    veu.fill((8, 18, 21, 190))
-    ecra.blit(veu, (0, 0))
-    pygame.draw.rect(ecra, tema.PAINEL, CAIXA, border_radius=14)
-    pygame.draw.rect(ecra, tema.CONTORNO, CAIXA, 1, border_radius=14)
-    x, y = CAIXA.x + 32, CAIXA.y + 14
-    tema.escrever(ecra, "EcoCity", (x, y), 32, tema.DESTAQUE, True)
+    tinta.vidro(ecra, (*tema.PAINEL, 238), CAIXA, 16, tema.BORDA)
+    x, y = CORPO.x, CAIXA.y + 14
+    tema.escrever(ecra, "EcoCity", (x, y), 44, tema.DESTAQUE, True)
     texto = "Duas cidades e um rio. Ganha a mais equilibrada."
-    tema.escrever(ecra, texto, (x, y + 42), 16, tema.TEXTO_FRACO)
+    tema.escrever(ecra, texto, (x, y + 56), 16, tema.TEXTO_FRACO)
     _perfil(ecra, sessao)
-    for lado in (ESQUERDA, LIVRE, DEMO):
-        pygame.draw.rect(ecra, tema.FUNDO, lado, border_radius=10)
-    _niveis(ecra, sessao, escolhas, rato)
-    _livre(ecra, escolhas, rato)
-    _demonstrar(ecra, escolhas, rato)
+    _separadores(ecra, escolhas, rato)
+    tinta.rect(ecra, tema.FUNDO, CORPO, border_radius=10)
+    if escolhas.separador == "niveis":
+        _niveis(ecra, sessao, escolhas, rato)
+    elif escolhas.separador == "livre":
+        _livre(ecra, sessao, escolhas, rato)
+    else:
+        _demonstrar(ecra, escolhas, rato)
     if partida := sessao.guardada:
         nome = sessao.niveis[partida.nivel].nome if partida.nivel in sessao.niveis else "livre"
-        _botao(ecra, CONTINUAR, f"Continuar: {nome}", True, rato)
+        _botao(ecra, CONTINUAR, f"Continuar a partida: {nome}", True, rato)
     _botao(ecra, AJUDA, "Como se joga", False, rato)
     _botao(ecra, ESTUDO, "Ajudar o estudo", False, rato)
     _botao(ecra, SAIR, "Sair", False, rato)
+
+
+def legenda(ecra: pygame.Surface, montra: Sessao) -> None:
+    """Diz o que é a cidade que se vê por trás."""
+    ids = "  ·  ".join(
+        f"{nome} {tema.numero(resumo.ids)}"
+        for nome, resumo in zip(montra.nomes.titulos, montra.resumos, strict=True)
+    )
+    texto = f"Ao vivo, turno {montra.estado.turno}:  {ids}"
+    caixa = LEGENDA.copy()
+    caixa.w = tema.medir(texto, 14) + 28
+    caixa.right = LEGENDA.right
+    tinta.vidro(ecra, tema.VIDRO, caixa, 10, tema.BORDA)
+    tema.escrever(ecra, texto, caixa.center, 14, ancora="center")

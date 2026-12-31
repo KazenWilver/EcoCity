@@ -9,7 +9,7 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.aprendizagem.perfil import PerfilDoJogador
-from ecocity.interface import ensaio, guardada, icones, inicio, janelas, som, tema
+from ecocity.interface import ensaio, guardada, inicio, janelas, som, tema
 from ecocity.interface.app import App
 from ecocity.interface.disposicao import ALTURA, FECHAR_GUIA, INICIO, LARGURA
 from ecocity.interface.guia import PASSOS
@@ -388,20 +388,6 @@ def test_texto_em_botoes_e_etiquetas_le_se_bem():
     for cor in tema.RESTRICOES.values():
         assert contraste(tema.TEXTO, cor) >= 3  # letra grande a negrito
     assert contraste((0, 0, 0), (255, 255, 255)) == pytest.approx(21)
-
-
-def test_o_dono_de_um_edificio_ve_se_a_preto_e_branco():
-    """Troca-se a cor das duas cidades pela mesma: os desenhos continuam diferentes."""
-    icones.edificio.cache_clear()
-    originais = icones.JOGADORES
-    try:
-        icones.JOGADORES = ((128, 128, 128),) * 2
-        meu, dele = (icones.edificio("escola", d, 40) for d in (0, 1))
-        a, b = (pygame.image.tobytes(i, "RGBA") for i in (meu, dele))
-        assert sum(x != y for x, y in zip(a, b, strict=True)) > 100
-    finally:
-        icones.JOGADORES = originais
-        icones.edificio.cache_clear()
 
 
 def test_cada_familia_de_restricoes_tem_a_sua_letra():

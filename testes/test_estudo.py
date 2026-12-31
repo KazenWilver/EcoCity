@@ -34,7 +34,8 @@ def app(tmp_path):
 
 
 def clicar(app, rect):
-    app.processar(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rect.center, button=1))
+    for tipo in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+        app.processar(pygame.event.Event(tipo, pos=rect.center, button=1))
 
 
 def test_sem_aceitar_nao_comeca_nada(app):

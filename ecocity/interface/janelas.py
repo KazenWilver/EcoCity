@@ -1,14 +1,16 @@
 """Janelas por cima do jogo: ajuda, começo do nível, pausa e fim da partida."""
 
+from math import sin
+
 import pygame
 
-from ecocity.interface import tema
-from ecocity.interface.disposicao import ALTURA, LARGURA
+from ecocity.interface import tema, tinta
+from ecocity.interface.disposicao import ALTURA, LARGURA, prender, prender_todas
 from ecocity.interface.estilo import estrela
 from ecocity.interface.inicio import pedido
 from ecocity.interface.sessao import METAS, Sessao
 
-CAIXA = pygame.Rect(0, 0, 640, 440)
+CAIXA = pygame.Rect(0, 0, 640, 540)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)
 
 JOGAR = "jogar"
@@ -42,6 +44,12 @@ BOTOES_CONSENTIMENTO = {
 }
 BOTOES_CARTA = {COMECAR: _botao(CAIXA.centerx)}
 BOTOES_NIVEL = {COMECAR: _botao(CAIXA.centerx)}
+prender(CAIXA, "meio")
+for _botoes in (
+    *(BOTOES_AJUDA, BOTOES_FIM, BOTOES_FIM_PASSOU, BOTOES_PAUSA),
+    *(BOTOES_CONSENTIMENTO, BOTOES_CARTA, BOTOES_NIVEL),
+):
+    prender_todas(_botoes, "meio")
 ROTULOS = {
     JOGAR: "Percebi",
     RECOMECAR: "Outra partida",
@@ -71,8 +79,8 @@ def _caixa(
     veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
     veu.fill((8, 18, 21, 170))
     ecra.blit(veu, (0, 0))
-    pygame.draw.rect(ecra, tema.PAINEL, CAIXA, border_radius=14)
-    pygame.draw.rect(ecra, tema.CONTORNO, CAIXA, 1, border_radius=14)
+    tinta.rect(ecra, tema.PAINEL, CAIXA, border_radius=14)
+    tinta.rect(ecra, tema.CONTORNO, CAIXA, 1, border_radius=14)
     posicao = (CAIXA.centerx, CAIXA.y + 24)
     tema.escrever(ecra, titulo, posicao, 28, tema.DESTAQUE, True, "midtop")
     for i, (nome, rect) in enumerate(botoes.items()):
@@ -80,7 +88,7 @@ def _caixa(
         cor = tema.DESTAQUE if principal else tema.PAINEL_CLARO
         if rect.collidepoint(rato):
             cor = tema.misturar(cor, (255, 255, 255), 0.25)
-        pygame.draw.rect(ecra, cor, rect, border_radius=8)
+        tinta.rect(ecra, cor, rect, border_radius=8)
         letra = tema.FUNDO if principal else tema.TEXTO
         tema.escrever(ecra, rotulos[nome], rect.center, 18, letra, True, "center")
 
@@ -109,6 +117,11 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
             "Para começar",
             "Sem habitações ninguém vive na cidade, e o IDS fica a zero. "
             "Se não souberes o que fazer, pergunta à Kianda (F4).",
+        ),
+        (
+            "Para ver a cidade",
+            "Arrasta o mapa ou usa W A S D. A roda do rato aproxima. "
+            "C: a tua cidade. R: a do rival. T: as duas. Tab: painéis. F11: ecrã inteiro.",
         ),
     )
     _paragrafos(ecra, textos, y)
@@ -148,8 +161,8 @@ def espera(ecra: pygame.Surface) -> None:
     """Enquanto se cria o mundo do nível 5: demora um ou dois segundos."""
     caixa = pygame.Rect(0, 0, 420, 90)
     caixa.center = CAIXA.center
-    pygame.draw.rect(ecra, tema.PAINEL, caixa, border_radius=14)
-    pygame.draw.rect(ecra, tema.DESTAQUE, caixa, 2, border_radius=14)
+    tinta.rect(ecra, tema.PAINEL, caixa, border_radius=14)
+    tinta.rect(ecra, tema.DESTAQUE, caixa, 2, border_radius=14)
     tema.escrever(ecra, "A preparar a tua cidade…", caixa.center, 20, negrito=True, ancora="center")
 
 
@@ -210,7 +223,7 @@ def _missoes(ecra: pygame.Surface, sessao: Sessao, y: int) -> None:
 def _objectivo(ecra: pygame.Surface, sessao: Sessao, licao: str) -> None:
     """O que se pedia, até onde se chegou, e o que o nível queria ensinar."""
     textos = [f"{METAS[m.area]} {m.valor:.0f} (mínimo {m.minimo})" for m in sessao.objectivo]
-    larguras = [tema.letra(15, True).size(t)[0] + 24 for t in textos]
+    larguras = [tema.medir(t, 15, True) + 24 for t in textos]
     x, y = CAIXA.centerx - (sum(larguras) + 14 * (len(textos) - 1)) // 2, CAIXA.y + 258
     for meta, texto, largura in zip(sessao.objectivo, textos, larguras, strict=True):
         tema.visto(ecra, (x + 8, y), meta.cumprida)
@@ -220,6 +233,23 @@ def _objectivo(ecra: pygame.Surface, sessao: Sessao, licao: str) -> None:
     for linha in tema.partir(licao, CAIXA.w - 72, 16):
         tema.escrever(ecra, linha, (CAIXA.centerx, y), 16, tema.TEXTO_FRACO, ancora="midtop")
         y += 21
+
+
+CORES_DA_FESTA = ((255, 214, 92), (104, 168, 240), (240, 140, 50), (134, 214, 160), (238, 90, 90))
+
+
+def confetes(ecra: pygame.Surface, relogio: float) -> None:
+    """Papéis a cair. O sítio de cada um sai do número dele e do tempo: não há nada a guardar."""
+    largura, altura = ecra.get_size()
+    lado, janela = tinta.px(8), tinta.caixa(CAIXA)
+    for i in range(150):
+        queda = (relogio * (0.05 + 0.0006 * (i * 37 % 100)) / 1000 * 4 + i * 0.618) % 1
+        x = (i * 0.7548 % 1) * largura + tinta.px(26) * sin(relogio / 500 + i)
+        volta = abs(sin(relogio / 240 + i * 1.7))
+        papel = pygame.Rect(0, 0, lado, max(2, round(lado * 0.7 * volta)))
+        papel.center = (round(x), round(queda * (altura + 40)) - 20)
+        if not janela.colliderect(papel):  # o texto tem de se ler
+            pygame.draw.rect(ecra, CORES_DA_FESTA[i % 5], papel)
 
 
 def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:

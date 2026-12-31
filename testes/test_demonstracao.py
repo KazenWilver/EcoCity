@@ -1,6 +1,6 @@
 """Pausa, passo a passo, velocidade, revisão das decisões e a janela inicial."""
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import BrokenExecutor, Future, ProcessPoolExecutor
 from time import sleep
 
 import pygame
@@ -129,7 +129,7 @@ def test_em_segundo_plano_a_janela_nao_espera_e_joga_igual():
     # Sem prazo, para a jogada não depender da rapidez do computador.
     regras = Regras(REGRAS.dados | {"minimax": REGRAS["minimax"] | {"prazo_ms": 10**9}})
     normal = Sessao(regras, 1, atraso_rival_ms=0)
-    with ThreadPoolExecutor(1) as executor:
+    with ProcessPoolExecutor(1) as executor:
         fundo = Sessao(regras, 1, atraso_rival_ms=0, executor=executor)
         for sessao in (normal, fundo):
             sessao.demonstrar(("minimax", "reactivo"), semente=3)
@@ -162,6 +162,20 @@ def test_escolhas_do_inicio():
     assert escolhas.semente == 23405
 
 
+def test_se_o_outro_processo_morrer_o_jogo_continua():
+    class Avariado:
+        def submit(self, *_):
+            futuro = Future()
+            futuro.set_exception(BrokenExecutor())
+            return futuro
+
+    sessao = Sessao(REGRAS, 1, atraso_rival_ms=0, executor=Avariado())
+    sessao.demonstrar(("reactivo", "aleatorio"), semente=3)
+    for _ in range(4):
+        sessao.passar_tempo(MUITO)
+    assert len(sessao.jogadas) == 4
+
+
 # Com o rato e o teclado
 
 
@@ -175,11 +189,13 @@ def ecra():
 def app():
     nova = App(Sessao(REGRAS, 1, atraso_rival_ms=700), ms_por_custo=220)
     nova.escolhas.agentes = ["reactivo", "aleatorio"]
+    nova.escolhas.separador = "demo"
     return nova
 
 
 def clicar(app, rect):
-    app.processar(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=rect.center, button=1))
+    for tipo in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+        app.processar(pygame.event.Event(tipo, pos=rect.center, button=1))
 
 
 def tecla(app, *teclas):
@@ -260,6 +276,7 @@ def test_o_inicio_pausa_e_esc_volta_a_partida(app, ecra):
 
 
 def test_escolher_o_rival_e_jogar(app):
+    clicar(app, inicio.BOTOES[inicio.SEPARADOR, "livre"])
     while app.escolhas.rival != "reactivo":
         clicar(app, inicio.BOTOES["rival", 1])
     clicar(app, inicio.BOTOES[(inicio.JOGAR,)])

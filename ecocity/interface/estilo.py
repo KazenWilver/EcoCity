@@ -4,7 +4,7 @@ import pygame
 
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
 from ecocity.aprendizagem.modelo import Sinal
-from ecocity.interface import tema
+from ecocity.interface import tema, tinta
 from ecocity.interface.disposicao import RAIO_X
 from ecocity.interface.sessao import AREAS, Sessao
 
@@ -46,7 +46,7 @@ def estrela(ecra: pygame.Surface, centro: tuple[int, int], raio: int, cor: tuple
     pontos = [
         centro + eixo.rotate(36 * i) * (raio if i % 2 == 0 else 0.45 * raio) for i in range(10)
     ]
-    pygame.draw.polygon(ecra, cor, pontos)
+    tinta.polygon(ecra, cor, pontos)
 
 
 def _estilo(ecra: pygame.Surface, segue: Acompanhamento, x: int, y: int) -> None:
@@ -62,10 +62,10 @@ def _estilo(ecra: pygame.Surface, segue: Acompanhamento, x: int, y: int) -> None
         cor, linha = tema.DESTAQUE if eleito else tema.TEXTO, y + 18 * i
         tema.escrever(ecra, nome, (x, linha), 13, cor, eleito)
         barra = pygame.Rect(x + 108, linha + 5, 230, 8)
-        pygame.draw.rect(ecra, tema.FUNDO, barra, border_radius=3)
+        tinta.rect(ecra, tema.FUNDO, barra, border_radius=3)
         if parte:
             cheia = pygame.Rect(barra.x, barra.y, max(2, round(barra.w * parte)), barra.h)
-            pygame.draw.rect(ecra, cor, cheia, border_radius=3)
+            tinta.rect(ecra, cor, cheia, border_radius=3)
         texto = f"{100 * parte:.0f} %" if previsto else "–"
         fim = (RAIO_X.right - 14, linha)
         tema.escrever(ecra, texto, fim, 13, cor, eleito, "topright")
@@ -88,14 +88,14 @@ def _desafio(ecra: pygame.Surface, segue: Acompanhamento, minimax: bool, x: int,
     desafio = segue.desafio
     tema.escrever(ecra, "Desafio", (x, y), 13, tema.DESTAQUE, True)
     barra = pygame.Rect(x + 108, y + 5, 230, 8)
-    pygame.draw.rect(ecra, tema.FUNDO, barra, border_radius=3)
+    tinta.rect(ecra, tema.FUNDO, barra, border_radius=3)
     cheia = pygame.Rect(barra.x, barra.y, max(2, round(barra.w * desafio.valor)), barra.h)
-    pygame.draw.rect(ecra, tema.TEXTO, cheia, border_radius=3)
+    tinta.rect(ecra, tema.TEXTO, cheia, border_radius=3)
     for forca in desafio.forcas[1:]:
         for limite, de, ate in ((forca.sobe, -5, 0), (forca.desce, barra.h, barra.h + 5)):
             lugar = barra.x + round(barra.w * limite)
             comeco, fim = (lugar, barra.y + de), (lugar, barra.y + ate)
-            pygame.draw.line(ecra, tema.DESTAQUE, comeco, fim, 2)
+            tinta.line(ecra, tema.DESTAQUE, comeco, fim, 2)
     nome = desafio.forca.nome if minimax else f"{desafio.valor:.2f}".replace(".", ",")
     fim = (RAIO_X.right - 14, y)
     tema.escrever(ecra, nome, fim, 13, tema.TEXTO, True, "topright")

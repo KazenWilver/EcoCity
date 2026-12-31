@@ -17,8 +17,8 @@ from ecocity.interface.disposicao import (
     linha_do_conselho,
     linha_do_plano,
 )
-from ecocity.interface.icones import icone
 from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sprites import icone
 from ecocity.nucleo.regras import Regras
 from testes.fabrica import REGRAS, espelhar, habitada
 from testes.test_partida import ORDEM, _partida
@@ -47,10 +47,12 @@ def nova_app(semente=1):
 
 
 def clicar(app, posicao, botao=1):
-    app.processar(pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=posicao, button=botao))
+    for tipo in (pygame.MOUSEBUTTONDOWN, pygame.MOUSEBUTTONUP):
+        app.processar(pygame.event.Event(tipo, pos=posicao, button=botao))
 
 
 def comecar(app):
+    clicar(app, inicio.BOTOES[inicio.SEPARADOR, "livre"].center)
     clicar(app, inicio.BOTOES[(inicio.JOGAR,)].center)
     clicar(app, janelas.BOTOES_AJUDA[janelas.JOGAR].center)
 
@@ -186,6 +188,7 @@ def test_todas_as_explicacoes_cabem_no_painel(ecra):
 
 def test_casas_e_posicoes_correspondem():
     disposicao = nova_app().disposicao
+    disposicao.ver_tudo(pygame.Rect(0, 0, LARGURA, ALTURA))
     for x in range(REGRAS.mapa.colunas):
         for y in range(REGRAS.mapa.linhas):
             rect = disposicao.rect_casa((x, y))
@@ -209,6 +212,8 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
     app = nova_app(semente)
     alvos = [
         *(r.center for r in app.disposicao.botoes.values()),
+        inicio.BOTOES[inicio.SEPARADOR, "livre"].center,
+        inicio.BOTOES[(inicio.JOGAR,)].center,
         *(r.center for r in (*janelas.BOTOES_AJUDA.values(), janelas.BOTOES_FIM["recomecar"])),
     ]
     fins = 0
@@ -223,7 +228,18 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
         elif sorte < 0.95:
             app.processar(pygame.event.Event(pygame.MOUSEMOTION, pos=posicao))
         else:
-            nomes = ("K_F1", "K_F2", "K_F3", "K_F4", "K_F5", "K_ESCAPE", "K_a")
+            nomes = (
+                "K_F1",
+                "K_F2",
+                "K_F3",
+                "K_F4",
+                "K_F5",
+                "K_ESCAPE",
+                "K_a",
+                "K_TAB",
+                "K_c",
+                "K_t",
+            )
             tecla = getattr(pygame, acaso.choice(nomes))
             app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
         acabou_antes = app.sessao.acabou
@@ -247,9 +263,9 @@ def test_cidadaos_andam_so_entre_a_habitacao_e_o_destino_escolhido(cidade_cheia)
     app, vistos = cidade_cheia, set()
     for _ in range(600):
         app.passeio.passar_tempo(50)
-        for quem, (x, y) in app.passeio.posicoes().items():
+        for quem, andar in app.passeio.posicoes().items():
             caminho = app.sessao.escolhas()[quem].destino.caminho
-            assert (round(x), round(y)) in caminho
+            assert (round(andar.x), round(andar.y)) in caminho
             vistos.add(quem)
     assert vistos == {q for q, o in app.sessao.escolhas().items() if o.destino}
 
@@ -258,8 +274,8 @@ def test_clicar_num_cidadao_abre_a_ficha(ecra, cidade_cheia):
     app = cidade_cheia
     app.passeio.passar_tempo(16)
     app.passeio.passar_tempo(1200)
-    quem, posicao = next(iter(app.passeio.posicoes().items()))
-    ponto = mapa._ponto_da_figura(app.disposicao, quem, posicao)
+    andar = next(iter(app.passeio.posicoes().values()))
+    ponto = mapa.ponto_da_figura(app.disposicao, andar)
     clicar(app, ponto)
     assert app.sessao.seguido == mapa.cidadao_em(app.disposicao, app.passeio, ponto)
     app.rato = ponto

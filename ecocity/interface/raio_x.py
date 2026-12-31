@@ -6,7 +6,7 @@ from ecocity.agentes.presidentes import NOMES, PARCEIRO
 from ecocity.agentes.registo import RegistoDecisao
 from ecocity.agentes.rival import DERROTA
 from ecocity.aprendizagem.situacao import QUANTAS
-from ecocity.interface import tema
+from ecocity.interface import tema, tinta
 from ecocity.interface.disposicao import ANTERIOR, PORQUE, PROXIMA, RAIO_X, linha_da_candidata
 from ecocity.interface.kianda import GRAUS
 from ecocity.interface.sessao import Jogada, Sessao
@@ -203,7 +203,7 @@ def _titulo(sessao: Sessao) -> str:
 
 def _botao(ecra: pygame.Surface, rect: pygame.Rect, texto: str, activo: bool, rato) -> None:
     cor = tema.CONTORNO if activo and rect.collidepoint(rato) else tema.PAINEL_CLARO
-    pygame.draw.rect(ecra, cor, rect, border_radius=5)
+    tinta.rect(ecra, cor, rect, border_radius=5)
     letra = tema.TEXTO if activo else tema.CONTORNO
     tema.escrever(ecra, texto, rect.center, 13, letra, True, "center")
 
@@ -213,7 +213,7 @@ def _seta(ecra: pygame.Surface, rect: pygame.Rect, sentido: int, activo: bool, r
     _botao(ecra, rect, "", activo, rato)
     x, y = rect.center
     pontos = [(x + 5 * sentido, y), (x - 4 * sentido, y - 5), (x - 4 * sentido, y + 5)]
-    pygame.draw.polygon(ecra, tema.TEXTO if activo else tema.CONTORNO, pontos)
+    tinta.polygon(ecra, tema.TEXTO if activo else tema.CONTORNO, pontos)
 
 
 def _jogada(ecra: pygame.Surface, sessao: Sessao, jogada: Jogada, rato) -> None:
@@ -287,7 +287,7 @@ def _comparacao(ecra: pygame.Surface, registo: RegistoDecisao, rato) -> None:
     for i, avaliada in enumerate(comparadas(registo)):
         linha, eleita = linha_da_candidata(i), avaliada.jogada == registo.accao
         if linha.collidepoint(rato):
-            pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=4)
+            tinta.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=4)
         cor = tema.DESTAQUE if eleita else tema.TEXTO
         texto = abreviar(registo, avaliada.jogada)
         tema.escrever(ecra, texto, (x, linha.y), 13, cor, eleita)

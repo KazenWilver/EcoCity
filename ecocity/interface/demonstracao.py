@@ -14,6 +14,9 @@ class Escolhas:
 
     semente: int
     rival: str = "minimax"
+    tamanho: str = "normal"
+    tamanhos: tuple[str, ...] = ("normal",)
+    separador: str = "niveis"  # ou "livre" ou "demo"
     nivel: int = 0  # a posição na lista
     quantos_niveis: int = 1
     agentes: list[str] = field(default_factory=lambda: ["minimax", "utilidade"])
@@ -26,6 +29,10 @@ class Escolhas:
     def rodar_rival(self, passo: int) -> None:
         ids = list(AGENTES)
         self.rival = ids[(ids.index(self.rival) + passo) % len(ids)]
+
+    def rodar_tamanho(self, passo: int) -> None:
+        ids = self.tamanhos
+        self.tamanho = ids[(ids.index(self.tamanho) + passo) % len(ids)]
 
     def somar_semente(self, passo: int) -> None:
         self.semente = (self.semente + passo) % (MAX_SEMENTE + 1)
