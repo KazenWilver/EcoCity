@@ -53,7 +53,7 @@ class Inferencia:
     """Tudo o que se sabe no fim, e porquê."""
 
     voltas: dict[Atomo, int]  # volta em que o facto nasceu; 0 se foi percebido
-    provas: dict[Atomo, list[Prova]] = field(default_factory=dict)
+    provas: dict[Atomo, list[Prova]] = field(default_factory=dict)  # a mais curta primeiro
 
     def __contains__(self, facto: Atomo) -> bool:
         return facto in self.voltas

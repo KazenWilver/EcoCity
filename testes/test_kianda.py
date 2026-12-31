@@ -6,6 +6,7 @@ from dataclasses import replace
 import pytest
 
 from ecocity.configuracao import ErroConfiguracao, carregar
+from ecocity.interface.sessao import Sessao
 from ecocity.logica.conhecimento import (
     CONSELHOS,
     EVITA,
@@ -84,6 +85,15 @@ def test_uma_regra_nova_no_ficheiro_funciona_sem_mexer_no_motor():
     assert p.porque(novo).altura == 3
     assert p.dizer(novo) == "PodeMudarSe((4, 5))"  # ainda sem frase
     assert facto("PodeMudarSe", H) not in parecer(habitada(DOENTE)).saber
+
+
+def test_desligar_uma_regra_faz_desaparecer_a_conclusao():
+    """Na defesa pode apagar-se a R1. As que dependem dela ficam, e não disparam."""
+    dados = carregar("conhecimento")
+    del dados["regras"]["R1"]
+    p = parecer(habitada(DOENTE), base=ler_base(dados, REGRAS))
+    assert facto(URGENTE, "clinica", H) not in p.saber
+    assert not {"R2", "R3", "R6", "R7"} & set(p.saber.regras_usadas)
 
 
 # O ficheiro
@@ -234,3 +244,36 @@ def test_o_parecer_do_rival_e_o_espelho_do_teu():
         (c.grau, c.tipo, len(c.factos)) for c in dele.conselhos
     ]
     assert meu.nome("d1") == dele.nome("d2") == "a tua cidade"
+
+
+@pytest.mark.parametrize("semente", range(10))
+def test_a_demonstracao_da_defesa(semente):
+    """Os passos de docs/DECISOES.md, secção 11.12. Não dependem do sorteio do rival."""
+
+    def jogar_com(mudar) -> Parecer:
+        dados = carregar("conhecimento")
+        mudar(dados["regras"])
+        sessao = Sessao(REGRAS, semente, atraso_rival_ms=1)
+        sessao.base = ler_base(dados, REGRAS)
+        for tipo, casa in (("industria", (4, 5)), ("habitacao", (6, 5))):
+            sessao.escolher(tipo)
+            sessao.clicar_casa(casa)
+            sessao.passar_tempo(1)
+        return sessao.parecer
+
+    clinica = facto(URGENTE, "clinica", (6, 5))
+    normal = jogar_com(lambda regras: None)
+    assert regras_ate_ao_fundo(normal.porque(clinica)) == ["R3", "R2", "R1"]
+    assert "parque" in tipos(normal, RECOMENDA)
+
+    sem_r1 = jogar_com(lambda regras: regras.pop("R1"))
+    assert clinica not in sem_r1.saber
+    assert "clinica" in tipos(sem_r1, RECOMENDA)  # porque lá vive um idoso
+
+    com_r31 = jogar_com(lambda regras: regras.update(R31="RiscoSaude(h) => Urgente(parque, h)"))
+    assert "parque" in tipos(com_r31, URGENTE)
+
+
+def test_primeiro_o_que_afecta_a_cidade_toda():
+    urgentes = [c for c in parecer(habitada(DOENTE)).conselhos if c.grau == URGENTE]
+    assert [c.tipo for c in urgentes] == ["parque_solar", "eta", "clinica"]

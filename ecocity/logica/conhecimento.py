@@ -30,8 +30,11 @@ def _sugerir(nome: str, existentes: Iterable[str]) -> str:
     return f". Querias dizer {parecidos[0]}?" if parecidos else ""
 
 
-def _validar_regras(regras: tuple[Regra, ...], jogo: Regras) -> None:
-    """Uma regra com um nome trocado nunca disparava, e ninguém dava por isso."""
+def _validar_regras(regras: tuple[Regra, ...], frases: Iterable[str], jogo: Regras) -> None:
+    """Uma regra com um nome trocado nunca disparava, e ninguém dava por isso.
+
+    Um predicado que ninguém conclui mas tem frase passa: é uma regra que se desligou.
+    """
     argumentos = PREDICADOS | dict.fromkeys(CONSELHOS, 2)
     for regra in regras:
         argumentos.setdefault(regra.conclusao.predicado, len(regra.conclusao.termos))
@@ -40,6 +43,8 @@ def _validar_regras(regras: tuple[Regra, ...], jogo: Regras) -> None:
         for atomo in (*regra.premissas, regra.conclusao):
             nome = atomo.predicado
             if nome not in argumentos:
+                if nome in frases:
+                    continue
                 dica = _sugerir(nome, argumentos)
                 raise ErroLogica(f"{regra.id}: ninguém conclui nem percebe {nome}{dica}")
             if len(atomo.termos) != argumentos[nome]:
@@ -65,7 +70,7 @@ def ler_base(dados: dict, jogo: Regras) -> Base:
     try:
         regras = tuple(ler_regra(id, str(texto)) for id, texto in dados.get("regras", {}).items())
         frases, nomes = dados.get("frases", {}), dados.get("nomes", {})
-        _validar_regras(regras, jogo)
+        _validar_regras(regras, frases, jogo)
         _validar_frases(frases)
     except ErroLogica as erro:
         raise ErroConfiguracao(f"{FICHEIRO}.toml: {erro}") from erro

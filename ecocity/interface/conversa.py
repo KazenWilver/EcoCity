@@ -1,5 +1,6 @@
 """A conversa com a Kianda: a lista de conselhos e o "Porquê?" de cada um. Não usa Pygame."""
 
+from itertools import takewhile
 from math import ceil
 
 from ecocity.logica.conselheira import Conselho, Parecer, Porque
@@ -14,7 +15,7 @@ class Conversa:
 
     def __init__(self, parecer: Parecer):
         self.parecer = parecer
-        self.abertos: list[Atomo] = []
+        self.abertos: list[tuple[Atomo, int]] = []  # facto e qual das suas razões se vê
         self.pagina = 0
 
     @property
@@ -30,25 +31,30 @@ class Conversa:
     @property
     def porque(self) -> Porque | None:
         """A explicação à vista, ou ``None`` se é a lista que se vê."""
-        return self.parecer.porque(self.abertos[-1]) if self.abertos else None
+        return self.parecer.porque(*self.abertos[-1]) if self.abertos else None
 
     @property
     def casas(self) -> set[Casa]:
         """As casas do mapa de que a explicação à vista fala."""
-        return self.parecer.casas(self.abertos[-1]) if self.abertos else set()
+        return self.parecer.casas(*self.abertos[-1]) if self.abertos else set()
 
     @property
     def conselho(self) -> Conselho | None:
         """O conselho de onde partiu a explicação."""
         if not self.abertos:
             return None
-        return next(c for c in self.parecer.conselhos if self.abertos[0] in c.factos)
+        return next(c for c in self.parecer.conselhos if self.abertos[0][0] in c.factos)
+
+    @property
+    def _alternativas(self) -> list[tuple[Atomo, int]]:
+        """Todas as explicações do que está aberto: cada habitação e cada razão."""
+        factos = self.conselho.factos if len(self.abertos) == 1 else (self.abertos[-1][0],)
+        return [(f, razao) for f in factos for razao in range(self.parecer.razoes(f))]
 
     @property
     def lugar(self) -> tuple[int, int]:
-        """Que sítio do conselho se está a ver, e quantos são: ``(1, 3)``."""
-        factos = self.conselho.factos
-        return factos.index(self.abertos[0]) + 1, len(factos)
+        """Que explicação se está a ver, e quantas há: ``(1, 3)``."""
+        return self._alternativas.index(self.abertos[-1]) + 1, len(self._alternativas)
 
     # Pedidos
 
@@ -56,28 +62,29 @@ class Conversa:
         """A cidade mudou. O que já não é verdade fecha-se."""
         self.parecer = parecer
         self.pagina = min(self.pagina, self.paginas - 1)
-        if self.abertos and not any(self.abertos[0] in c.factos for c in parecer.conselhos):
-            self.abertos = []
-        while self.abertos and self.abertos[-1] not in parecer.saber:
-            self.abertos.pop()
+        # As razões podem ter mudado de ordem: volta-se à primeira.
+        abertos, self.abertos = [facto for facto, _ in self.abertos], []
+        if abertos and any(abertos[0] in c.factos for c in parecer.conselhos):
+            continuam = takewhile(parecer.razoes, abertos)
+            self.abertos = [(facto, 0) for facto in continuam]
 
     def abrir_conselho(self, i: int) -> None:
         """Abre o "Porquê?" do conselho ``i`` da página."""
         if i < len(self.visiveis):
-            self.abertos = [self.visiveis[i].factos[0]]
+            self.abertos = [(self.visiveis[i].factos[0], 0)]
 
     def aprofundar(self, facto: Atomo) -> None:
         """Abre o "Porquê?" de uma linha da explicação. O que foi percebido não tem mais nada."""
-        if facto != self.abertos[-1] and self.parecer.saber.prova(facto):
-            self.abertos.append(facto)
+        if facto != self.abertos[-1][0] and self.parecer.razoes(facto):
+            self.abertos.append((facto, 0))
 
     def seguinte(self) -> None:
-        """O mesmo conselho noutra habitação ou, na lista, a página seguinte."""
+        """A explicação seguinte do mesmo conselho ou, na lista, a página seguinte."""
         if not self.abertos:
             self.pagina = (self.pagina + 1) % self.paginas
             return
         i, total = self.lugar
-        self.abertos = [self.conselho.factos[i % total]]
+        self.abertos[-1] = self._alternativas[i % total]
 
     def recuar(self) -> bool:
         """Volta um passo atrás. ``False`` se já estava na lista."""

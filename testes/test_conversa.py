@@ -16,6 +16,15 @@ def parecer(edificios, **campos):
     return aconselhar(habitada(edificios, **campos), 0, BASE)
 
 
+CLINICA = [c.tipo for c in parecer(DOENTE).conselhos].index("clinica")
+
+
+def abrir_clinica():
+    conversa = Conversa(parecer(DOENTE))
+    conversa.abrir_conselho(CLINICA)
+    return conversa
+
+
 def nova_sessao():
     return Sessao(REGRAS, semente=1, atraso_rival_ms=700)
 
@@ -23,7 +32,7 @@ def nova_sessao():
 def test_abrir_seguinte_e_recuar():
     conversa = Conversa(parecer(DOENTE))
     assert conversa.porque is None and conversa.casas == set()
-    conversa.abrir_conselho(0)
+    conversa.abrir_conselho(CLINICA)
     assert conversa.casas == {A, F}
     conversa.seguinte()
     assert conversa.casas == {B, F}
@@ -34,19 +43,28 @@ def test_abrir_seguinte_e_recuar():
 
 
 def test_so_se_aprofunda_o_que_foi_deduzido():
-    conversa = Conversa(parecer(DOENTE))
-    conversa.abrir_conselho(0)
+    conversa = abrir_clinica()
     conversa.aprofundar(facto("Falta", "clinica", A))
-    conversa.aprofundar(conversa.abertos[0])
+    conversa.aprofundar(conversa.abertos[0][0])
     assert len(conversa.abertos) == 1
     conversa.aprofundar(facto("ArPoluido", A))
     assert conversa.porque.regra == "R1"
     assert conversa.conselho.tipo == "clinica"  # ainda se sabe de onde se partiu
 
 
+def test_veem_se_todas_as_razoes_de_um_facto():
+    """O risco de saúde vem da falta de um parque (R2) e do idoso que lá vive (R6)."""
+    conversa = abrir_clinica()
+    conversa.aprofundar(facto("RiscoSaude", A))
+    assert (conversa.porque.regra, conversa.lugar) == ("R2", (1, 2))
+    conversa.seguinte()
+    assert (conversa.porque.regra, conversa.lugar) == ("R6", (2, 2))
+    conversa.recuar()
+    assert conversa.lugar == (1, 2)
+
+
 def test_o_que_deixa_de_ser_verdade_fecha_se():
-    conversa = Conversa(parecer(DOENTE))
-    conversa.abrir_conselho(0)
+    conversa = abrir_clinica()
     conversa.aprofundar(facto("ArPoluido", A))
     conversa.mudar_parecer(parecer(DOENTE, turno=2))
     assert len(conversa.abertos) == 2

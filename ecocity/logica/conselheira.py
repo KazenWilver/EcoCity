@@ -88,20 +88,27 @@ class Parecer:
         medida = self.percebidos.get(facto)
         return f"{frase} ({medida})" if medida else frase
 
-    def porque(self, facto: Atomo) -> Porque:
-        """A árvore que justifica um facto, até aos números da cidade."""
-        prova = self.saber.prova(facto)
+    def razoes(self, facto: Atomo) -> int:
+        """Quantas provas tem um facto. Zero se foi percebido."""
+        return len(self.saber.provas[facto]) if self.saber.prova(facto) else 0
+
+    def porque(self, facto: Atomo, razao: int = 0) -> Porque:
+        """A árvore que justifica um facto, até aos números da cidade.
+
+        A razão 0 é a mais curta. Os ramos seguem sempre a sua razão mais curta.
+        """
+        prova = self.saber.provas[facto][razao] if self.saber.prova(facto) else None
         return Porque(
             facto=facto,
             frase=self.dizer(facto),
             regra=prova.regra.id if prova else None,
-            outras_razoes=len(self.saber.provas[facto]) - 1 if prova else 0,
+            outras_razoes=max(0, self.razoes(facto) - 1),
             ramos=tuple(self.porque(p) for p in prova.premissas) if prova else (),
         )
 
-    def casas(self, facto: Atomo) -> set[Casa]:
+    def casas(self, facto: Atomo, razao: int = 0) -> set[Casa]:
         """As casas do mapa de que a explicação fala."""
-        por_ver, casas = [self.porque(facto)], set()
+        por_ver, casas = [self.porque(facto, razao)], set()
         while por_ver:
             ramo = por_ver.pop()
             casas.update(t for t in ramo.facto.termos if isinstance(t, tuple))
@@ -110,7 +117,10 @@ class Parecer:
 
 
 def _juntar_conselhos(estado: Estado, jogador: int, saber: Inferencia) -> tuple[Conselho, ...]:
-    """Um conselho por edifício e grau. Se é urgente, já não se diz que convém."""
+    """Um conselho por edifício e grau. Se é urgente, já não se diz que convém.
+
+    Em cada grau, primeiro o que afecta a cidade toda; depois, o que serve mais habitações.
+    """
     juntos: dict[tuple[str, str], list[Atomo]] = defaultdict(list)
     vizinha = cidade(1 - jogador)
     for facto in saber.conclusoes:
@@ -118,10 +128,15 @@ def _juntar_conselhos(estado: Estado, jogador: int, saber: Inferencia) -> tuple[
             tipo, alvo = facto.termos
             if tipo in estado.regras.edificios and alvo != vizinha:
                 juntos[facto.predicado, tipo].append(facto)
-    ordem = sorted(juntos, key=lambda c: (CONSELHOS.index(c[0]), -len(juntos[c])))
+
+    def importancia(chave: tuple[str, str]) -> tuple[int, bool, int]:
+        factos = juntos[chave]
+        so_habitacoes = all(isinstance(f.termos[1], tuple) for f in factos)
+        return CONSELHOS.index(chave[0]), so_habitacoes, -len(factos)
+
     return tuple(
         Conselho(grau, tipo, tuple(juntos[grau, tipo]))
-        for grau, tipo in ordem
+        for grau, tipo in sorted(juntos, key=importancia)
         if grau != RECOMENDA or (URGENTE, tipo) not in juntos
     )
 

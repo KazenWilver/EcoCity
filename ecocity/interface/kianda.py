@@ -132,5 +132,5 @@ def porque(ecra: pygame.Surface, conversa: Conversa, rato) -> None:
     if any(linha.dobrada for linha in linhas):
         texto = "Clica numa linha com […] para ver o resto."
     if total > 1:
-        texto = f"Habitação {lugar} de {total}. Clica aqui para ver a seguinte."
+        texto = f"Explicação {lugar} de {total}. Clica aqui para ver a seguinte."
     _rodape(ecra, texto, rato, clicavel=total > 1)

@@ -129,8 +129,9 @@ def test_perguntar_porque_a_kianda_com_o_rato(ecra):
     antes = app.sessao.estado
     clicar(app, app.disposicao.botoes[KIANDA].center)
     app.desenhar(ecra)
-    clicar(app, linha_do_conselho(0).center)
     conversa = app.sessao.conversa
+    clinica = [c.tipo for c in conversa.visiveis].index("clinica")
+    clicar(app, linha_do_conselho(clinica).center)
     assert (conversa.conselho.tipo, conversa.lugar) == ("clinica", (1, 2))
     app.desenhar(ecra)
     clicar(app, SEGUINTE.center)
@@ -156,7 +157,7 @@ def test_todas_as_explicacoes_cabem_no_painel(ecra):
             app.sessao._mudar(estado)
             app.sessao.conversa = conversa = Conversa(app.sessao.parecer)
             for conselho in conversa.parecer.conselhos:
-                conversa.abertos = [conselho.factos[0]]
+                conversa.abertos = [(conselho.factos[0], 0)]
                 linhas = kianda.linhas_do_porque(conversa)
                 assert linhas[-1].rect.bottom <= SEGUINTE.y
                 for linha in linhas:
