@@ -21,6 +21,14 @@ longe_de_poluentes = ["habitacao", "escola"]
 perto_de_habitacao = ["escola", "clinica"]  # às distâncias de jogo.toml, [distancias]
 distancia_rio = 2         # máximo de uma estação de água até ao rio
 
+[logica]                   # quando é que a Kianda acha que algo está mal
+ar_fraco = 70             # nota do ar de uma habitação, de 0 a 100: mal se for menos
+poluicao_alta = 5         # emissões de uma cidade por turno: mal se forem mais
+defice_grave = 0.5        # parte da procura que é satisfeita: grave se for menos
+trajecto_longo = 12       # custo de um trajecto: longo a partir daqui
+turnos_de_reserva = 3     # o dinheiro está a acabar se não durar isto
+interesse = 0.5           # um perfil precisa de um destino a partir deste valor
+
 [qlearning]
 alfa = 0.2                # taxa de aprendizagem
 gama = 0.95               # peso do futuro

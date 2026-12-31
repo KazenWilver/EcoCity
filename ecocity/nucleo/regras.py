@@ -1,4 +1,4 @@
-"""Regras do jogo, de ``config/jogo.toml``, com a pesquisa e o CSP de ``config/ia.toml``."""
+"""Regras do jogo, de ``config/jogo.toml``, com os parâmetros de IA de ``config/ia.toml``."""
 
 from dataclasses import dataclass
 from functools import cached_property
@@ -107,6 +107,25 @@ def _validar_csp(csp: dict, regras: Regras) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} só aceita {opcoes}, não {estranhos.pop()!r}")
 
 
+# Limites da percepção da Kianda: o menor e o maior valor que fazem sentido.
+LIMIARES = {
+    "ar_fraco": (0, 100),
+    "poluicao_alta": (0, inf),
+    "defice_grave": (0, 1),
+    "trajecto_longo": (0, inf),
+    "turnos_de_reserva": (0, inf),
+    "interesse": (0, 1),
+}
+
+
+def _validar_logica(logica: dict) -> None:
+    for nome, (minimo, maximo) in LIMIARES.items():
+        valor = logica.get(nome)
+        if type(valor) not in (int, float) or not minimo <= valor <= maximo:
+            ate = "ou mais" if maximo == inf else f"a {maximo}"
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, {minimo} {ate}")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -126,9 +145,10 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 def carregar_regras() -> Regras:
     ia = carregar("ia")
-    pesquisa, csp = ia.get("pesquisa", {}), ia.get("csp", {})
+    pesquisa, csp, logica = (ia.get(s, {}) for s in ("pesquisa", "csp", "logica"))
     _validar_pesquisa(pesquisa)
-    regras = Regras(carregar("jogo") | {"pesquisa": pesquisa, "csp": csp})
+    _validar_logica(logica)
+    regras = Regras(carregar("jogo") | {"pesquisa": pesquisa, "csp": csp, "logica": logica})
     try:
         _ = regras.mapa, regras.edificios
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]

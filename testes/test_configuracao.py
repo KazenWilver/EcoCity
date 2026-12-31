@@ -108,3 +108,21 @@ def test_engano_no_csp_da_erro_claro(monkeypatch, campo, valor, motivo):
     monkeypatch.setattr(regras, "carregar", ficheiros.get)
     with pytest.raises(ErroConfiguracao, match=motivo):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor", "motivo"),
+    [
+        ("ar_fraco", 120, "0 a 100"),
+        ("poluicao_alta", "muita", "0 ou mais"),
+        ("defice_grave", True, "0 a 1"),
+        ("interesse", None, "0 a 1"),
+    ],
+)
+def test_engano_na_logica_da_erro_claro(monkeypatch, campo, valor, motivo):
+    ia = carregar("ia")
+    ia["logica"][campo] = valor
+    ficheiros = {"jogo": carregar("jogo"), "ia": ia}
+    monkeypatch.setattr(regras, "carregar", ficheiros.get)
+    with pytest.raises(ErroConfiguracao, match=f"{campo} tem de ser um número, {motivo}"):
+        regras.carregar_regras()

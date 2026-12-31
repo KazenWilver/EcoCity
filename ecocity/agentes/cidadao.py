@@ -95,7 +95,7 @@ class Bairros:
         }
         self._locais: dict[Casa, tuple[float, float]] = {}
 
-    def _ha_perto(self, habitacao: Casa, tipo: str, limite: str) -> bool:
+    def ha_perto(self, habitacao: Casa, tipo: str, limite: str) -> bool:
         maximo = self.estado.regras["distancias"][limite]
         return any(t == tipo and distancia(habitacao, c) <= maximo for c, t in self.edificios)
 
@@ -103,8 +103,8 @@ class Bairros:
         if habitacao not in self._locais:
             peso_ar = self.estado.regras["indicadores"]["peso_ar"]
             ar = qualidade_ar(self.estado, habitacao) / 100
-            parque = self._ha_perto(habitacao, "parque", "verde")
-            servicos = sum(self._ha_perto(habitacao, s, s) for s in SERVICOS) / len(SERVICOS)
+            parque = self.ha_perto(habitacao, "parque", "verde")
+            servicos = sum(self.ha_perto(habitacao, s, s) for s in SERVICOS) / len(SERVICOS)
             self._locais[habitacao] = peso_ar * ar + (1 - peso_ar) * parque, servicos
         return self._locais[habitacao]
 
