@@ -8,11 +8,14 @@ from math import inf
 from time import perf_counter
 
 # Prioridade de um nó na fronteira: sai primeiro o que tiver o menor valor.
-# ``n`` é a ordem de chegada e ``g`` o custo desde o início.
+# ``n`` é a ordem de chegada, ``g`` o custo desde o início, ``h`` a estimativa do
+# que falta e ``w`` o peso dessa estimativa.
 PRIORIDADES: dict[str, Callable] = {
-    "bfs": lambda n, g: n,  # o mais antigo: fila (FIFO)
-    "dfs": lambda n, g: -n,  # o mais recente: pilha (LIFO)
-    "ucs": lambda n, g: g,  # o mais barato até agora
+    "bfs": lambda n, g, h, w: n,  # o mais antigo: fila (FIFO)
+    "dfs": lambda n, g, h, w: -n,  # o mais recente: pilha (LIFO)
+    "ucs": lambda n, g, h, w: g,  # o mais barato até agora
+    "gulosa": lambda n, g, h, w: h,  # o que parece mais perto do objectivo
+    "a_estrela": lambda n, g, h, w: g + w * h,  # o melhor total estimado
 }
 
 
@@ -40,10 +43,13 @@ def procurar(
     objectivo: Callable[[Hashable], bool],
     vizinhos: Callable[[Hashable], Iterable[tuple[Hashable, float]]],
     algoritmo: str,
+    heuristica: Callable[[Hashable], float] = lambda no: 0,
+    peso: float = 1.0,
 ) -> Pesquisa:
     """Procura um caminho em grafo: cada nó expande-se uma vez no máximo.
 
-    ``vizinhos(no)`` devolve pares ``(vizinho, custo do passo)``.
+    ``vizinhos(no)`` devolve pares ``(vizinho, custo do passo)``. O A* é óptimo se a
+    heurística for consistente e o peso não passar de 1.
     """
     comeco = perf_counter()
     prioridade = PRIORIDADES[algoritmo]
@@ -66,6 +72,7 @@ def procurar(
         for vizinho, passo in passos:
             if vizinho not in anterior:
                 n, novo_g = next(chegada), g + passo
-                heapq.heappush(fronteira, (prioridade(n, novo_g), n, vizinho, no, novo_g))
+                f = prioridade(n, novo_g, heuristica(vizinho), peso)
+                heapq.heappush(fronteira, (f, n, vizinho, no, novo_g))
 
     return Pesquisa(caminho, custo, tuple(anterior), anterior, 1000 * (perf_counter() - comeco))
