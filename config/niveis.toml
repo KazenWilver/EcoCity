@@ -49,7 +49,7 @@ descricao = "É a época seca. Secas, avarias e festas chegam com um turno de av
 licao = "Quem produz só o que gasta fica sem nada na primeira avaria. Uma sobra pequena é um seguro barato."
 turnos = 20
 rival = "minimax"
-forca = { profundidade = 2, folga = 7 }
+forca = { profundidade = 2, folga = 8 }
 objectivo = { agua = 70, energia = 70 }
 eventos = { tipos = ["seca", "avaria", "festa"], quantos = [2, 4] }
 
