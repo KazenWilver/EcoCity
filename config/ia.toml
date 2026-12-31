@@ -10,10 +10,16 @@ profundidade = 2
 max_candidatas = 8
 cortes_alfa_beta = true
 
-[csp]
-mrv = true
-forward_checking = true
-ac3 = true
+[csp]                      # onde construir os próximos edifícios
+mrv = true                # começar pelo edifício com menos casas possíveis
+forward_checking = true   # riscar logo as casas que ficaram proibidas
+ac3 = true                # comparar também os edifícios que faltam entre si
+max_nos = 5000            # tentativas até desistir
+max_edificios = 4         # tamanho do plano
+distancia_poluentes = 3   # casas entre o que polui e o que está na lista a seguir
+longe_de_poluentes = ["habitacao", "escola"]
+perto_de_habitacao = ["escola", "clinica"]  # às distâncias de jogo.toml, [distancias]
+distancia_rio = 2         # máximo de uma estação de água até ao rio
 
 [qlearning]
 alfa = 0.2                # taxa de aprendizagem

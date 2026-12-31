@@ -88,3 +88,23 @@ def test_engano_nos_cidadaos_da_erro_claro(monkeypatch, mudar, motivo):
     monkeypatch.setattr(regras, "carregar", ficheiros.get)
     with pytest.raises(ErroConfiguracao, match=motivo):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("campo", "valor", "motivo"),
+    [
+        ("mrv", "sim", "true ou false"),
+        ("max_nos", 0, "1 ou mais"),
+        ("distancia_poluentes", 2.5, "inteiro"),
+        ("longe_de_poluentes", ["praia"], "'praia'"),
+        ("perto_de_habitacao", ["industria"], "só aceita"),
+        ("perto_de_habitacao", None, "tem de ser uma lista"),
+    ],
+)
+def test_engano_no_csp_da_erro_claro(monkeypatch, campo, valor, motivo):
+    ia = carregar("ia")
+    ia["csp"][campo] = valor
+    ficheiros = {"jogo": carregar("jogo"), "ia": ia}
+    monkeypatch.setattr(regras, "carregar", ficheiros.get)
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras.carregar_regras()
