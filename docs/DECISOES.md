@@ -24,7 +24,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 7. [Parte 2: interface mínima jogável](#7-parte-2-interface-mínima-jogável)
 8. [Parte 3: pesquisa de caminhos](#8-parte-3-pesquisa-de-caminhos)
 9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
-10. [Resumo para rever antes da defesa](#10-resumo-para-rever-antes-da-defesa)
+10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
+11. [Resumo para rever antes da defesa](#11-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -982,7 +983,107 @@ qualidade de vida = soma das utilidades ÷ (moradores + quem saiu)
 
 ---
 
-## 10. Resumo para rever antes da defesa
+## 10. Parte 5: CSP, plano urbano
+
+O CSP responde a uma pergunta do jogo: **onde cabem os próximos edifícios, todos ao mesmo tempo?** O resolvedor é código nosso.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/csp/problema.py` | O que é um CSP: variáveis, domínios e restrições. Não conhece o jogo |
+| `ecocity/csp/resolvedor.py` | *Backtracking* com MRV, *forward checking* e AC-3 |
+| `ecocity/csp/conflitos.py` | Conflitos mínimos, a pesquisa local usada para comparar |
+| `ecocity/csp/plano_urbano.py` | Traduz a cidade para um CSP e explica o resultado |
+| `ecocity/interface/planeamento.py` | O plano do jogador, por trás do botão "Onde construir?" |
+
+### 10.1 O problema: colocar até 4 edifícios 📝
+
+**O que é.** Cada edifício do plano é uma variável. O seu domínio são as casas livres que se conseguem ligar à ponte.
+
+| Família | Regra | Tipo | Pode relaxar-se? |
+|---|---|---|:-:|
+| Ligação | Há caminho livre até à ponte | Unária | não |
+| Espaço | Dois edifícios não ocupam a mesma casa, nem a rua um do outro | Binária | não |
+| Poluição | Indústria e central a 3 casas ou mais de habitações e escolas | Unária e binária | sim |
+| Serviço | Escola a 5 casas ou menos de uma habitação; clínica a 6 | Unária, binária ou de várias variáveis | sim |
+| Água | ETA a 2 casas ou menos do rio | Unária | sim |
+| Orçamento | A soma dos custos cabe no dinheiro previsto | Global | sim |
+
+**Porquê estes tipos.** Se a habitação já existe no mapa, a regra olha só para um edifício: é unária. Se a habitação também está no plano, a regra liga dois: é binária.
+
+**São conselhos, não leis do jogo.** O jogador pode construir uma indústria ao lado de uma habitação. O CSP é que não o recomenda.
+
+### 10.2 A rua de um não passa por cima do outro 📝
+
+**O que é.** A família Espaço olha também para as ruas. Se a estrada do edifício A passa pela casa X, o edifício B não pode ficar em X.
+
+**Porquê.** O plano só previa "não ocupam a mesma casa". Não chegava: ao construir A, a rua nova ocupava o lugar de B, e o plano ficava impossível.
+
+### 10.3 Uma restrição sabe responder com o plano a meio 📝
+
+**O que é.** Cada restrição tem uma função `possivel(atribuição)`. Recebe os edifícios já colocados e responde "não" quando já não há maneira de cumprir a regra.
+
+**Porquê.** A mesma função serve para uma regra de dois edifícios e para uma de quatro. O resolvedor não precisa de casos especiais.
+
+**Exemplo.** Orçamento de 300. Já se gastaram 200, e o edifício que falta custa pelo menos 120. A soma mínima é 320, por isso a resposta é "não" antes de o colocar.
+
+### 10.4 As três ajudas ligam-se em separado 📝
+
+**O que é.** `mrv`, `forward_checking` e `ac3`, em `ia.toml`. Com as três desligadas, fica o *backtracking* simples dos slides.
+
+**Porquê.** Assim mede-se o efeito de cada uma. E na defesa desliga-se uma e vê-se o número de nós a mudar.
+
+**O que é um nó.** Uma tentativa: pôr um valor numa variável. **Um retrocesso** é uma variável que ficou sem valores e obriga a voltar à anterior.
+
+**Exemplo: o que o AC-3 vê e o *forward checking* não.** Mapa da Austrália com 2 cores. WA, NT e SA são vizinhos uns dos outros.
+
+1. WA = vermelho. O *forward checking* risca o vermelho em NT e em SA. Ambos ficam só com verde, e ele continua.
+2. O AC-3 compara NT com SA. São vizinhos e só têm verde. **Descobre logo que é impossível.**
+
+### 10.5 Primeiro as casas com menos rua nova 📝
+
+**O que é.** O resolvedor experimenta as casas por esta ordem: menos casas de rua nova primeiro.
+
+**Porquê.** O CSP diz se uma solução é válida, não se é a melhor. Com esta ordem, a primeira que encontra já é barata. Escolher a melhor é trabalho do Minimax, na Parte 7.
+
+### 10.6 O dinheiro previsto 📝
+
+```text
+orçamento = saldo + receita por turno × (edifícios do plano − 1)
+```
+
+**Porquê.** Só se constrói um edifício por turno. Quando chega ao quarto, a cidade já recebeu três vezes. Com um só edifício, o orçamento é o saldo.
+
+**Limitação.** A receita muda com o que se constrói. É uma estimativa.
+
+### 10.7 Sem solução, diz o que relaxar 📝
+
+**O que é.** Se não há solução, retira-se uma família de cada vez e resolve-se outra vez. As que devolvem uma solução são o conselho. Se nenhuma chegar sozinha, tentam-se duas, e assim por diante.
+
+**Porquê.** "Impossível" não ajuda ninguém. "Impossível por causa da distância à indústria" diz o que fazer.
+
+### 10.8 Há um limite de nós 📝
+
+**O que é.** O resolvedor desiste depois de `max_nos` tentativas e di-lo. "Desisti" e "não há solução" são respostas diferentes.
+
+**Porquê.** Com as três ajudas desligadas, um caso impossível podia demorar horas e parar a janela. O limite é em nós e não em segundos, para dar o mesmo em qualquer computador.
+
+### 10.9 Conflitos mínimos: a comparação 📝
+
+**O que é.** Começa com todos os edifícios colocados ao acaso. Escolhe um que viole regras e muda-o para a casa com menos violações. Repete.
+
+**Porquê não o usamos no jogo.** Nunca consegue provar que não há solução: só pára por cansaço. E o jogo precisa dessa prova para dar o conselho da secção 10.7.
+
+### 10.10 O botão "Onde construir?" 📝
+
+**O que é.** Abre o plano. O jogador escolhe até 4 edifícios no menu, e o mapa mostra onde cabem todos. As casas eliminadas têm a cor da regra que as eliminou.
+
+**Porquê até 4 e não só um.** Com um só edifício não há CSP: basta riscar casas. O interesse está em os edifícios dependerem uns dos outros.
+
+**O motivo vem do cálculo.** O mapa pergunta às mesmas restrições que o resolvedor usou. Não há um segundo código a explicar.
+
+---
+
+## 11. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
