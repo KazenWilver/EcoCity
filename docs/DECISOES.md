@@ -1538,7 +1538,7 @@ O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa
 | Ficheiro | O que faz |
 |---|---|
 | `ecocity/agentes/estilos.py` | Jogadores simulados, cada um com um estilo conhecido |
-| `ecocity/aprendizagem/historico.py` | Resume o que uma cidade fez, em 18 números |
+| `ecocity/aprendizagem/historico.py` | Resume o que uma cidade fez, em 21 números |
 | `ecocity/aprendizagem/dados.py` | Joga as partidas e guarda os exemplos |
 | `ecocity/aprendizagem/treino.py` | Treina e compara os três modelos |
 | `ecocity/aprendizagem/modelo.py` | Lê o modelo guardado, prevê e explica |
@@ -1553,9 +1553,9 @@ O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa
 
 | Estilo | Prefere construir | Costuma descurar |
 |---|---|---|
-| Industrialista | Indústria, comércio, central a gasóleo | Espaços verdes, qualidade de vida |
-| Ecologista | Parque, parque solar, reciclagem | Habitação, transportes |
-| Social | Escola, clínica, paragem | Energia, água |
+| Industrialista | Indústria, comércio, central a gasóleo | Água, espaços verdes |
+| Ecologista | Parque, parque solar, reciclagem | Água, habitação |
+| Social | Escola, clínica, paragem | Energia, habitação |
 | Equilibrado | O que fizer mais falta | Nada em especial |
 
 Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesma tabela.
@@ -1574,9 +1574,10 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **O ruído.** Cada jogador tem a sua intensidade e a sua percentagem de jogadas ao acaso, sorteadas. As pessoas também hesitam e mudam de ideias.
 
-### 13.3 Dezoito números por exemplo 📝
+### 13.3 Vinte e um números por exemplo 📝
 
 - **10 fracções das jogadas:** habitação, comércio, poluentes, energia limpa, água, verde, serviços, mobilidade, poupar e demolir.
+- **3 fracções por gosto:** construções de economia, ambiente e pessoas que a Kianda **não** pedia.
 - **2 médias:** saldo e poluição emitida.
 - **6 fracções dos turnos:** em quantos é que cada indicador foi o pior.
 
@@ -1586,14 +1587,14 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 ### 13.4 A partida inteira fica de um só lado 📝
 
-**O que é.** 2000 partidas, cada uma com registos nos turnos 5, 10 e 15:
+**O que é.** 2912 partidas, cada uma com registos nos turnos 5, 10 e 15:
 
 | Conjunto | Partidas | Família | Para que serve |
 |---|:-:|---|---|
-| Treino | 900 | Gosto e Meta | Ajustar os modelos |
-| Validação | 300 | Gosto e Meta | Escolher o modelo |
-| Teste | 300 | Gosto e Meta | Medir, uma vez, no fim |
-| Teste novo | 500 | Objectivo | Medir com jogadores nunca vistos |
+| Treino | 1824 | Gosto e Meta | Ajustar os modelos |
+| Validação | 304 | Gosto e Meta | Escolher o modelo |
+| Teste | 304 | Gosto e Meta | Medir, uma vez, no fim |
+| Teste novo | 480 | Objectivo | Medir com jogadores nunca vistos |
 
 **Porquê por partida.** Os três registos de uma partida são parecidos. Com um no treino e outro no teste, o modelo reconhecia a partida.
 
@@ -1606,6 +1607,19 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 **Porquê F1 macro.** Dá o mesmo peso aos quatro estilos. Um modelo que falhe sempre um deles não se esconde atrás dos outros.
 
 **O escalador** (média 0, desvio 1) ajusta-se só com o treino.
+
+**O que medimos.** F1 macro no turno 10:
+
+| Modelo | Validação | Famílias conhecidas | Família nova |
+|---|:-:|:-:|:-:|
+| Árvore de decisão | 0,74 | 0,78 | 0,76 |
+| **Regressão logística (escolhida)** | 0,81 | 0,81 | **0,794** |
+| MLP | 0,80 | 0,83 | 0,790 |
+| Referência | 0,10 | 0,10 | 0,10 |
+
+**A meta era 0,80 com a família nova e ficou em 0,794** (95 %: 0,755 a 0,830). O ponto fraco é o Equilibrado: só reconhece 54 em 120.
+
+**A assumir na defesa.** Medimos o teste três vezes: 0,77, 0,798 e 0,794. Entre medições mudámos as entradas e os dados, a olhar só para a validação, e usámos partidas de teste novas. Na segunda, o MLP dava 0,801, mas trocar de modelo depois de ver o teste era batota.
 
 ### 13.6 O modelo guarda-se em JSON 📝
 
@@ -1653,7 +1667,7 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **Nestas partidas a IA não se adapta.** Sem missões, sem previsão e sem desafio. Uma missão empurrava a pessoa para fora do estilo da carta e estragava a etiqueta.
 
-**Consentimento.** Antes de jogar, uma janela diz o que se guarda: a carta, as jogadas e os 18 números. Não se guarda nome, data, nem nada que identifique a pessoa. Fica tudo no computador, na pasta `partidas/`, que não vai para o Git.
+**Consentimento.** Antes de jogar, uma janela diz o que se guarda: a carta, as jogadas e os 21 números. Não se guarda nome, data, nem nada que identifique a pessoa. Fica tudo no computador, na pasta `partidas/`, que não vai para o Git.
 
 **Os resultados com pessoas aparecem à parte**, e não entram no treino.
 
