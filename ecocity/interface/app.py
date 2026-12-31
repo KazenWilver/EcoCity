@@ -4,7 +4,14 @@ import pygame
 
 from ecocity.configuracao import carregar
 from ecocity.interface import janelas, mapa, menu, paineis, tema
-from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA, Disposicao
+from ecocity.interface.disposicao import (
+    AJUDA,
+    ALTURA,
+    LARGURA,
+    PESQUISA,
+    Disposicao,
+    linha_do_plano,
+)
 from ecocity.interface.passeio import Passeio
 from ecocity.interface.sessao import Quem, Sessao
 from ecocity.nucleo.regras import carregar_regras
@@ -42,14 +49,21 @@ class App:
             self.ajuda_aberta = not self.ajuda_aberta
         elif tecla == pygame.K_F2:
             self.sessao.alternar_pesquisa()
+        elif tecla == pygame.K_F3:
+            self.sessao.alternar_plano()
         elif tecla == pygame.K_ESCAPE:
             if self.ajuda_aberta:
                 self.ajuda_aberta = False
+            elif self.sessao.planeamento:
+                self.sessao.alternar_plano()
             else:
                 self._largar()
 
     def _largar(self) -> None:
-        """Limpa a escolha do menu; se não houver nenhuma, fecha a ficha."""
+        """Limpa a escolha do menu; se não houver nenhuma, fecha a ficha. No plano, recua."""
+        if self.sessao.planeamento:
+            self.sessao.recuar_plano()
+            return
         if self.sessao.escolha is None:
             self.sessao.seguir(None)
         self.sessao.cancelar()
@@ -71,10 +85,14 @@ class App:
         elif PESQUISA.collidepoint(posicao):
             if self.sessao.seguido:
                 self.sessao.seguir(None)
+            elif self.sessao.planeamento:
+                self.sessao.alternar_plano()
             else:
                 self.sessao.alternar_pesquisa()
         elif escolha := self.disposicao.botao_em(posicao):
             self.sessao.escolher(escolha)
+        elif (i := self._linha_do_plano_em(posicao)) is not None:
+            self.sessao.planeamento.focar(i)
         elif quem := self._cidadao_em(posicao):
             self.sessao.seguir(quem)
         elif casa := self.disposicao.casa_em(posicao):
@@ -82,9 +100,14 @@ class App:
 
     def _cidadao_em(self, posicao: tuple[int, int]) -> Quem | None:
         """Com um edifício escolhido, o clique é para construir e não para ver cidadãos."""
-        if self.sessao.escolha:
+        if self.sessao.escolha or self.sessao.planeamento:
             return None
         return mapa.cidadao_em(self.disposicao, self.passeio, posicao)
+
+    def _linha_do_plano_em(self, posicao: tuple[int, int]) -> int | None:
+        plano = self.sessao.planeamento
+        linhas = range(len(plano.tipos)) if plano else ()
+        return next((i for i in linhas if linha_do_plano(i).collidepoint(posicao)), None)
 
     def passar_tempo(self, ms: int) -> None:
         if not self.ajuda_aberta:
@@ -114,6 +137,10 @@ class App:
             menu.dica(ecra, linhas, rato, por_cima_de=self.disposicao.botoes[escolha])
         elif casa and (previsao := sessao.prever(casa)):
             menu.dica(ecra, [previsao.texto], rato, recusa=not previsao.legal)
+        elif casa and sessao.planeamento:
+            if explicacao := sessao.planeamento.explicar(casa):
+                serve, texto = explicacao
+                menu.dica(ecra, [texto], rato, recusa=not serve)
         elif quem := self._cidadao_em(rato):
             ficha = sessao.ficha(quem)
             fazer = paineis.descrever(sessao, ficha.decisao.escolhida)

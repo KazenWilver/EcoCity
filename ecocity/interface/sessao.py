@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
+from ecocity.interface.planeamento import Planeamento
 from ecocity.nucleo.accoes import (
     Accao,
     AccaoIlegal,
@@ -27,6 +28,7 @@ from ecocity.pesquisa.caminhos import PRIORIDADES, Pesquisa
 HUMANO, RIVAL = 0, 1
 DEMOLIR = "demolir"
 POUPAR = "poupar"
+PLANEAR = "planear"
 
 NOMES = (
     "Kiala", "Nzinga", "Mateus", "Domingas", "Yuri", "Weza", "Paulino", "Lukeny",
@@ -133,6 +135,7 @@ class Sessao:
         self.aviso = ""
         self.novidade = ""  # quem saiu da tua cidade desde a tua última jogada
         self.seguido: Quem | None = None
+        self.planeamento: Planeamento | None = None  # aberto pelo "Onde construir?"
         self._mudar(estado_inicial(self.regras))
 
     def _mudar(self, estado: Estado) -> None:
@@ -148,6 +151,10 @@ class Sessao:
                 estado.cidades[j].moradores, bairros(estado, j).decisoes, strict=True
             )
         }
+        if estado.resultado:
+            self.planeamento = None
+        elif self.planeamento:
+            self.planeamento.mudar_estado(estado)
         if self.seguido not in self._cidadaos:
             self.seguido = None
         legais = accoes_legais(estado)
@@ -176,7 +183,13 @@ class Sessao:
 
     def disponivel(self, escolha: str) -> bool:
         """Diz se há pelo menos uma casa onde a escolha é permitida agora."""
-        return self.vez_do_humano and (escolha == POUPAR or bool(self.casas_legais.get(escolha)))
+        if not self.vez_do_humano:
+            return False
+        if escolha in (POUPAR, PLANEAR):
+            return True
+        if self.planeamento and escolha != DEMOLIR:
+            return not self.planeamento.cheio
+        return bool(self.casas_legais.get(escolha))
 
     @property
     def mensagem(self) -> str:
@@ -187,6 +200,8 @@ class Sessao:
             return "A partida acabou."
         if not self.vez_do_humano:
             return "Agora joga o rival…"
+        if self.planeamento:
+            return self._mensagem_do_plano(self.planeamento)
         if self.escolha == DEMOLIR:
             return "Clica num edifício teu para o demolir. Botão direito cancela."
         if self.escolha:
@@ -195,6 +210,15 @@ class Sessao:
         if self.novidade:
             return f"{self.novidade} É a tua vez."
         return "É a tua vez. Escolhe um edifício em baixo, ou poupa."
+
+    def _mensagem_do_plano(self, plano: Planeamento) -> str:
+        if not plano.tipos:
+            return f"Plano: escolhe até {plano.opcoes['max_edificios']} edifícios em baixo."
+        if plano.casas:
+            return "Clica numa casa numerada para construir. Botão direito tira o último."
+        if plano.proposta.resposta.desistiu:
+            return f"Desisti ao fim de {plano.proposta.resposta.nos} tentativas."
+        return "Não cabem todos. O painel diz o que podes mudar. Botão direito tira o último."
 
     # Cidadãos
 
@@ -226,6 +250,7 @@ class Sessao:
         self.aviso = ""
         if quem:
             self.ver_pesquisa = False
+            self.planeamento = None
 
     def _seguir_na_habitacao(self, moradores: list[Quem]) -> None:
         """Cada clique na mesma habitação passa ao morador seguinte."""
@@ -322,7 +347,12 @@ class Sessao:
         self.cancelar()
         if escolha == POUPAR:
             self._jogar(Poupar())
+        elif escolha == PLANEAR:
+            self.alternar_plano()
+        elif self.planeamento and escolha != DEMOLIR:
+            self._juntar_ao_plano(self.planeamento, escolha)
         elif self.disponivel(escolha):
+            self.planeamento = None
             self.escolha = escolha
         else:
             self.aviso = self._porque_indisponivel(escolha)
@@ -340,6 +370,49 @@ class Sessao:
         """Mostra ou esconde a pesquisa da estrada. Não muda a partida."""
         self.ver_pesquisa = not self.ver_pesquisa
         self.seguido = None
+        self.planeamento = None
+
+    def alternar_plano(self) -> None:
+        """Abre ou fecha o "Onde construir?". Não muda a partida."""
+        self.cancelar()
+        if self.planeamento or self.acabou:
+            self.planeamento = None
+        else:
+            self.planeamento = Planeamento(self.estado, HUMANO)
+            self.ver_pesquisa = False
+            self.seguido = None
+
+    def _juntar_ao_plano(self, plano: Planeamento, tipo: str) -> None:
+        if plano.cheio:
+            self.aviso = (
+                f"O plano já tem {len(plano.tipos)} edifícios. Botão direito tira o último."
+            )
+        else:
+            plano.juntar(tipo)
+
+    def recuar_plano(self) -> None:
+        """Tira o último edifício do plano. Se já não houver nenhum, fecha-o."""
+        self.cancelar()
+        if self.planeamento and self.planeamento.tipos:
+            self.planeamento.tirar(len(self.planeamento.tipos) - 1)
+        else:
+            self.planeamento = None
+
+    def _construir_do_plano(self, plano: Planeamento, casa: Casa) -> None:
+        if casa not in plano.casas:
+            explicacao = plano.explicar(casa)
+            self.aviso = f"{explicacao[1]}." if explicacao else "Escolhe primeiro um edifício."
+            return
+        i = plano.casas.index(casa)
+        # O edifício sai do plano antes de o refazer, senão os outros mudavam de sítio.
+        self.planeamento = None
+        try:
+            self._jogar(Construir(plano.tipos[i], casa))
+        except AccaoIlegal as erro:
+            self.aviso = f"{erro}."
+        else:
+            plano.construido(i, self.estado)
+        self.planeamento = plano
 
     def cancelar(self) -> None:
         self.escolha = None
@@ -347,6 +420,10 @@ class Sessao:
         self._previsoes = {}
 
     def clicar_casa(self, casa: Casa) -> None:
+        if self.planeamento:
+            if self.vez_do_humano:
+                self._construir_do_plano(self.planeamento, casa)
+            return
         if self.escolha is None and (moradores := self.moradores_de(casa)):
             self._seguir_na_habitacao(moradores)
             return

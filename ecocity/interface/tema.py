@@ -24,6 +24,14 @@ ESTRADA = (108, 114, 120)
 PONTE = (142, 104, 70)
 # Casas exploradas pela pesquisa: da primeira à última.
 EXPLORADA = ((250, 240, 255), (128, 72, 160))
+# Casas riscadas pelo CSP, por família de restrições.
+RESTRICOES = {
+    "poluicao": (176, 58, 46),
+    "servico": (142, 84, 178),
+    "agua": (0, 146, 190),
+    "espaco": (52, 60, 150),
+    "orcamento": (186, 140, 20),
+}
 
 LETRAS = "trebuchetms,verdana,arial"
 

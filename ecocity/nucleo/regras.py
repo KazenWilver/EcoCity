@@ -1,4 +1,4 @@
-"""Regras do jogo, lidas de ``config/jogo.toml``, e a pesquisa de ``config/ia.toml``."""
+"""Regras do jogo, de ``config/jogo.toml``, com a pesquisa e o CSP de ``config/ia.toml``."""
 
 from dataclasses import dataclass
 from functools import cached_property
@@ -84,6 +84,29 @@ def _validar_pesquisa(pesquisa: dict) -> None:
         raise ErroConfiguracao(f"ia.toml: peso_heuristica tem de ser 0 ou mais, não {peso!r}")
 
 
+INTERRUPTORES = ("mrv", "forward_checking", "ac3")
+LIMITES = {"max_nos": 1, "max_edificios": 1, "distancia_poluentes": 0, "distancia_rio": 0}
+
+
+def _validar_csp(csp: dict, regras: Regras) -> None:
+    for nome in INTERRUPTORES:
+        if not isinstance(csp.get(nome), bool):
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser true ou false")
+    for nome, minimo in LIMITES.items():
+        valor = csp.get(nome)
+        if type(valor) is not int or valor < minimo:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, {minimo} ou mais")
+    for nome, existentes in (
+        ("longe_de_poluentes", regras.edificios),
+        ("perto_de_habitacao", regras["distancias"]),
+    ):
+        if not isinstance(csp.get(nome), list):
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser uma lista")
+        if estranhos := set(csp[nome]) - set(existentes):
+            opcoes = ", ".join(existentes)
+            raise ErroConfiguracao(f"ia.toml: {nome} só aceita {opcoes}, não {estranhos.pop()!r}")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -102,14 +125,16 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 
 def carregar_regras() -> Regras:
-    pesquisa = carregar("ia").get("pesquisa", {})
+    ia = carregar("ia")
+    pesquisa, csp = ia.get("pesquisa", {}), ia.get("csp", {})
     _validar_pesquisa(pesquisa)
-    regras = Regras(carregar("jogo") | {"pesquisa": pesquisa})
+    regras = Regras(carregar("jogo") | {"pesquisa": pesquisa, "csp": csp})
     try:
         _ = regras.mapa, regras.edificios
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
+        _validar_csp(csp, regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
     if min(custos) <= 0:

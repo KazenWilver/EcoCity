@@ -2,7 +2,7 @@
 
 from pygame import Rect
 
-from ecocity.interface.sessao import DEMOLIR, POUPAR
+from ecocity.interface.sessao import DEMOLIR, PLANEAR, POUPAR
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import Regras
 
@@ -18,13 +18,18 @@ PESQUISA = Rect(RAIO_X.right - 148, RAIO_X.y + 6, 138, 24)
 MENU = Rect(16, 596, 1248, 112)
 
 
+def linha_do_plano(i: int) -> Rect:
+    """Linha do edifício ``i`` no painel "Onde construir?"."""
+    return Rect(RAIO_X.x + 8, RAIO_X.y + 56 + 22 * i, RAIO_X.w - 16, 21)
+
+
 class Disposicao:
     """Posições que dependem do mapa e do catálogo de edifícios."""
 
     def __init__(self, regras: Regras):
         self.mapa = regras.mapa
         self.lado = min(MAPA.w // self.mapa.colunas, MAPA.h // self.mapa.linhas)
-        escolhas = [*regras.edificios, DEMOLIR, POUPAR]
+        escolhas = [*regras.edificios, PLANEAR, DEMOLIR, POUPAR]
         passo = MENU.w / len(escolhas)
         self.botoes = {
             escolha: Rect(round(MENU.x + i * passo), MENU.y, round(passo) - 6, MENU.h)

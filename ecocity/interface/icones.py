@@ -5,7 +5,7 @@ from functools import cache
 
 import pygame
 
-from ecocity.interface.sessao import DEMOLIR, POUPAR
+from ecocity.interface.sessao import DEMOLIR, PLANEAR, POUPAR
 from ecocity.interface.tema import JOGADORES
 
 ESCALA = 2  # desenha-se maior e reduz-se, para as linhas ficarem suaves
@@ -123,6 +123,18 @@ def _reciclagem(t):
         t.linha(BRANCO, (x, 44), (x, 78), 4)
 
 
+def _planear(t):
+    # Planta da cidade com um marcador.
+    t.rect(BRANCO, 12, 30, 76, 58, 6)
+    for x in (31, 50, 69):
+        t.linha(CINZA, (x, 32), (x, 86), 2)
+    for y in (49, 68):
+        t.linha(CINZA, (14, y), (86, y), 2)
+    t.forma(VERMELHO, (34, 32), (66, 32), (50, 70))
+    t.circulo(VERMELHO, 50, 26, 18)
+    t.circulo(BRANCO, 50, 26, 7)
+
+
 def _demolir(t):
     t.linha(TIJOLO, (24, 84), (60, 40), 9)
     t.forma(CINZA, (40, 26), (56, 12), (86, 44), (70, 58))
@@ -187,6 +199,7 @@ _DESENHOS: dict[str, Callable[[_Tela], None]] = {
     "trabalhador": _trabalhador,
     "idoso": _idoso,
     "familia": _familia,
+    PLANEAR: _planear,
     DEMOLIR: _demolir,
     POUPAR: _poupar,
 }
