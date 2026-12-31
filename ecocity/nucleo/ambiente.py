@@ -4,14 +4,22 @@ from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, Zona, distancia
 
 
+def _emissoes(estado: Estado) -> list[tuple[Casa, int]]:
+    """Só os edifícios que poluem ou limpam. Faz-se uma vez por estado."""
+    if "emissoes" not in estado.memo:
+        tipos = estado.regras.edificios
+        todas = ((casa, tipos[e.tipo].poluicao) for casa, e in estado.edificios.items())
+        estado.memo["emissoes"] = [par for par in todas if par[1]]
+    return estado.memo["emissoes"]
+
+
 def poluicao_em(estado: Estado, casa: Casa) -> float:
     """Poluição que chega a uma casa, das duas cidades. Nunca é negativa."""
     alcance = estado.regras["ar"]["alcance"]
     total = 0.0
-    for origem, edificio in estado.edificios.items():
-        emissao = estado.regras.edificios[edificio.tipo].poluicao
+    for origem, emissao in _emissoes(estado):
         passos = distancia(casa, origem)
-        if emissao and passos < alcance:
+        if passos < alcance:
             total += emissao * (1 - passos / alcance)
     return max(0.0, total)
 

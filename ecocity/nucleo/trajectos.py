@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from functools import lru_cache
+from typing import NamedTuple
 
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, Mapa, distancia
@@ -10,10 +11,14 @@ from ecocity.pesquisa.caminhos import procurar
 ESTIMATIVA = "estimativa"  # não procura: supõe uma rua a direito até ao destino
 
 
-@dataclass(frozen=True)
-class Trajecto:
+class Trajecto(NamedTuple):
     caminho: tuple[Casa, ...]  # da habitação ao destino
     custo: float
+
+
+@lru_cache(maxsize=20_000)
+def _ha_paragem(casa: Casa, paragens: frozenset[Casa], alcance: int) -> bool:
+    return any(distancia(casa, p) <= alcance for p in paragens)
 
 
 @dataclass(frozen=True)
@@ -34,7 +39,7 @@ class Rede:
     peso: float
 
     def custo(self, casa: Casa) -> float:
-        servida = any(distancia(casa, p) <= self.alcance_paragem for p in self.paragens)
+        servida = _ha_paragem(casa, self.paragens, self.alcance_paragem)
         return self.custo_servida if servida else self.custo_rua
 
     @property

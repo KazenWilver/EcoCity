@@ -1,23 +1,22 @@
 """O cidadão: percebe o seu bairro, dá uma utilidade a cada opção e escolhe a melhor."""
 
 from collections.abc import Iterator
-from dataclasses import dataclass
 from functools import cached_property
+from typing import NamedTuple
 
 from ecocity.nucleo.ambiente import qualidade_ar
 from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.estado import Cidadao, Estado
 from ecocity.nucleo.mapa import Casa, distancia
 from ecocity.nucleo.regras import DESEJOS, EMPREGO, Perfil
-from ecocity.nucleo.trajectos import rede_de
+from ecocity.nucleo.trajectos import Trajecto, rede_de
 
 SERVICOS = ("escola", "clinica", "comercio")
 
 Vagas = dict[Casa, int]  # empregos ainda livres em cada edifício
 
 
-@dataclass(frozen=True)
-class Destino:
+class Destino(NamedTuple):
     """Um sítio aonde o cidadão pode ir."""
 
     actividade: str  # EMPREGO ou o tipo do edifício
@@ -27,8 +26,7 @@ class Destino:
     proximidade: float  # 1 à porta de casa, 0 longe demais
 
 
-@dataclass(frozen=True)
-class Percepcao:
+class Percepcao(NamedTuple):
     """Tudo o que o cidadão sabe quando decide. As notas vão de 0 a 1."""
 
     ar_verde: float
@@ -37,8 +35,7 @@ class Percepcao:
     destinos: tuple[Destino, ...]
 
 
-@dataclass(frozen=True)
-class Opcao:
+class Opcao(NamedTuple):
     """``destino`` é ``None`` se ficar em casa."""
 
     destino: Destino | None
@@ -50,8 +47,7 @@ class Opcao:
         return self.destino is not None and self.destino.actividade == EMPREGO
 
 
-@dataclass(frozen=True)
-class Decisao:
+class Decisao(NamedTuple):
     percepcao: Percepcao
     opcoes: tuple[Opcao, ...]
     escolhida: Opcao
@@ -95,6 +91,7 @@ class Bairros:
         }
         self.agua_luz = (self.contas.cobertura_agua + self.contas.cobertura_energia) / 2
         self._locais: dict[Casa, tuple[float, float]] = {}
+        self._trajectos: dict[Casa, list[tuple[Casa, str, Trajecto]]] = {}
         self._alcance: dict[tuple[str, Casa], tuple[Destino, ...]] = {}
 
     def ha_perto(self, habitacao: Casa, tipo: str, limite: str) -> bool:
@@ -113,20 +110,29 @@ class Bairros:
     def ar_verde(self, habitacao: Casa) -> float:
         return self._local(habitacao)[0]
 
+    def _trajectos_de(self, habitacao: Casa) -> list[tuple[Casa, str, Trajecto]]:
+        """Os edifícios a que se chega daqui. Procuram-se uma vez para todos os perfis."""
+        if habitacao not in self._trajectos:
+            visitados = {t for p in self.estado.regras.perfis.values() for t in p.destinos}
+            uteis = (
+                (casa, tipo)
+                for casa, tipo in self.edificios
+                if casa != habitacao and (tipo in visitados or casa in self._empregos)
+            )
+            todos = ((c, t, self.rede.trajecto(habitacao, c)) for c, t in uteis)
+            self._trajectos[habitacao] = [par for par in todos if par[2]]
+        return self._trajectos[habitacao]
+
     def _todos_os_destinos(self, perfil: Perfil, habitacao: Casa) -> Iterator[Destino]:
         """Aonde se chega a partir desta habitação, como se houvesse vagas para todos."""
         maximo = self.estado.regras["trajectos"]["maximo"]
-        for casa, tipo in self.edificios:
+        for casa, tipo, trajecto in self._trajectos_de(habitacao):
             actividades = [tipo] if tipo in perfil.destinos else []
             if perfil.procura_emprego and casa in self._empregos:
                 actividades.append(EMPREGO)
-            if not actividades or casa == habitacao:
-                continue
-            trajecto = self.rede.trajecto(habitacao, casa)
-            if trajecto:
-                proximidade = max(0.0, 1 - trajecto.custo / maximo)
-                for a in actividades:
-                    yield Destino(a, casa, trajecto.caminho, trajecto.custo, proximidade)
+            proximidade = max(0.0, 1 - trajecto.custo / maximo)
+            for a in actividades:
+                yield Destino(a, casa, trajecto.caminho, trajecto.custo, proximidade)
 
     def _destinos(self, perfil: Perfil, habitacao: Casa, vagas: Vagas) -> tuple[Destino, ...]:
         chave = perfil.id, habitacao

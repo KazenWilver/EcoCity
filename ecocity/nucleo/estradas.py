@@ -1,5 +1,7 @@
 """Ligação dos edifícios à ponte. Traduz o mapa para um problema de pesquisa."""
 
+from math import inf
+
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, distancia
 from ecocity.pesquisa.caminhos import Pesquisa, procurar
@@ -61,14 +63,15 @@ def casas_novas(estado: Estado, pesquisa: Pesquisa) -> tuple[Casa, ...]:
     return tuple(c for c in pesquisa.caminho[1:] if c not in estado.estradas)
 
 
-def contar_saidas(estado: Estado, jogador: int, ocupada: Casa) -> int:
+def contar_saidas(estado: Estado, jogador: int, ocupada: Casa, ate: float = inf) -> int:
     """Casas livres a que as ruas ainda chegam se se construir em ``ocupada``.
 
     Com a avenida toda ocupada só sobra a outra margem, e a cidade deixa de crescer.
+    Pára de contar quando chega a ``ate``.
     """
     terreno = Terreno(estado, jogador)
     vistas, por_ver, livres = {terreno.ponte, ocupada}, [terreno.ponte], 0
-    while por_ver:
+    while por_ver and livres < ate:
         for casa in terreno.passaveis(por_ver.pop()):
             if casa not in vistas:
                 vistas.add(casa)

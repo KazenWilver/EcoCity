@@ -22,6 +22,8 @@ class Sitios:
         meus = estado.do_jogador(jogador)
         self.habitacoes = [c for c, tipo in meus if regras.edificios[tipo].moradores]
         self.resto = [c for c, tipo in meus if not regras.edificios[tipo].moradores]
+        self._longe = {True: self._somar_distancias(self.resto)}
+        self._longe[False] = self._somar_distancias(self.habitacoes)
         self.servicos = [(c, tipo) for c, tipo in meus if tipo in SERVICOS]
         self.servidas = {
             (h, tipo)
@@ -29,6 +31,14 @@ class Sitios:
             for c, tipo in self.servicos
             if distancia(h, c) <= self.maximos[tipo]
         }
+
+    def _somar_distancias(self, casas: list[Casa]) -> tuple[list[int], list[int]]:
+        """A soma das distâncias a ``casas``, em separado para cada coluna e cada linha."""
+        mapa = self.regras.mapa
+        return (
+            [sum(abs(x - c[0]) for c in casas) for x in range(mapa.colunas)],
+            [sum(abs(y - c[1]) for c in casas) for y in range(mapa.linhas)],
+        )
 
     def ar(self, casa: Casa) -> float:
         if casa not in self._ar:
@@ -42,7 +52,8 @@ class Sitios:
 
         # Trajectos curtos: as habitações perto do resto, e o resto perto das habitações.
         if ligar := self.resto if dados.moradores else self.habitacoes:
-            total -= pesos["perto"] * sum(distancia(casa, c) for c in ligar) / len(ligar)
+            colunas, linhas = self._longe[dados.moradores > 0]
+            total -= pesos["perto"] * (colunas[casa[0]] + linhas[casa[1]]) / len(ligar)
         if tipo in SERVICOS:
             for h in self.habitacoes:
                 if distancia(h, casa) <= self.maximos[tipo]:
@@ -75,5 +86,5 @@ class Sitios:
 
     def tranca(self, casa: Casa) -> bool:
         """Se construir aqui deixa a cidade quase sem casas para onde crescer."""
-        saidas = contar_saidas(self.estado, self.estado.jogador, casa)
-        return saidas < self.regras["minimax"]["saida_minima"]
+        minimo = self.regras["minimax"]["saida_minima"]
+        return contar_saidas(self.estado, self.estado.jogador, casa, ate=minimo) < minimo
