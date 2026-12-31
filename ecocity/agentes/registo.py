@@ -6,6 +6,7 @@ from functools import cached_property
 
 from ecocity.aprendizagem.desafio import Nivel
 from ecocity.aprendizagem.modelo import EstiloPrevisto
+from ecocity.aprendizagem.situacao import Situacao
 from ecocity.logica.conselheira import Conselho, Parecer
 from ecocity.nucleo.accoes import Accao, Construir, Obra, planear_obra
 from ecocity.nucleo.estado import Estado
@@ -25,6 +26,22 @@ class PlanoDoRival:
 
 
 @dataclass(frozen=True)
+class Prioridade:
+    """O que a tabela do Q-learning disse: a área escolhida e as notas de todas."""
+
+    area: str
+    situacao: Situacao
+    notas: dict[str, float]
+    visitas: dict[str, int]  # quantas vezes experimentou cada área no treino
+    possiveis: tuple[str, ...]  # as áreas em que a lógica disse que falta algo
+
+    @property
+    def conhecida(self) -> bool:
+        """Se o treino passou por esta situação. Senão, a área foi sorteada."""
+        return any(self.visitas.values())
+
+
+@dataclass(frozen=True)
 class RegistoDecisao:
     """O Raio-X só lê esta ficha. Um passo a ``None`` é uma técnica que o agente não usou."""
 
@@ -34,6 +51,7 @@ class RegistoDecisao:
     parecer: Parecer | None = field(default=None, repr=False)
     plano: PlanoDoRival | None = None
     analise: Analise | None = None
+    prioridade: Prioridade | None = None  # a área que o Q-learning escolheu
     estilo: EstiloPrevisto | None = None  # o que pensa do adversário
     estilo_usado: bool = False  # se mudou as jogadas que imaginou
     nivel: Nivel | None = None  # o desafio com que jogou; ``None`` é sem adaptação

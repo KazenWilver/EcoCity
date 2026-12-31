@@ -35,6 +35,13 @@ def test_so_a_interface_importa_pygame():
     assert culpados == []
 
 
+def test_so_o_treino_precisa_do_gymnasium():
+    culpados = [
+        f.name for f in RAIZ.rglob("*.py") if _importa(f.read_text(encoding="utf-8"), "gymnasium")
+    ]
+    assert culpados == ["ambiente.py"]
+
+
 def test_so_o_treino_precisa_do_scikit_learn():
     """O jogo corre sem as bibliotecas de treino, e o executável fica mais leve."""
     culpados = [
