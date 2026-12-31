@@ -28,7 +28,8 @@ def _para_quem(parecer: Parecer, conselho: Conselho) -> str:
 def conselhos(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     """A lista da Kianda: o que fazer, por ordem de importância."""
     area, parecer = RAIO_X, sessao.conversa.parecer
-    tema.moldura(ecra, area, "Kianda, a conselheira")
+    titulo = "A lógica desta jogada" if sessao.conversa.do_rival else "Kianda, a conselheira"
+    tema.moldura(ecra, area, titulo)
     x = area.x + 14
     if not parecer.conselhos:
         texto = "A cidade está equilibrada. Não vejo nenhum problema."
@@ -106,7 +107,8 @@ def linhas_do_porque(conversa: Conversa) -> list[LinhaPorque]:
 def porque(ecra: pygame.Surface, conversa: Conversa, rato) -> None:
     """A árvore: cada linha é verdade porque são verdade as que estão mais à direita."""
     area = RAIO_X
-    tema.moldura(ecra, area, "Kianda: porquê?")
+    titulo = "Porquê esta jogada?" if conversa.do_rival else "Kianda: porquê?"
+    tema.moldura(ecra, area, titulo)
     linhas = linhas_do_porque(conversa)
     for linha in linhas:
         x, y = linha.rect.x + 4, linha.rect.y

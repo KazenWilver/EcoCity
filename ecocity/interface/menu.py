@@ -24,8 +24,9 @@ def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
 def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato) -> None:
     for escolha, rect in disposicao.botoes.items():
         activo = sessao.disponivel(escolha)
-        aberto = {PLANEAR: sessao.planeamento, KIANDA: sessao.conversa}.get(escolha)
-        escolhido = sessao.escolha == escolha or aberto is not None
+        kianda = sessao.conversa and not sessao.conversa.do_rival
+        aberto = {PLANEAR: sessao.planeamento, KIANDA: kianda}.get(escolha)
+        escolhido = sessao.escolha == escolha or bool(aberto)
         realce = escolhido or (activo and rect.collidepoint(rato))
         pygame.draw.rect(ecra, tema.PAINEL_CLARO if realce else tema.PAINEL, rect, border_radius=8)
         contorno = tema.DESTAQUE if escolhido else tema.CONTORNO
@@ -55,6 +56,8 @@ def mensagem(ecra: pygame.Surface, sessao: Sessao) -> None:
     if sessao.aviso:
         cor = tema.RECUSA
     elif sessao.novidade and sessao.novidade in sessao.mensagem:
+        cor = tema.DESTAQUE
+    if sessao.a_rever:
         cor = tema.DESTAQUE
     posicao = (MENSAGEM.x, MENSAGEM.centery)
     tema.escrever(ecra, sessao.mensagem, posicao, 17, cor, True, "midleft")
@@ -96,7 +99,9 @@ def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
 
 def dica_no_mapa(sessao: Sessao, casa: Casa) -> list[str]:
     """Como no menu. Numa habitação, diz também quantas pessoas lá vivem."""
-    linhas = dica_edificio(sessao, sessao.estado.edificios[casa].tipo)
+    linhas = dica_edificio(sessao, sessao.estado_visto.edificios[casa].tipo)
+    if sessao.a_rever:
+        return linhas
     if moradores := sessao.moradores_de(casa):
         linhas.append(f"Vivem aqui {len(moradores)}. Clica para ver a ficha")
     elif sessao.regras.edificios[sessao.estado.edificios[casa].tipo].moradores:

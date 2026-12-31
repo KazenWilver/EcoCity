@@ -1,0 +1,47 @@
+"""O que se escolhe no início e o andamento de uma demonstração. Não usa Pygame."""
+
+from dataclasses import dataclass, field
+
+from ecocity.agentes.presidentes import AGENTES
+from ecocity.configuracao import carregar
+
+MAX_SEMENTE = 999_999
+
+
+@dataclass
+class Escolhas:
+    """O que está marcado na janela inicial."""
+
+    semente: int
+    rival: str = "minimax"
+    agentes: list[str] = field(default_factory=lambda: ["minimax", "utilidade"])
+
+    def rodar_agente(self, cidade: int, passo: int) -> None:
+        """O agente anterior ou o seguinte, em círculo."""
+        ids = list(AGENTES)
+        self.agentes[cidade] = ids[(ids.index(self.agentes[cidade]) + passo) % len(ids)]
+
+    def somar_semente(self, passo: int) -> None:
+        self.semente = (self.semente + passo) % (MAX_SEMENTE + 1)
+
+    def escrever_algarismo(self, algarismo: int) -> None:
+        """Como numa calculadora: o algarismo novo entra pela direita."""
+        self.semente = (10 * self.semente + algarismo) % (MAX_SEMENTE + 1)
+
+    def apagar_algarismo(self) -> None:
+        self.semente //= 10
+
+
+class Demonstracao:
+    """Dois agentes a jogar sozinhos, ao ritmo de quem vê."""
+
+    def __init__(self, agentes: tuple[str, str]):
+        self.agentes = agentes
+        self.velocidades: dict[str, int] = carregar("interface")["demonstracao"]
+        self.velocidade = "normal"
+        self.em_pausa = False
+
+    @property
+    def espera_ms(self) -> int:
+        """Tempo entre duas jogadas."""
+        return self.velocidades[self.velocidade]

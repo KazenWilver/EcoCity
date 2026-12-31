@@ -1,11 +1,14 @@
 """Partida em curso vista pela interface. Não usa Pygame, por isso testa-se sem janela."""
 
 from collections import defaultdict
-from dataclasses import dataclass
+from concurrent.futures import Executor, Future
+from dataclasses import dataclass, replace
 
-from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
+from ecocity.agentes.presidentes import AGENTES, criar
+from ecocity.agentes.registo import RegistoDecisao
 from ecocity.interface.conversa import Conversa
+from ecocity.interface.demonstracao import Demonstracao
 from ecocity.interface.planeamento import Planeamento
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.logica.conselheira import aconselhar
@@ -20,6 +23,7 @@ from ecocity.nucleo.accoes import (
     planear_obra,
 )
 from ecocity.nucleo.balanco import Balanco
+from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Cidadao, Estado, estado_inicial
 from ecocity.nucleo.estradas import casas_novas, procurar_estrada
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
@@ -61,7 +65,30 @@ class Jogada:
     jogador: int
     texto: str
     casa: Casa | None
-    opcoes: int  # quantas acções eram permitidas
+    registo: RegistoDecisao | None = None  # como decidiu; ``None`` se foi o humano
+
+
+@dataclass(frozen=True)
+class Nomes:
+    """Como o ecrã chama às duas cidades."""
+
+    titulos: tuple[str, str]
+    curtos: tuple[str, str]
+    distritos: tuple[str, str]
+    na_frase: tuple[str, str]
+
+
+CONTRA_O_RIVAL = Nomes(
+    titulos=("A tua cidade", "Rival"),
+    curtos=("Tu", "Rival"),
+    distritos=("O teu distrito", "Distrito do rival"),
+    na_frase=("a tua cidade", "a cidade do rival"),
+)
+
+
+def _nomes_da_demonstracao(agentes: tuple[str, str]) -> Nomes:
+    titulos = tuple(f"Cidade {j}: {AGENTES[a][0]}" for j, a in enumerate(agentes, 1))
+    return Nomes(titulos, ("Cid. 1", "Cid. 2"), titulos, ("a cidade 1", "a cidade 2"))
 
 
 @dataclass(frozen=True)
@@ -123,18 +150,50 @@ def _resumir(estado: Estado, jogador: int) -> Resumo:
 
 
 class Sessao:
-    """Recebe pedidos do jogador e faz o rival jogar. O humano é sempre a cidade 1."""
+    """Recebe pedidos do jogador e faz os agentes jogar. O humano é sempre a cidade 1.
 
-    def __init__(self, regras: Regras, semente: int, atraso_rival_ms: int):
+    Com um ``executor``, os agentes pensam em segundo plano e a janela não pára. Sem ele,
+    pensam na altura de jogar, o que nos testes evita depender do tempo.
+    """
+
+    def __init__(
+        self,
+        regras: Regras,
+        semente: int,
+        atraso_rival_ms: int,
+        rival: str = "aleatorio",
+        executor: Executor | None = None,
+    ):
         self.regras = regras
         self.base = carregar_base(regras)
         self.semente = semente
         self.atraso_rival_ms = atraso_rival_ms
         self.ver_pesquisa = False
+        self.rival = rival
+        self.demo: Demonstracao | None = None
+        self._executor = executor
+        self._comecar()
+
+    def jogar_contra(self, rival: str, semente: int) -> None:
+        """Partida nova de uma pessoa contra um agente."""
+        self.demo, self.rival, self.semente = None, rival, semente
+        self._comecar()
+
+    def demonstrar(self, agentes: tuple[str, str], semente: int) -> None:
+        """Partida nova entre dois agentes, com um começo sorteado pela semente."""
+        self.demo, self.semente = Demonstracao(agentes), semente
         self._comecar()
 
     def _comecar(self) -> None:
-        self.rival = Aleatorio(f"{self.semente}-rival")
+        agentes = self.demo.agentes if self.demo else (None, self.rival)
+        self.presidentes = tuple(
+            criar(agente, self.base, f"{self.semente}-{papel}") if agente else None
+            for agente, papel in zip(agentes, ("cidade 1", "rival"), strict=True)
+        )
+        self.nomes = _nomes_da_demonstracao(agentes) if self.demo else CONTRA_O_RIVAL
+        self._pensamento: Future[RegistoDecisao] | None = None
+        if self.demo:
+            self.demo.em_pausa = False
         self.jogadas: list[Jogada] = []
         self.escolha: str | None = None  # id de um edifício ou DEMOLIR
         self.aviso = ""
@@ -142,13 +201,20 @@ class Sessao:
         self.seguido: Quem | None = None
         self.planeamento: Planeamento | None = None  # aberto pelo "Onde construir?"
         self.conversa: Conversa | None = None  # aberta pela Kianda
-        self._mudar(estado_inicial(self.regras))
+        self.ver_pesquisa = False
+        if self.demo:
+            self._mudar(cenario_sorteado(self.regras, self.semente))
+        else:
+            self._mudar(estado_inicial(self.regras))
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado
         self.resumos = (_resumir(estado, HUMANO), _resumir(estado, RIVAL))
         self.parecer = aconselhar(estado, HUMANO, self.base)
-        self.espera_ms = self.atraso_rival_ms
+        self.espera_ms = self.demo.espera_ms if self.demo else self.atraso_rival_ms
+        self.revista: int | None = None  # a decisão antiga que se está a rever
+        if self.conversa and self.conversa.do_rival:
+            self.conversa = None  # falava de uma cidade que já mudou
         self._previsoes: dict[Casa, Previsao] = {}
         self._medidas: dict[Casa, list[Medida]] = {}
         self._cidadaos = {
@@ -167,7 +233,6 @@ class Sessao:
         if self.seguido not in self._cidadaos:
             self.seguido = None
         legais = accoes_legais(estado)
-        self.opcoes = len(legais)
         self.casas_legais: dict[str, set[Casa]] = defaultdict(set)
         for accao in legais:
             match accao:
@@ -184,11 +249,36 @@ class Sessao:
 
     @property
     def vez_do_humano(self) -> bool:
-        return not self.acabou and self.estado.jogador == HUMANO
+        return not self.acabou and not self.demo and self.estado.jogador == HUMANO
 
     @property
-    def ultima_do_rival(self) -> Jogada | None:
-        return next((j for j in reversed(self.jogadas) if j.jogador == RIVAL), None)
+    def decisoes(self) -> list[Jogada]:
+        """As jogadas dos agentes, que são as que o Raio-X sabe explicar."""
+        return [j for j in self.jogadas if j.registo]
+
+    @property
+    def vista(self) -> Jogada | None:
+        """A jogada que o Raio-X mostra: a que se está a rever ou a última."""
+        decisoes = self.decisoes
+        if not decisoes:
+            return None
+        return decisoes[-1 if self.revista is None else self.revista]
+
+    @property
+    def estado_visto(self) -> Estado:
+        """A cidade que o mapa mostra. Ao rever uma decisão, é a que o agente viu."""
+        if self.revista is not None or (self.conversa and self.conversa.do_rival):
+            return self.vista.registo.estado
+        return self.estado
+
+    @property
+    def a_rever(self) -> bool:
+        return self.estado_visto is not self.estado
+
+    @property
+    def raio_x_a_vista(self) -> bool:
+        """Se nenhum outro painel ocupa o lugar do Raio-X."""
+        return not (self.seguido or self.planeamento or self.conversa or self.ver_pesquisa)
 
     def disponivel(self, escolha: str) -> bool:
         """Diz se há pelo menos uma casa onde a escolha é permitida agora."""
@@ -205,6 +295,11 @@ class Sessao:
         """Diz sempre ao jogador o que pode fazer a seguir."""
         if self.aviso:
             return self.aviso
+        if self.a_rever:
+            turno = self.vista.turno
+            return f"A rever o turno {turno}: o mapa mostra a cidade antes desta jogada."
+        if self.demo:
+            return self._mensagem_da_demo(self.demo)
         if self.acabou:
             return "A partida acabou."
         if not self.vez_do_humano:
@@ -219,6 +314,13 @@ class Sessao:
         if self.novidade:
             return f"{self.novidade} É a tua vez."
         return "É a tua vez. Escolhe um edifício em baixo, ou poupa."
+
+    def _mensagem_da_demo(self, demo: Demonstracao) -> str:
+        if self.acabou:
+            return "A partida acabou. As setas do teclado mostram as decisões tomadas."
+        if demo.em_pausa:
+            return "Em pausa. Espaço continua. As setas mostram as decisões, e a direita joga."
+        return f"Agora joga: {self.nomes.titulos[self.estado.jogador]}."
 
     def _mensagem_do_plano(self, plano: Planeamento) -> str:
         if not plano.tipos:
@@ -331,18 +433,20 @@ class Sessao:
         resultado = self.estado.resultado
         if resultado is None:
             return None
-        titulo = {HUMANO: "Ganhaste!", RIVAL: "Ganhou o rival", None: "Empate"}[resultado.vencedor]
+        nomes = ("Ganhaste!", "Ganhou o rival")
+        cidades = ("A tua cidade", "O rival")
+        if self.demo:
+            nomes = tuple(f"Ganhou a {t[0].lower()}{t[1:]}" for t in self.nomes.titulos)
+            cidades = ("A cidade 1", "A cidade 2")
+        titulo = "Empate" if resultado.vencedor is None else nomes[resultado.vencedor]
         limite = self.regras["economia"]["turnos_falencia"]
         if self.estado.rio <= 0:
             return Desfecho("Perderam as duas cidades", "A poluição matou o rio que partilhavam.")
         if any(c.turnos_negativos >= limite for c in self.estado.cidades):
-            quem = {
-                HUMANO: "O rival foi à falência",
-                RIVAL: "A tua cidade foi à falência",
-                None: "As duas cidades foram à falência",
-            }[resultado.vencedor]
             if resultado.vencedor is None:
-                titulo = "Ninguém ganhou"
+                titulo, quem = "Ninguém ganhou", "As duas cidades foram à falência"
+            else:
+                quem = f"{cidades[1 - resultado.vencedor]} foi à falência"
             return Desfecho(titulo, f"{quem}: {limite} turnos seguidos com saldo negativo.")
         return Desfecho(titulo, "Fim dos turnos: ganha a cidade com o maior IDS.")
 
@@ -350,14 +454,21 @@ class Sessao:
 
     def _fechar_paineis(self) -> None:
         """A ficha, o plano, a Kianda e a pesquisa usam o mesmo espaço: só um de cada vez."""
-        self.seguido = self.planeamento = self.conversa = None
+        self.seguido = self.planeamento = self.conversa = self.revista = None
         self.ver_pesquisa = False
+
+    def ver_agora(self) -> None:
+        """Deixa de rever: o mapa volta a mostrar a cidade como está."""
+        self.revista = None
+        if self.conversa and self.conversa.do_rival:
+            self.conversa = None
 
     def escolher(self, escolha: str) -> None:
         """Clique no menu. ``POUPAR`` joga logo; o resto espera por uma casa."""
         if not self.vez_do_humano:
             return
         self.cancelar()
+        self.ver_agora()
         if escolha == POUPAR:
             self._jogar(Poupar())
         elif escolha == PLANEAR:
@@ -383,12 +494,16 @@ class Sessao:
 
     def alternar_pesquisa(self) -> None:
         """Mostra ou esconde a pesquisa da estrada. Não muda a partida."""
+        if self.demo:
+            return
         ver = not self.ver_pesquisa
         self._fechar_paineis()
         self.ver_pesquisa = ver
 
     def alternar_plano(self) -> None:
         """Abre ou fecha o "Onde construir?". Não muda a partida."""
+        if self.demo:
+            return
         self.cancelar()
         abrir = not self.planeamento and not self.acabou
         self._fechar_paineis()
@@ -397,7 +512,10 @@ class Sessao:
 
     def alternar_kianda(self) -> None:
         """Abre ou fecha a conversa com a Kianda. Não muda a partida."""
-        abrir = not self.conversa and not self.acabou
+        if self.demo:
+            return
+        aberta = self.conversa and not self.conversa.do_rival
+        abrir = not aberta and not self.acabou
         self._fechar_paineis()
         if abrir:
             self.conversa = Conversa(self.parecer)
@@ -406,6 +524,78 @@ class Sessao:
         """Volta um "Porquê?" atrás. Se já estava na lista, fecha a conversa."""
         if self.conversa and not self.conversa.recuar():
             self.conversa = None
+
+    # Rever decisões
+
+    def recuar_decisao(self) -> None:
+        """Mostra a decisão anterior, com a cidade como estava antes dela."""
+        quantas = len(self.decisoes)
+        if not quantas:
+            return
+        antes = quantas if self.revista is None else self.revista
+        self._rever(max(0, antes - 1))
+
+    def avancar_decisao(self) -> bool:
+        """Mostra a decisão seguinte. Depois da última, volta ao presente."""
+        if self.revista is None:
+            return False
+        seguinte = self.revista + 1
+        self._rever(seguinte if seguinte < len(self.decisoes) else None)
+        return True
+
+    def _rever(self, i: int | None) -> None:
+        self.cancelar()
+        self._fechar_paineis()
+        self._pausar()
+        self.revista = i
+
+    def explicar_decisao(self) -> None:
+        """Abre a lógica que levou à jogada do Raio-X."""
+        registo = self.vista.registo if self.vista else None
+        if registo is None or registo.parecer is None:
+            return
+        eu, nomes = registo.estado.jogador, self.nomes.na_frase
+        parecer = replace(registo.parecer, cidades=(nomes[eu], nomes[1 - eu]))
+        revista = self.revista
+        self.cancelar()
+        self._fechar_paineis()
+        self._pausar()
+        self.revista = revista
+        self.conversa = Conversa(parecer, do_rival=True)
+        if registo.conselho:
+            self.conversa.abrir_facto(registo.conselho.factos[0])
+
+    # Demonstração
+
+    def _pausar(self) -> None:
+        if self.demo:
+            self.demo.em_pausa = True
+            self.espera_ms = self.demo.espera_ms  # sem isto, ainda saía mais uma jogada
+
+    def alternar_pausa(self) -> None:
+        if not self.demo or self.acabou:
+            return
+        if self.demo.em_pausa:
+            self.ver_agora()
+            self.demo.em_pausa = False
+        else:
+            self._pausar()
+
+    def uma_jogada(self) -> None:
+        """Faz uma só jogada, logo que o agente a tenha pensado, e fica em pausa."""
+        if self.demo and not self.acabou:
+            self.ver_agora()
+            self._pausar()
+            self.espera_ms = 0
+
+    def mudar_velocidade(self, velocidade: str) -> None:
+        if self.demo:
+            self.demo.velocidade = velocidade
+            self.espera_ms = min(self.espera_ms, self.demo.espera_ms)
+
+    def repetir(self) -> None:
+        """A mesma partida desde o começo."""
+        self._comecar()
 
     def _juntar_ao_plano(self, plano: Planeamento, tipo: str) -> None:
         if plano.cheio:
@@ -445,6 +635,9 @@ class Sessao:
         self._previsoes = {}
 
     def clicar_casa(self, casa: Casa) -> None:
+        if self.a_rever:
+            self.ver_agora()
+            return
         if self.planeamento:
             if self.vez_do_humano:
                 self._construir_do_plano(self.planeamento, casa)
@@ -464,27 +657,39 @@ class Sessao:
             self.aviso = f"{erro}."
 
     def passar_tempo(self, ms: int) -> None:
-        """Faz o rival jogar quando a espera acaba."""
-        if self.acabou or self.estado.jogador != RIVAL:
+        """Faz o agente que tem a vez jogar, quando a espera acaba e ele já decidiu."""
+        if self.acabou or self.vez_do_humano:
             return
-        self.espera_ms -= ms
-        if self.espera_ms <= 0:
-            self._jogar(self.rival.escolher(self.estado))
+        if self._executor and self._pensamento is None:
+            agente = self.presidentes[self.estado.jogador]
+            self._pensamento = self._executor.submit(agente.decidir, self.estado)
+        if not (self.demo and self.demo.em_pausa):
+            self.espera_ms -= ms
+        if self.espera_ms <= 0 and (registo := self._decisao()):
+            self._jogar(registo.accao, registo)
+
+    def _decisao(self) -> RegistoDecisao | None:
+        """O que o agente decidiu, ou ``None`` se ainda está a pensar."""
+        if self._executor is None:
+            return self.presidentes[self.estado.jogador].decidir(self.estado)
+        return self._pensamento.result() if self._pensamento.done() else None
 
     def recomecar(self) -> None:
         """Partida nova, com a semente seguinte para o rival jogar de outra forma."""
         self.semente += 1
         self._comecar()
 
-    def _jogar(self, accao: Accao) -> None:
-        antes, opcoes = self.estado, self.opcoes
+    def _jogar(self, accao: Accao, registo: RegistoDecisao | None = None) -> None:
+        antes = self.estado
         depois = aplicar_accao(antes, accao)  # se for ilegal, nada mudou
         texto, casa = self._descrever(antes, accao)
-        self.jogadas.append(Jogada(antes.turno, antes.jogador, texto, casa, opcoes))
+        self.jogadas.append(Jogada(antes.turno, antes.jogador, texto, casa, registo))
+        self._pensamento = None
         self.cancelar()
         if antes.jogador == HUMANO:
             self.novidade = ""
-        self.novidade = self._quem_saiu(antes, depois) or self.novidade
+        if not self.demo:
+            self.novidade = self._quem_saiu(antes, depois) or self.novidade
         self._mudar(depois)
 
     def _descrever(self, estado: Estado, accao: Accao) -> tuple[str, Casa | None]:

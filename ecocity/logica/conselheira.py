@@ -58,6 +58,8 @@ class Parecer:
     percebidos: Factos
     saber: Inferencia
     conselhos: tuple[Conselho, ...]
+    # Como se chamam nas frases: a própria e a outra.
+    cidades: tuple[str, str] = ("a tua cidade", "a cidade do rival")
 
     @property
     def urgentes(self) -> int:
@@ -75,9 +77,9 @@ class Parecer:
             artigo, _, resto = self._nome_do_tipo(tipo).partition(" ")
             return f"{artigo.removeprefix('um') or 'o'} {resto} {termo}"
         if termo == cidade(self.jogador):
-            return "a tua cidade"
+            return self.cidades[0]
         if termo == cidade(1 - self.jogador):
-            return "a cidade do rival"
+            return self.cidades[1]
         return self._nome_do_tipo(termo)
 
     def _nome_do_tipo(self, tipo: str) -> str:

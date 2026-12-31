@@ -5,7 +5,8 @@ import pygame
 from ecocity.interface import icones, tema
 from ecocity.interface.disposicao import MAPA, Disposicao
 from ecocity.interface.passeio import Passeio
-from ecocity.interface.sessao import DEMOLIR, HUMANO, Quem, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, Nomes, Quem, Sessao
+from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, Zona
 
 SOMBRA = (12, 26, 30, 120)
@@ -20,15 +21,15 @@ def _cor_zona(zona: Zona, rio: float) -> tuple:
     return tema.TERRA[0 if zona is Zona.DISTRITO_1 else 1]
 
 
-def _legendas(ecra: pygame.Surface, disposicao: Disposicao) -> None:
+def _legendas(ecra: pygame.Surface, disposicao: Disposicao, nomes: Nomes) -> None:
     mapa, lado = disposicao.mapa, disposicao.lado
     meio = MAPA.x + mapa.colunas * lado // 2
     distrito = mapa.colunas_distrito * lado
     fim = MAPA.x + mapa.colunas * lado
     for texto, x, cor in (
-        ("O teu distrito", MAPA.x + distrito // 2, tema.JOGADORES[0]),
+        (nomes.distritos[0], MAPA.x + distrito // 2, tema.JOGADORES[0]),
         ("Rio e margens dos dois", meio, tema.TEXTO_FRACO),
-        ("Distrito do rival", fim - distrito // 2, tema.JOGADORES[1]),
+        (nomes.distritos[1], fim - distrito // 2, tema.JOGADORES[1]),
     ):
         tema.escrever(ecra, texto, (x, MAPA.y - 4), 14, cor, True, "midbottom")
 
@@ -44,8 +45,8 @@ def _estrada(ecra: pygame.Surface, disposicao: Disposicao, casa: Casa, ligadas, 
             pygame.draw.rect(ecra, cor, miolo.union(outro).clip(rect))
 
 
-def _terreno(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
-    estado, mapa = sessao.estado, disposicao.mapa
+def _terreno(ecra: pygame.Surface, disposicao: Disposicao, estado: Estado) -> None:
+    mapa = disposicao.mapa
     for x in range(mapa.colunas):
         for y in range(mapa.linhas):
             cor = _cor_zona(mapa.zona((x, y)), estado.rio)
@@ -161,8 +162,8 @@ def _caminho_seguido(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessa
 
 
 def _explicacao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
-    """Realça as casas de que a Kianda está a falar. A vermelho, as que poluem."""
-    estado = sessao.estado
+    """Realça as casas de que a explicação fala. A vermelho, as que poluem."""
+    estado = sessao.conversa.parecer.estado
     for casa in sessao.conversa.casas:
         polui = estado.regras.edificios[estado.edificios[casa].tipo].poluicao > 0
         cor = tema.RESTRICOES["poluicao"] if polui else tema.DESTAQUE
@@ -182,22 +183,44 @@ def _cidadaos(
         ecra.blit(imagem, imagem.get_rect(center=ponto))
 
 
+def _plano_do_agente(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    """Ao rever uma decisão, numera as casas que o CSP deu a cada edifício do plano."""
+    registo = sessao.vista.registo
+    if registo.plano is None:
+        return
+    pares = zip(registo.plano.tipos, registo.plano.casas, strict=True)
+    for i, (tipo, casa) in enumerate(pares, 1):
+        rect = disposicao.rect_casa(casa)
+        imagem = icones.edificio(tipo, registo.estado.jogador, disposicao.lado, 120)
+        ecra.blit(imagem, rect)
+        pygame.draw.circle(ecra, tema.FUNDO, (rect.x + 8, rect.y + 8), 9)
+        centro = (rect.x + 8, rect.y + 8)
+        tema.escrever(ecra, str(i), centro, 13, tema.TEXTO, True, "center")
+
+
 def desenhar(
     ecra: pygame.Surface,
     disposicao: Disposicao,
     sessao: Sessao,
     passeio: Passeio,
     casa: Casa | None,
+    candidata: Casa | None = None,
 ) -> None:
-    """``casa`` é a que está por baixo do rato, se houver."""
-    _legendas(ecra, disposicao)
-    _terreno(ecra, disposicao, sessao)
-    ultima = sessao.ultima_do_rival
-    if ultima and ultima.casa:
-        rect = disposicao.rect_casa(ultima.casa)
+    """``casa`` é a que está por baixo do rato; ``candidata``, a do Raio-X, se houver."""
+    _legendas(ecra, disposicao, sessao.nomes)
+    _terreno(ecra, disposicao, sessao.estado_visto)
+    if sessao.a_rever and not sessao.conversa:
+        _plano_do_agente(ecra, disposicao, sessao)
+    if sessao.vista and sessao.vista.casa:
+        rect = disposicao.rect_casa(sessao.vista.casa)
         pygame.draw.rect(ecra, tema.TEXTO, rect, 3, border_radius=8)
-    _caminho_seguido(ecra, disposicao, sessao)
-    _cidadaos(ecra, disposicao, sessao, passeio)
+    if candidata:
+        rect = disposicao.rect_casa(candidata)
+        pygame.draw.rect(ecra, tema.FUNDO, rect.inflate(4, 4), 6, border_radius=9)
+        pygame.draw.rect(ecra, tema.DESTAQUE, rect.inflate(2, 2), 4, border_radius=8)
+    if not sessao.a_rever:
+        _caminho_seguido(ecra, disposicao, sessao)
+        _cidadaos(ecra, disposicao, sessao, passeio)
     if sessao.planeamento:
         _plano(ecra, disposicao, sessao)
     if sessao.conversa:

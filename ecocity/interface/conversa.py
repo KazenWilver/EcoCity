@@ -13,8 +13,9 @@ POR_PAGINA = 9  # conselhos que cabem na lista
 class Conversa:
     """Sem nada aberto, mostra a lista. Cada "Porquê?" aberto fica por cima do anterior."""
 
-    def __init__(self, parecer: Parecer):
+    def __init__(self, parecer: Parecer, do_rival: bool = False):
         self.parecer = parecer
+        self.do_rival = do_rival  # a lógica de uma jogada já feita, e não a da tua cidade
         self.abertos: list[tuple[Atomo, int]] = []  # facto e qual das suas razões se vê
         self.pagina = 0
 
@@ -72,6 +73,10 @@ class Conversa:
         """Abre o "Porquê?" do conselho ``i`` da página."""
         if i < len(self.visiveis):
             self.abertos = [(self.visiveis[i].factos[0], 0)]
+
+    def abrir_facto(self, facto: Atomo) -> None:
+        """Abre logo o "Porquê?" de um conselho, sem passar pela lista."""
+        self.abertos = [(facto, 0)]
 
     def aprofundar(self, facto: Atomo) -> None:
         """Abre o "Porquê?" de uma linha da explicação. O que foi percebido não tem mais nada."""

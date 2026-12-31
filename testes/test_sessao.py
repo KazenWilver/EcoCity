@@ -54,7 +54,7 @@ def test_rival_so_joga_depois_da_espera(sessao):
     sessao.passar_tempo(1)
     assert sessao.vez_do_humano
     assert sessao.estado.turno == 2
-    assert sessao.ultima_do_rival.turno == 1
+    assert sessao.vista.turno == 1
 
 
 def test_duplo_clique_nao_gasta_dois_turnos(sessao):
