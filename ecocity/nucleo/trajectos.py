@@ -1,0 +1,77 @@
+"""Caminho de um cidadão pelas ruas. Traduz a cidade para um problema de pesquisa."""
+
+from dataclasses import dataclass
+from functools import lru_cache
+
+from ecocity.nucleo.estado import Estado
+from ecocity.nucleo.mapa import Casa, Mapa, distancia
+from ecocity.pesquisa.caminhos import procurar
+
+
+@dataclass(frozen=True)
+class Trajecto:
+    caminho: tuple[Casa, ...]  # da habitação ao destino
+    custo: float
+
+
+@dataclass(frozen=True)
+class Rede:
+    """Tudo o que decide um trajecto: ruas, paragens, custos e algoritmo.
+
+    Duas redes iguais dão os mesmos caminhos. Por isso, um caminho já calculado
+    serve para todos os estados que tenham a mesma rede.
+    """
+
+    mapa: Mapa
+    ruas: frozenset[Casa]
+    paragens: frozenset[Casa]
+    alcance_paragem: int
+    custo_rua: float
+    custo_servida: float
+    algoritmo: str
+    peso: float
+
+    def custo(self, casa: Casa) -> float:
+        servida = any(distancia(casa, p) <= self.alcance_paragem for p in self.paragens)
+        return self.custo_servida if servida else self.custo_rua
+
+    @property
+    def passo_minimo(self) -> float:
+        """O passo mais barato que existe. Mantém a heurística admissível."""
+        return min(self.custo_rua, self.custo_servida) if self.paragens else self.custo_rua
+
+    @lru_cache(maxsize=20_000)  # noqa: B019  (guarda redes pequenas, de propósito)
+    def trajecto(self, origem: Casa, destino: Casa) -> Trajecto | None:
+        """Caminho da porta de casa à porta do destino, ou ``None`` se não houver."""
+        minimo = self.passo_minimo
+
+        def vizinhos(casa: Casa) -> list[tuple[Casa, float]]:
+            passaveis = (v for v in self.mapa.vizinhas(casa) if v in self.ruas or v == destino)
+            return [(v, self.custo(v)) for v in passaveis]
+
+        pesquisa = procurar(
+            origem,
+            lambda casa: casa == destino,
+            vizinhos,
+            self.algoritmo,
+            lambda casa: minimo * distancia(casa, destino),
+            self.peso,
+        )
+        if pesquisa.caminho is None:
+            return None
+        return Trajecto(pesquisa.caminho, pesquisa.custo)
+
+
+def rede_de(estado: Estado, jogador: int) -> Rede:
+    """As ruas são de todos; as paragens que contam são as da própria cidade."""
+    regras = estado.regras
+    return Rede(
+        mapa=regras.mapa,
+        ruas=estado.estradas,
+        paragens=frozenset(c for c, tipo in estado.do_jogador(jogador) if tipo == "paragem"),
+        alcance_paragem=regras["distancias"]["paragem"],
+        custo_rua=regras["trajectos"]["rua"],
+        custo_servida=regras["trajectos"]["rua_servida"],
+        algoritmo=regras["pesquisa"]["algoritmo"],
+        peso=regras["pesquisa"]["peso_heuristica"],
+    )
