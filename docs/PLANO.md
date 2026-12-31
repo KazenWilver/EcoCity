@@ -28,7 +28,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 
 > Duas cidades partilham o mesmo rio. Cada uma tem um presidente. Ganha quem construir a cidade mais **equilibrada**, mas, se o rio morrer, perdem os dois.
 
-- **Género:** estratégia por turnos, em 2D, vista de topo.
+- **Género:** estratégia por turnos, em 2D, vista isométrica.
 - **Modos:** humano contra o computador, computador contra computador, e cooperativo (humano e IA juntos).
 - **Duração:** 20 turnos por jogador, com uma acção em cada turno.
 - **Cenário:** cidade fictícia inspirada na costa angolana: rio, mangal, época seca (cacimbo), paragens de candongueiro.
@@ -64,7 +64,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 | R9 | Adaptação aos resultados | Desafio e missões mudam com o jogador | 8 |
 | R10 | Modo jogador | Humano contra o rival | 2, 7 |
 | R11 | Modo demonstração | Dois agentes jogam entre si | 7 |
-| R12 | Explicar onde, como e porquê | Raio-X da IA e relatório | 5 a 9, 12 |
+| R12 | Explicar onde, como e porquê | Raio-X da IA e relatório | 5 a 9, 13 |
 | R13 | Extra do tema: cidadãos com necessidades diferentes | 4 perfis de cidadão | 4 |
 | R14 | Sem violência; não só perguntas e respostas | Competição por qualidade urbana | 1 |
 | R15 | "Ideia surpresa": jogos cooperativos com IA | Modo cooperativo Salvar o Rio | 10 |
@@ -92,11 +92,11 @@ O PDF traz ainda uma segunda grelha (secção 6), que junta CSP e lógica e dá 
 
 | Entregável | Conteúdo | Parte |
 |---|---|:-:|
-| Código | Repositório com histórico, testes e `README` | 0 a 12 |
-| Executável | Pasta para Windows que corre sem instalar Python | 10, 12 |
-| Relatório | PDF, com experiências e limitações | 11, 12 |
-| Vídeo | Demonstração narrada dos três modos e do Raio-X | 12 |
-| Apresentação | Diapositivos e guião da defesa | 12 |
+| Código | Repositório com histórico, testes e `README` | 0 a 13 |
+| Executável | Pasta para Windows que corre sem instalar Python | 10, 12, 13 |
+| Relatório | PDF, com experiências e limitações | 11, 13 |
+| Vídeo | Demonstração narrada dos três modos e do Raio-X | 13 |
+| Apresentação | Diapositivos e guião da defesa | 13 |
 
 ---
 
@@ -367,6 +367,7 @@ scripts/           gerar dados, treinar, torneio, experiências
 modelos/           modelos treinados e respectivas métricas
 dados/             conjuntos de dados pequenos e reprodutíveis
 testes/            um ficheiro por módulo
+ferramentas/       receita das imagens do jogo; não é precisa para jogar
 docs/              plano, decisões explicadas, relatório, figuras, guião de defesa
 ```
 
@@ -451,7 +452,8 @@ Além dos critérios próprios, **todas** as partes exigem:
 | 9 | Q-learning | 7 | M | `v0.9-qlearning` |
 | 10 | Níveis, equilíbrio e acabamento | 8 | G | `v0.10-jogo` |
 | 11 | Experiências | 9, 10 | M | `v0.11-experiencias` |
-| 12 | Relatório, defesa e entrega | 11 | M | `v1.0` |
+| 12 | Auditoria e mundo visual | 11 | G | `v0.12-mundo` |
+| 13 | Relatório, defesa e entrega | 12 | M | `v1.0` |
 
 P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios a funcionar**; daí em diante sobe-se a qualidade.
 
@@ -616,7 +618,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] O mesmo código aprende a grelha 5 × 5 do professor e chega ao objectivo em 8 passos
 - [x] A curva de recompensa média sobe e estabiliza
 - [x] Depois do treino, vence a versão sem treino em 70 % ou mais de 200 partidas com sementes novas: 72 % (margem de erro de 65 a 78)
-- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 12
+- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 13
 
 **Commits previstos:** `feat(aprendizagem): discretiza estado` · `feat(aprendizagem): adiciona Q-learning` · `test(aprendizagem): valida grelha do tutorial` · `feat(agentes): adiciona presidente Q-learning`
 
@@ -652,7 +654,20 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Commits previstos:** um por experiência, por exemplo `test(experiencias): compara algoritmos de caminho`
 
-### Parte 12: relatório, defesa e entrega
+### Parte 12: auditoria e mundo visual
+
+**Objectivo:** rever o jogo contra a grelha e dar-lhe o aspecto, o espaço e a fluidez que faltavam.
+
+**Inclui:** auditoria por critério; vista isométrica com imagens CC0; ecrã inteiro, câmara, aproximação e mapa pequeno; pessoas que andam; efeitos ligados ao estado da cidade; cidade grande no jogo livre; velocidade.
+
+**Validação:**
+- [x] As regras, os níveis e os modelos não mudaram: as experiências da Parte 11 continuam a valer
+- [x] 60 imagens por segundo em 1920 × 1080, também enquanto o rival pensa
+- [x] Clicar em qualquer sítio, com qualquer aproximação, acerta na casa certa
+- [x] Todos os recursos externos constam de `CREDITOS.md`, com licença que permite usá-los
+- [x] O executável leva as imagens e passa no ensaio, com o rival noutro processo
+
+### Parte 13: relatório, defesa e entrega
 
 **Objectivo:** entregar e defender sem surpresas.
 
