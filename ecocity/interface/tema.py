@@ -33,6 +33,14 @@ RESTRICOES = {
     "orcamento": (186, 140, 20),
 }
 
+# Conselhos da Kianda.
+GRAUS = {
+    "Urgente": RECUSA,
+    "Evita": (214, 160, 255),
+    "Recomenda": (134, 214, 160),
+    "Poupa": DESTAQUE,
+}
+
 LETRAS = "trebuchetms,verdana,arial"
 
 
@@ -89,3 +97,8 @@ def moedas(valor: int) -> str:
 def com_sinal(valor: float) -> str:
     texto = f"{valor:+.1f}" if isinstance(valor, float) else f"{valor:+}"
     return texto.replace("-", "−").replace(".", ",")
+
+
+def moldura(ecra: pygame.Surface, rect: pygame.Rect, titulo: str) -> None:
+    pygame.draw.rect(ecra, PAINEL, rect, border_radius=10)
+    escrever(ecra, titulo, (rect.x + 14, rect.y + 9), 16, negrito=True)

@@ -5,7 +5,7 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.agentes.cidadao import Opcao
-from ecocity.interface import icones, tema
+from ecocity.interface import icones, kianda, tema
 from ecocity.interface.disposicao import (
     AJUDA,
     INDICADORES,
@@ -44,7 +44,7 @@ VERBOS = {
     "parque": "Ir ao parque",
 }
 MAX_OPCOES = 5  # as que cabem na ficha
-MAX_CONSELHOS = 2  # os que cabem no plano
+MAX_RELAXAR = 2  # os conselhos que cabem no plano
 
 AJUDAS_CSP = {"mrv": "MRV", "forward_checking": "FC", "ac3": "AC-3"}
 NOMES_RESTRICOES = {
@@ -56,11 +56,6 @@ NOMES_RESTRICOES = {
 }
 
 ALGORITMOS = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "gulosa": "Gulosa", "a_estrela": "A*"}
-
-
-def _moldura(ecra: pygame.Surface, rect: pygame.Rect, titulo: str) -> None:
-    pygame.draw.rect(ecra, tema.PAINEL, rect, border_radius=10)
-    tema.escrever(ecra, titulo, (rect.x + 14, rect.y + 9), 16, negrito=True)
 
 
 def _barra(ecra: pygame.Surface, rect: pygame.Rect, valor: float, cor: tuple) -> None:
@@ -128,7 +123,7 @@ def _contas(sessao: Sessao) -> tuple[str, ...]:
 
 def indicadores(ecra: pygame.Surface, sessao: Sessao) -> None:
     area = INDICADORES
-    _moldura(ecra, area, "Índice de Desenvolvimento (IDS)")
+    tema.moldura(ecra, area, "Índice de Desenvolvimento (IDS)")
     colunas = (area.right - 78, area.right - 14)
     for x, jogador, nome in zip(colunas, (HUMANO, RIVAL), ("Tu", "Rival"), strict=True):
         cor = tema.JOGADORES[jogador]
@@ -156,7 +151,7 @@ def indicadores(ecra: pygame.Surface, sessao: Sessao) -> None:
 def _pesquisa(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None) -> None:
     """Compara os cinco algoritmos na casa por baixo do rato."""
     area = RAIO_X
-    _moldura(ecra, area, "Pesquisa da estrada")
+    tema.moldura(ecra, area, "Pesquisa da estrada")
     x, y = area.x + 14, area.y + 38
     medidas = sessao.comparar_algoritmos(casa) if casa else []
     if not medidas:
@@ -210,7 +205,7 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
     """O Raio-X de um cidadão: o que sente, as opções que comparou e a que escolheu."""
     area, cidadao, escolhida = RAIO_X, ficha.cidadao, ficha.decisao.escolhida
     regras = sessao.regras["cidadaos"]
-    _moldura(ecra, area, "")
+    tema.moldura(ecra, area, "")
     ecra.blit(icones.icone(ficha.perfil.id, 34), (area.x + 12, area.y + 8))
     x, y = area.x + 54, area.y + 7
     cor = tema.JOGADORES[ficha.quem.jogador]
@@ -266,7 +261,7 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
 def _plano(ecra: pygame.Surface, plano: Planeamento) -> None:
     """O Raio-X do CSP: domínios, solução, trabalho da procura e casas riscadas."""
     area = RAIO_X
-    _moldura(ecra, area, "Onde construir?")
+    tema.moldura(ecra, area, "Onde construir?")
     x, y = area.x + 14, area.y + 38
     if not plano.tipos:
         texto = (
@@ -307,9 +302,9 @@ def _plano(ecra: pygame.Surface, plano: Planeamento) -> None:
         y += 19
     else:
         conselhos = plano.conselhos()
-        texto = "Não há solução. Podes " + "; ou ".join(conselhos[:MAX_CONSELHOS]) + "."
-        if len(conselhos) > MAX_CONSELHOS:
-            texto += f" Há mais {len(conselhos) - MAX_CONSELHOS} formas."
+        texto = "Não há solução. Podes " + "; ou ".join(conselhos[:MAX_RELAXAR]) + "."
+        if len(conselhos) > MAX_RELAXAR:
+            texto += f" Há mais {len(conselhos) - MAX_RELAXAR} formas."
         if not conselhos:
             texto = "Não há solução, nem a relaxar regras: faltam casas livres."
         for linha in tema.partir(texto, area.w - 28, 13):
@@ -336,15 +331,21 @@ def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         texto = "Esc: fechar ficha"
     elif sessao.planeamento:
         texto = "Esc: fechar plano"
+    elif sessao.conversa:
+        texto = "Esc: voltar" if sessao.conversa.abertos else "Esc: fechar"
     tema.escrever(ecra, texto, PESQUISA.center, 13, negrito=True, ancora="center")
 
 
 def raio_x(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
-    """Ficha do cidadão, "Onde construir?" (F3), pesquisa da estrada (F2) ou Raio-X do rival."""
+    """Ficha do cidadão, "Onde construir?" (F3), Kianda (F4), pesquisa (F2) ou Raio-X do rival."""
     if ficha := sessao.ficha():
         _ficha(ecra, sessao, ficha)
     elif sessao.planeamento:
         _plano(ecra, sessao.planeamento)
+    elif sessao.conversa and sessao.conversa.abertos:
+        kianda.porque(ecra, sessao.conversa, rato)
+    elif sessao.conversa:
+        kianda.conselhos(ecra, sessao, rato)
     elif sessao.ver_pesquisa:
         _pesquisa(ecra, sessao, casa)
     else:
@@ -355,7 +356,7 @@ def raio_x(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> Non
 def _raio_x_do_rival(ecra: pygame.Surface, sessao: Sessao) -> None:
     """As técnicas de IA do rival vão preenchê-lo na Parte 7."""
     area = RAIO_X
-    _moldura(ecra, area, "Raio-X do rival")
+    tema.moldura(ecra, area, "Raio-X do rival")
     x, y = area.x + 14, area.y + 38
     ultima = sessao.ultima_do_rival
     if ultima is None:

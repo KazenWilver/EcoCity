@@ -5,13 +5,22 @@ import random
 import pygame
 import pytest
 
-from ecocity.interface import janelas, mapa, menu
+from ecocity.interface import janelas, kianda, mapa, menu
 from ecocity.interface.app import App
-from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA, linha_do_plano
+from ecocity.interface.conversa import Conversa
+from ecocity.interface.disposicao import (
+    AJUDA,
+    ALTURA,
+    LARGURA,
+    PESQUISA,
+    SEGUINTE,
+    linha_do_conselho,
+    linha_do_plano,
+)
 from ecocity.interface.icones import icone
-from ecocity.interface.sessao import DEMOLIR, HUMANO, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, PLANEAR, POUPAR, Sessao
 from testes.fabrica import REGRAS, espelhar, habitada
-from testes.test_partida import ORDEM
+from testes.test_partida import ORDEM, _partida
 
 
 @pytest.fixture(scope="module")
@@ -110,6 +119,56 @@ def test_plano_sem_solucao_desenha_se(ecra):
     assert app.sessao.planeamento is None
 
 
+DOENTE = [("habitacao", (4, 5)), ("habitacao", (6, 5)), ("industria", (5, 4))]
+
+
+def test_perguntar_porque_a_kianda_com_o_rato(ecra):
+    app = nova_app()
+    comecar(app)
+    app.sessao._mudar(habitada(DOENTE))
+    antes = app.sessao.estado
+    clicar(app, app.disposicao.botoes[KIANDA].center)
+    app.desenhar(ecra)
+    clicar(app, linha_do_conselho(0).center)
+    conversa = app.sessao.conversa
+    assert (conversa.conselho.tipo, conversa.lugar) == ("clinica", (1, 2))
+    app.desenhar(ecra)
+    clicar(app, SEGUINTE.center)
+    assert conversa.lugar == (2, 2)
+    risco = next(li for li in kianda.linhas_do_porque(conversa) if li.regra == "R2")
+    clicar(app, risco.rect.center)
+    assert conversa.porque.facto.predicado == "RiscoSaude"
+    app.desenhar(ecra)
+    clicar(app, PESQUISA.center)
+    assert conversa.porque.facto.predicado == "Urgente"
+    for _ in range(2):  # da explicação para a lista, e da lista para fora
+        app.processar(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert app.sessao.conversa is None
+    assert app.sessao.estado is antes
+
+
+def test_todas_as_explicacoes_cabem_no_painel(ecra):
+    """Em cidades de partidas ao acaso. Uma explicação grande dobra-se, mas nunca transborda."""
+    app, dobradas = nova_app(), 0
+    comecar(app)
+    for semente in range(6):
+        for estado in _partida(semente)[:-1]:
+            app.sessao._mudar(estado)
+            app.sessao.conversa = conversa = Conversa(app.sessao.parecer)
+            for conselho in conversa.parecer.conselhos:
+                conversa.abertos = [conselho.factos[0]]
+                linhas = kianda.linhas_do_porque(conversa)
+                assert linhas[-1].rect.bottom <= SEGUINTE.y
+                for linha in linhas:
+                    if linha.dobrada:
+                        conversa.aprofundar(linha.facto)
+                        assert len(kianda.linhas_do_porque(conversa)) > 1
+                        dobradas += 1
+                        break
+            app.desenhar(ecra)
+    assert dobradas
+
+
 def test_casas_e_posicoes_correspondem():
     disposicao = nova_app().disposicao
     for x in range(REGRAS.mapa.colunas):
@@ -122,7 +181,7 @@ def test_casas_e_posicoes_correspondem():
 
 def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
     app = nova_app()
-    assert set(app.disposicao.botoes) == {*REGRAS.edificios, PLANEAR, DEMOLIR, POUPAR}
+    assert set(app.disposicao.botoes) == {*REGRAS.edificios, PLANEAR, KIANDA, DEMOLIR, POUPAR}
     for escolha in app.disposicao.botoes:
         assert icone(escolha, 40).get_size() == (40, 40)
         assert len(menu.dica_edificio(app.sessao, escolha)) > 1
@@ -149,8 +208,8 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
         elif sorte < 0.95:
             app.processar(pygame.event.Event(pygame.MOUSEMOTION, pos=posicao))
         else:
-            teclas = (pygame.K_F1, pygame.K_F2, pygame.K_F3, pygame.K_ESCAPE, pygame.K_a)
-            tecla = acaso.choice(teclas)
+            nomes = ("K_F1", "K_F2", "K_F3", "K_F4", "K_ESCAPE", "K_a")
+            tecla = getattr(pygame, acaso.choice(nomes))
             app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
         acabou_antes = app.sessao.acabou
         app.passar_tempo(acaso.randrange(0, 900))

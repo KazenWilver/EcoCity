@@ -5,7 +5,10 @@ from dataclasses import dataclass
 
 from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
+from ecocity.interface.conversa import Conversa
 from ecocity.interface.planeamento import Planeamento
+from ecocity.logica.conhecimento import carregar_base
+from ecocity.logica.conselheira import aconselhar
 from ecocity.nucleo.accoes import (
     Accao,
     AccaoIlegal,
@@ -29,6 +32,7 @@ HUMANO, RIVAL = 0, 1
 DEMOLIR = "demolir"
 POUPAR = "poupar"
 PLANEAR = "planear"
+KIANDA = "kianda"
 
 NOMES = (
     "Kiala", "Nzinga", "Mateus", "Domingas", "Yuri", "Weza", "Paulino", "Lukeny",
@@ -123,6 +127,7 @@ class Sessao:
 
     def __init__(self, regras: Regras, semente: int, atraso_rival_ms: int):
         self.regras = regras
+        self.base = carregar_base(regras)
         self.semente = semente
         self.atraso_rival_ms = atraso_rival_ms
         self.ver_pesquisa = False
@@ -136,11 +141,13 @@ class Sessao:
         self.novidade = ""  # quem saiu da tua cidade desde a tua última jogada
         self.seguido: Quem | None = None
         self.planeamento: Planeamento | None = None  # aberto pelo "Onde construir?"
+        self.conversa: Conversa | None = None  # aberta pela Kianda
         self._mudar(estado_inicial(self.regras))
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado
         self.resumos = (_resumir(estado, HUMANO), _resumir(estado, RIVAL))
+        self.parecer = aconselhar(estado, HUMANO, self.base)
         self.espera_ms = self.atraso_rival_ms
         self._previsoes: dict[Casa, Previsao] = {}
         self._medidas: dict[Casa, list[Medida]] = {}
@@ -152,9 +159,11 @@ class Sessao:
             )
         }
         if estado.resultado:
-            self.planeamento = None
+            self.planeamento = self.conversa = None
         elif self.planeamento:
             self.planeamento.mudar_estado(estado)
+        elif self.conversa:
+            self.conversa.mudar_parecer(self.parecer)
         if self.seguido not in self._cidadaos:
             self.seguido = None
         legais = accoes_legais(estado)
@@ -185,7 +194,7 @@ class Sessao:
         """Diz se há pelo menos uma casa onde a escolha é permitida agora."""
         if not self.vez_do_humano:
             return False
-        if escolha in (POUPAR, PLANEAR):
+        if escolha in (POUPAR, PLANEAR, KIANDA):
             return True
         if self.planeamento and escolha != DEMOLIR:
             return not self.planeamento.cheio
@@ -246,11 +255,10 @@ class Sessao:
 
     def seguir(self, quem: Quem | None) -> None:
         """Abre a ficha de um cidadão. Com ``None``, fecha-a."""
+        if quem:
+            self._fechar_paineis()
         self.seguido = quem
         self.aviso = ""
-        if quem:
-            self.ver_pesquisa = False
-            self.planeamento = None
 
     def _seguir_na_habitacao(self, moradores: list[Quem]) -> None:
         """Cada clique na mesma habitação passa ao morador seguinte."""
@@ -340,6 +348,11 @@ class Sessao:
 
     # Pedidos
 
+    def _fechar_paineis(self) -> None:
+        """A ficha, o plano, a Kianda e a pesquisa usam o mesmo espaço: só um de cada vez."""
+        self.seguido = self.planeamento = self.conversa = None
+        self.ver_pesquisa = False
+
     def escolher(self, escolha: str) -> None:
         """Clique no menu. ``POUPAR`` joga logo; o resto espera por uma casa."""
         if not self.vez_do_humano:
@@ -349,6 +362,8 @@ class Sessao:
             self._jogar(Poupar())
         elif escolha == PLANEAR:
             self.alternar_plano()
+        elif escolha == KIANDA:
+            self.alternar_kianda()
         elif self.planeamento and escolha != DEMOLIR:
             self._juntar_ao_plano(self.planeamento, escolha)
         elif self.disponivel(escolha):
@@ -368,19 +383,29 @@ class Sessao:
 
     def alternar_pesquisa(self) -> None:
         """Mostra ou esconde a pesquisa da estrada. Não muda a partida."""
-        self.ver_pesquisa = not self.ver_pesquisa
-        self.seguido = None
-        self.planeamento = None
+        ver = not self.ver_pesquisa
+        self._fechar_paineis()
+        self.ver_pesquisa = ver
 
     def alternar_plano(self) -> None:
         """Abre ou fecha o "Onde construir?". Não muda a partida."""
         self.cancelar()
-        if self.planeamento or self.acabou:
-            self.planeamento = None
-        else:
+        abrir = not self.planeamento and not self.acabou
+        self._fechar_paineis()
+        if abrir:
             self.planeamento = Planeamento(self.estado, HUMANO)
-            self.ver_pesquisa = False
-            self.seguido = None
+
+    def alternar_kianda(self) -> None:
+        """Abre ou fecha a conversa com a Kianda. Não muda a partida."""
+        abrir = not self.conversa and not self.acabou
+        self._fechar_paineis()
+        if abrir:
+            self.conversa = Conversa(self.parecer)
+
+    def recuar_kianda(self) -> None:
+        """Volta um "Porquê?" atrás. Se já estava na lista, fecha a conversa."""
+        if self.conversa and not self.conversa.recuar():
+            self.conversa = None
 
     def _juntar_ao_plano(self, plano: Planeamento, tipo: str) -> None:
         if plano.cheio:

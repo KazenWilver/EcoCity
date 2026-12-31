@@ -5,7 +5,7 @@ from functools import cache
 
 import pygame
 
-from ecocity.interface.sessao import DEMOLIR, PLANEAR, POUPAR
+from ecocity.interface.sessao import DEMOLIR, KIANDA, PLANEAR, POUPAR
 from ecocity.interface.tema import JOGADORES
 
 ESCALA = 2  # desenha-se maior e reduz-se, para as linhas ficarem suaves
@@ -135,6 +135,19 @@ def _planear(t):
     t.circulo(BRANCO, 50, 26, 7)
 
 
+def _kianda(t):
+    # Espírito das águas: cabelo de ondas, rosto e o rio por baixo.
+    for x, y, r in ((30, 34, 17), (70, 34, 17), (50, 22, 18), (24, 56, 13), (76, 56, 13)):
+        t.circulo(AZUL, x, y, r)
+    t.circulo(PELE, 50, 42, 20)
+    t.circulo(ESCURO, 43, 41, 3)
+    t.circulo(ESCURO, 57, 41, 3)
+    t.rect(ESCURO, 44, 51, 12, 3, 1)
+    t.rect(AZUL, 10, 72, 80, 18, 8)
+    for x in (22, 42, 62, 82):
+        t.circulo(BRANCO, x - 2, 80, 6, 2)
+
+
 def _demolir(t):
     t.linha(TIJOLO, (24, 84), (60, 40), 9)
     t.forma(CINZA, (40, 26), (56, 12), (86, 44), (70, 58))
@@ -200,6 +213,7 @@ _DESENHOS: dict[str, Callable[[_Tela], None]] = {
     "idoso": _idoso,
     "familia": _familia,
     PLANEAR: _planear,
+    KIANDA: _kianda,
     DEMOLIR: _demolir,
     POUPAR: _poupar,
 }
