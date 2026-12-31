@@ -8,7 +8,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ![Uma partida a meio](docs/figuras/jogo.png)
 
-Parte 12 de 13: auditoria e mundo visual. Falta o relatório e a entrega. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
+Parte 13 de 14: jogo vivo. Falta o relatório e a entrega. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
 
 - **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
 - **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
@@ -32,11 +32,11 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-No início escolhes um nível, um jogo livre contra um de cinco agentes, em cidade normal ou grande, ou uma demonstração. A partida guarda-se sozinha: usa **Continuar** para voltar a ela.
+No início escolhes um nível, um jogo livre contra um de cinco agentes, ou uma demonstração. No jogo livre também escolhes a cidade, os turnos (10 a 40), a dificuldade e o tempo. Em **Opções** mudas quem te aconselha, o volume, a velocidade da IA, a letra e o movimento. A partida guarda-se sozinha: usa **Continuar** para voltar a ela.
 
-Arrasta o mapa, ou usa W, A, S e D, para ver outro sítio. A roda do rato aproxima e afasta. C mostra a tua cidade, R a do rival, T as duas, e Tab esconde os painéis.
+Arrasta o mapa, ou usa W, A, S e D, para ver outro sítio. A roda do rato aproxima e afasta. C mostra a tua cidade, R a do rival, T as duas, Tab esconde os painéis e M mostra os mapas de calor do ar, da água e dos trajectos.
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta ao Willfredy, F5 mostra o teu estilo, o desafio e a missão, F11 troca entre ecrã inteiro e janela e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+Escolhe **Melhorar** e clica num edifício teu para o fazer crescer no mesmo sítio. Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta ao Willfredy, F5 mostra o teu estilo, o desafio e a missão, F11 troca entre ecrã inteiro e janela e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
 
 Para criar a pasta do jogo para Windows, em `dist/EcoCity`, que corre sem Python:
 

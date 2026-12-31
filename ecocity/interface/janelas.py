@@ -106,6 +106,11 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
             "Escolhe um edifício em baixo e clica numa casa em destaque. Também podes poupar.",
         ),
         (
+            "Para crescer sem gastar terreno",
+            "Escolhe Melhorar e clica num edifício teu. Cada um melhora uma vez: uma habitação "
+            "passa a Prédio, e uma indústria quase deixa de poluir.",
+        ),
+        (
             "Para ganhar",
             f"Ao fim de {turnos} turnos, ganha a cidade com o maior IDS. "
             "A pior das seis áreas pesa mais, por isso não esqueças nenhuma.",
@@ -123,7 +128,8 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         (
             "Para ver a cidade",
             "Arrasta o mapa ou usa W A S D. A roda do rato aproxima. "
-            "C: a tua cidade. R: a do rival. T: as duas. Tab: painéis. F11: ecrã inteiro.",
+            "C: a tua cidade. R: a do rival. T: as duas. "
+            "M: mapas de calor. Tab: painéis. F11: ecrã inteiro.",
         ),
     )
     _paragrafos(ecra, textos, y)

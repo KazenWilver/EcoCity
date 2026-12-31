@@ -30,7 +30,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 
 - **Género:** estratégia por turnos, em 2D, vista isométrica.
 - **Modos:** humano contra o computador, computador contra computador, e cooperativo (humano e IA juntos).
-- **Duração:** 20 turnos por jogador, com uma acção em cada turno.
+- **Duração:** 20 turnos por jogador, com uma acção em cada turno. No jogo livre escolhe-se 10, 20, 30 ou 40.
 - **Cenário:** cidade fictícia inspirada na costa angolana: rio, mangal, época seca (cacimbo), paragens de candongueiro.
 - **Conselheiro:** o Willfredy, com o nome do autor do projecto. Explica por que razão algo corre mal.
 - **Competência que ensina:** pensamento sistémico, isto é, perceber que habitação, energia, água, transportes e ambiente dependem uns dos outros. Liga ao ODS 11 (cidades sustentáveis).
@@ -118,10 +118,10 @@ Uma ponte já construída liga as margens. As margens são disputadas: um mangal
 
 ### 3.2 Um turno
 
-1. O jogador 1 faz **uma acção**: construir, demolir ou poupar.
+1. O jogador 1 faz **uma acção**: construir, melhorar, demolir ou poupar.
 2. O jogador 2 faz o mesmo.
 3. A cidade vive: cidadãos deslocam-se, consome-se água e energia, a poluição espalha-se, cobram-se impostos.
-4. Pode ocorrer um evento (seca, avaria, festa do bairro).
+4. Pode ocorrer um evento (chuva, neve, seca, avaria, festa do bairro).
 5. Actualizam-se os indicadores e verifica-se se a partida acabou.
 
 **Construir inclui a estrada.** O jogo calcula a ligação mais barata à rede viária e soma-a ao custo. O jogador não desenha estradas à mão, e a pesquisa passa a ser parte necessária do jogo.
@@ -142,7 +142,7 @@ Uma ponte já construída liga as margens. As margens são disputadas: um mangal
 | Paragem | 40 | 2 | −1 | 0 | 0 | 1 | 0 |
 | Centro de reciclagem | 100 | 3 | −2 | −1 | 0 | 3 | −5 |
 
-Economia inicial: **600 moedas**; por turno, **+3 por morador** e **+10 por morador empregado** (era +6; mudou na Parte 4, porque só trabalhadores e famílias procuram emprego); estrada a 5 por casa.
+Economia inicial: **350 moedas**; por turno, **+2 por morador** e **+4 por morador empregado**; rendimento de **+70 por indústria** e **+15 por centro de reciclagem**; estrada a 5 por casa. Até à Parte 12 eram 600 moedas, +3 e +10, sem rendimento (`DECISOES.md`, 18.3).
 
 **Verificação já feita.** Uma cidade completa de 20 edifícios (6 habitações, 2 comércios, 1 indústria, 1 central, 2 solares, 2 ETA, 2 parques e 1 de cada um dos restantes) custa 1710 moedas e fecha com saldo positivo: energia +5, água +6, 24 moradores, 31 empregos. Numa simulação simplificada (sem mapa, 10 moedas de estrada por edifício, 4000 partidas), uma boa ordem de construção completa os 20, e construir ao acaso fica em média nos 6,5. Ou seja, é possível mas exige decidir bem. A calibração final é na Parte 10, já com o simulador real.
 
@@ -187,8 +187,8 @@ No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) 
 |:-:|---|---|:-:|---|
 | 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Aleatório |
 | 2 | Hora de Ponta | Transportes e distância ao trabalho | 15 | Utilidade |
-| 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 2 |
-| 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
+| 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 1 |
+| 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 1, e missões adaptadas |
 | 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
 **Nota da Parte 7.** Com profundidade 2, o Minimax joga quase igual ao de Utilidade (`DECISOES.md`, 12.4). O rival usa 3. A profundidade de cada nível decide-se na Parte 10.
@@ -322,7 +322,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 - **Treino:** partidas sem interface, com ε a diminuir. Base teórica: o mini tutorial do professor.
 - **Mudou na Parte 9:** a tabela só escolhe entre as áreas em que a lógica diz que falta algo (`DECISOES.md`, 14.3).
 
-**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face à curva de referência do nível. Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
+**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face ao do rival (até à Parte 12, face a uma curva de referência). Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
 
 ### 4.7 Raio-X da IA
 
@@ -671,7 +671,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Objectivo:** corrigir o que as experiências mostraram fraco e dar vida à cidade.
 
-**Inclui:** código dividido; melhorias de edifícios, rendimento da indústria, chuva e neve; desafio face ao rival; classificador com dados novos; rival que pensa na tua vez; casas que evoluem, dia e noite, mapas de calor; resultados animados; opções, gráfico final, estrelas e dificuldade.
+**Inclui:** código dividido; melhorias de edifícios, rendimento da indústria, chuva e neve; desafio face ao rival; classificador com dados novos; rival que pensa na tua vez (medido e recusado); casas que evoluem, dia e noite, mapas de calor; resultados animados; opções, gráfico final, estrelas e dificuldade.
 
 **Validação:**
 - [ ] Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos 25 % das cidades vencedoras
