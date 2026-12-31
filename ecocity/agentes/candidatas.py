@@ -8,10 +8,12 @@ from ecocity.agentes.sitios import Sitios
 from ecocity.csp.plano_urbano import montar
 from ecocity.csp.resolvedor import resolver
 from ecocity.logica.conhecimento import EVITA, Base
-from ecocity.logica.conselheira import Parecer, aconselhar
-from ecocity.nucleo.accoes import Accao, Construir, Demolir, Poupar
+from ecocity.logica.conselheiro import Parecer, aconselhar
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
+from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.estado import Estado
-from ecocity.nucleo.mapa import Casa, distancia
+
+CASA = "habitacao"
 
 
 def planear(estado: Estado, parecer: Parecer, sitios: Sitios) -> PlanoDoRival | None:
@@ -50,14 +52,16 @@ def tipos_a_pagar(
 
 def _demolir(estado: Estado, sitios: Sitios) -> list[Demolir]:
     """O edifício próprio que mais polui o ar das habitações, se houver."""
-    catalogo, alcance = estado.regras.edificios, estado.regras["ar"]["alcance"]
+    meus = [casa for casa, _ in estado.do_jogador(estado.jogador)]
+    pior = max(meus, key=sitios.estraga, default=None)
+    return [Demolir(pior)] if pior and sitios.estraga(pior) > 0 else []
 
-    def estraga(casa: Casa, tipo: str) -> float:
-        proximas = (max(0, alcance - distancia(h, casa)) for h in sitios.habitacoes)
-        return catalogo[tipo].poluicao * sum(proximas)
 
-    pior = max(estado.do_jogador(estado.jogador), key=lambda par: estraga(*par), default=None)
-    return [Demolir(pior[0])] if pior and estraga(*pior) > 0 else []
+def melhorias(estado: Estado, parecer: Parecer, sitios: Sitios) -> Iterator[Melhorar]:
+    """Uma por tipo de edifício: primeiro as que a lógica aconselha, depois as outras."""
+    pedidas = [c.tipo for c in parecer.a_melhorar]
+    for tipo in (*pedidas, *(t for t in estado.regras.melhorias if t not in pedidas)):
+        yield from (Melhorar(casa) for casa in sitios.por_melhorar(tipo)[:1])
 
 
 def gerar(
@@ -80,6 +84,11 @@ def gerar(
     def construcoes() -> Iterator[Construir]:
         """O que a lógica pede, em vários sítios. Depois, os outros edifícios."""
         pedidos, outros = tipos_a_pagar(estado, parecer, esperados)
+        if not balanco(estado, estado.jogador).lugares:
+            # Sem gente o IDS é sempre zero: sem esta jogada, poupar ganhava a todas as outras.
+            pagavel = estado.cidades[estado.jogador].saldo >= estado.regras.edificios[CASA].custo
+            pedidos = [CASA] * pagavel + [t for t in pedidos if t != CASA]
+            outros = [t for t in outros if t != CASA]
         por_tipo = [casas_para(tipo) for tipo in pedidos]
         for _ in range(opcoes["casas_por_tipo"]):
             for casas in por_tipo:
@@ -87,7 +96,11 @@ def gerar(
         sobras = [c for tipo in outros for c in islice(casas_para(tipo), 1)]
         yield from sorted(sobras, key=lambda c: -sitios.pontos(c.tipo, c.casa))
 
-    fixas = [*_demolir(estado, sitios), Poupar()]
+    fixas = [
+        *islice(melhorias(estado, parecer, sitios), opcoes["max_melhorias"]),
+        *_demolir(estado, sitios),
+        Poupar(),
+    ]
     lugares = max(0, opcoes["max_candidatas"] - len(fixas))
     return [*islice(construcoes(), lugares), *fixas]
 

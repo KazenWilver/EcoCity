@@ -63,10 +63,10 @@ PASSOS = (
     ),
     Passo(
         "Pede ajuda",
-        "A Kianda vê a cidade toda e diz o que falta. Carrega nela, "
+        "{Quem} vê a cidade toda e diz o que falta. Carrega na figura, "
         "e depois num conselho para saber porquê.",
-        "kianda",
-        lambda sessao: sessao.kianda_usada,
+        "conselheiro",
+        lambda sessao: sessao.conselheiro_usado,
     ),
     Passo(
         "Agora és tu",

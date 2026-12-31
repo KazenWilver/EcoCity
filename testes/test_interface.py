@@ -5,7 +5,7 @@ import random
 import pygame
 import pytest
 
-from ecocity.interface import inicio, janelas, kianda, mapa, menu
+from ecocity.interface import conselheiro, conselheiros, inicio, janelas, mapa, menu
 from ecocity.interface.app import App
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.disposicao import (
@@ -17,7 +17,7 @@ from ecocity.interface.disposicao import (
     linha_do_conselho,
     linha_do_plano,
 )
-from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sessao import CONSELHEIRO, DEMOLIR, HUMANO, MELHORAR, PLANEAR, POUPAR, Sessao
 from ecocity.interface.sprites import icone
 from ecocity.nucleo.regras import Regras
 from testes.fabrica import REGRAS, espelhar, habitada
@@ -138,12 +138,12 @@ def test_plano_sem_solucao_desenha_se(ecra):
 DOENTE = [("habitacao", (4, 5)), ("habitacao", (6, 5)), ("industria", (5, 4))]
 
 
-def test_perguntar_porque_a_kianda_com_o_rato(ecra):
+def test_perguntar_porque_o_conselheiro_com_o_rato(ecra):
     app = nova_app()
     comecar(app)
     app.sessao._mudar(habitada(DOENTE))
     antes = app.sessao.estado
-    clicar(app, app.disposicao.botoes[KIANDA].center)
+    clicar(app, app.disposicao.botoes[CONSELHEIRO].center)
     app.desenhar(ecra)
     conversa = app.sessao.conversa
     clinica = [c.tipo for c in conversa.visiveis].index("clinica")
@@ -152,7 +152,7 @@ def test_perguntar_porque_a_kianda_com_o_rato(ecra):
     app.desenhar(ecra)
     clicar(app, SEGUINTE.center)
     assert conversa.lugar == (2, 2)
-    risco = next(li for li in kianda.linhas_do_porque(conversa) if li.regra == "R2")
+    risco = next(li for li in conselheiro.linhas_do_porque(conversa) if li.regra == "R2")
     clicar(app, risco.rect.center)
     assert conversa.porque.facto.predicado == "RiscoSaude"
     app.desenhar(ecra)
@@ -174,12 +174,12 @@ def test_todas_as_explicacoes_cabem_no_painel(ecra):
             app.sessao.conversa = conversa = Conversa(app.sessao.parecer)
             for conselho in conversa.parecer.conselhos:
                 conversa.abertos = [(conselho.factos[0], 0)]
-                linhas = kianda.linhas_do_porque(conversa)
+                linhas = conselheiro.linhas_do_porque(conversa)
                 assert linhas[-1].rect.bottom <= SEGUINTE.y
                 for linha in linhas:
                     if linha.dobrada:
                         conversa.aprofundar(linha.facto)
-                        assert len(kianda.linhas_do_porque(conversa)) > 1
+                        assert len(conselheiro.linhas_do_porque(conversa)) > 1
                         dobradas += 1
                         break
             app.desenhar(ecra)
@@ -199,9 +199,12 @@ def test_casas_e_posicoes_correspondem():
 
 def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
     app = nova_app()
-    assert set(app.disposicao.botoes) == {*REGRAS.edificios, PLANEAR, KIANDA, DEMOLIR, POUPAR}
+    assert set(app.disposicao.botoes) == {
+        *(*REGRAS.edificios, PLANEAR, CONSELHEIRO, MELHORAR, DEMOLIR, POUPAR)
+    }
     for escolha in app.disposicao.botoes:
-        assert icone(escolha, 40).get_size() == (40, 40)
+        figura = conselheiros.actual().id if escolha == CONSELHEIRO else escolha
+        assert icone(figura, 40).get_size() == (40, 40)
         assert len(menu.dica_edificio(app.sessao, escolha)) > 1
 
 

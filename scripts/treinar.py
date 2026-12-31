@@ -16,6 +16,7 @@ from ecocity.aprendizagem.historico import ENTRADAS
 from ecocity.aprendizagem.modelo import FICHEIRO
 from ecocity.aprendizagem.treino import (
     ARVORE,
+    FAMILIA_DE_FORA,
     MLP,
     REFERENCIA,
     REGRESSAO,
@@ -47,6 +48,10 @@ def _mostrar(treino: Treino) -> None:
         for nome, resultado in ficha["resultados"].items():
             notas = "".join(f"{resultado[conjunto][t]['f1']:8.2f}" for t in turnos)
             print(f"  {NOMES[nome]:20}{notas}   {resultado['variante']}")
+    print("\nA prever uma família que ficou de fora do treino: F1 macro")
+    for nome, resultado in ficha["resultados"].items():
+        if FAMILIA_DE_FORA in resultado:
+            print(f"  {NOMES[nome]:20}{resultado[FAMILIA_DE_FORA]:8.3f}")
     print(f"\nEscolhido: {NOMES[ficha['escolhido']]}")
     print("\nMatriz de confusão, família nova, turno 10 (linha: verdade; coluna: resposta)")
     print(" " * 16 + "".join(f"{e[:12]:>14}" for e in ficha["estilos"]))
@@ -68,7 +73,7 @@ def main(argumentos: Iterable[str] | None = None) -> None:
     )
     _mostrar(treino)
     if opcoes.arvore:
-        print("\n" + export_text(treino.modelos[ARVORE], feature_names=list(ENTRADAS)))
+        print("\n" + export_text(treino.modelos[ARVORE].modelo, feature_names=list(ENTRADAS)))
     if opcoes.guardar:
         opcoes.ficheiro.parent.mkdir(exist_ok=True)
         texto = json.dumps(treino.ficha, ensure_ascii=False, indent=1)

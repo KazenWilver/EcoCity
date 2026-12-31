@@ -1,9 +1,9 @@
-# Base de conhecimento da Kianda. Ver docs/DECISOES.md, secção 11.
+# Base de conhecimento do Willfredy. Ver docs/DECISOES.md, secção 11.
 #
 # Uma regra:  nome = "Premissa(x) e Premissa(x, y) => Conclusao(y)"
 #   - uma só letra minúscula é uma variável; tudo o resto é um nome fixo
 #   - o que a percepção sabe dizer está em ecocity/logica/percepcao.py
-#   - conselhos: Urgente(t, x), Recomenda(t, x), Evita(t, d) e Poupa(t, d)
+#   - conselhos: Urgente(t, x), Recomenda(t, x), Melhora(t, x), Evita(t, d) e Poupa(t, d)
 #
 # Letras usadas:  h habitação   f edifício que polui   d cidade   v cidade vizinha
 #                 t edifício a construir   s serviço   p perfil de cidadão   r recurso
@@ -61,6 +61,16 @@ R30 = "Urgente(t, x) e Caro(t, d) e GanhaDinheiro(d) => Poupa(t, d)"
 R31 = "Vem(seca) e SemFolga(agua, d) => Recomenda(eta, d)"
 R32 = "Vem(avaria) e SemFolga(energia, d) => Recomenda(parque_solar, d)"
 
+# Melhorar o que já existe
+R33 = "Defice(r, d) e DaMais(t, r) e PodeMelhorar(t, d) => Melhora(t, d)"
+R34 = "Prejudica(d, rio) e Emite(t) e PodeMelhorar(t, d) => Melhora(t, d)"
+R35 = "Prejudica(d, rio) e Limpa(t) e PodeMelhorar(t, d) => Melhora(t, d)"
+R36 = "MalServido(h, s) e ChegaMelhorado(s, h) e PodeMelhorar(s, d) => Melhora(s, h)"
+R37 = "Vem(e) e SemFolga(r, d) e DaMais(t, r) e PodeMelhorar(t, d) => Melhora(t, d)"
+
+# A indústria rende dinheiro: vale a pena com gente para lá trabalhar e um rio que aguente
+R38 = "PoucoDinheiro(d) e Vive(trabalhador, h) e PoluicaoBaixa(d) e RioEstavel(rio) => Recomenda(industria, d)"
+
 # Como se diz cada facto. {0} é o primeiro argumento, {1} o segundo.
 [frases]
 ArFraco = "o ar de {0} é fraco"
@@ -85,10 +95,15 @@ Caro = "{0} custa mais do que há em caixa"
 PodePagar = "há dinheiro para {0}"
 PerdeDinheiro = "{0} perde dinheiro"
 GanhaDinheiro = "{0} ganha dinheiro"
+PoucoDinheiro = "{0} tem pouco dinheiro"
 DinheiroAcaba = "o dinheiro está a acabar"
 Vizinha = "{0} e {1} partilham o rio"
 Vem = "vem aí {0}"
 SemFolga = "não há {0} de sobra"
+PodeMelhorar = "há {0} por melhorar, e dinheiro para isso"
+DaMais = "melhorar {0} dá mais {1}"
+Limpa = "{0} limpa o ar"
+ChegaMelhorado = "com a melhoria, {0} já serve {1}"
 ArPoluido = "o ar de {0} está poluído"
 RiscoSaude = "há risco de saúde em {0}"
 Prejudica = "{0} está a prejudicar {1}"
@@ -99,6 +114,7 @@ Urgente = "é urgente construir {0} para {1}"
 Recomenda = "convém construir {0} para {1}"
 Evita = "convém evitar {0}"
 Poupa = "convém poupar para {0}"
+Melhora = "convém melhorar {0}"
 
 # O nome de cada coisa dentro de uma frase.
 [nomes]
@@ -125,3 +141,5 @@ familia = "uma família"
 seca = "uma seca"
 avaria = "uma avaria na rede"
 festa = "uma festa do bairro"
+chuva = "a chuva"
+neve = "a neve"

@@ -69,7 +69,7 @@ def jogar(tarefa: tuple[str, str, object, int]) -> Partida:
     adapta = parte == PESSOA and opcao
     pessoa = criar(quem, base, semente) if parte == FORCAS else criar_pessoa(quem, semente)
     rival = criar("minimax", base, semente, modelo=modelo if adapta else None)
-    segue = Acompanhamento(regras, base, 0, modelo)
+    segue = Acompanhamento(regras, base, 0, modelo, adapta=bool(adapta))
     if parte == FORCAS:
         rival.forca = next(n for n in ler_forcas(regras) if n.id == opcao)
 

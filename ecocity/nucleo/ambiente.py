@@ -8,8 +8,7 @@ from ecocity.nucleo.mapa import Casa, Zona, distancia
 def _emissoes(estado: Estado) -> list[tuple[Casa, int]]:
     """Só os edifícios que poluem ou limpam. Faz-se uma vez por estado."""
     if "emissoes" not in estado.memo:
-        tipos = estado.regras.edificios
-        todas = ((casa, tipos[e.tipo].poluicao) for casa, e in estado.edificios.items())
+        todas = ((casa, estado.dados(casa).poluicao) for casa in estado.edificios)
         estado.memo["emissoes"] = [par for par in todas if par[1]]
     return estado.memo["emissoes"]
 
@@ -31,10 +30,14 @@ def qualidade_ar(estado: Estado, casa: Casa) -> float:
     return max(0.0, 100.0 - perda)
 
 
+def poluicao_da_cidade(estado: Estado, jogador: int) -> int:
+    """O que uma cidade emite, menos o que limpa. Pode ser negativo."""
+    return sum(e for casa, e in _emissoes(estado) if estado.edificios[casa].dono == jogador)
+
+
 def poluicao_total(estado: Estado) -> int:
     """Emissões menos absorção das duas cidades; é o que chega ao rio."""
-    tipos = estado.regras.edificios
-    return max(0, sum(tipos[e.tipo].poluicao for e in estado.edificios.values()))
+    return max(0, sum(emissao for _, emissao in _emissoes(estado)))
 
 
 def _ritmo_do_rio(estado: Estado) -> float:

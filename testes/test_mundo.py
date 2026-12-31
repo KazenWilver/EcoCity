@@ -7,9 +7,11 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.interface import guardada, inicio, mapa, passeio, sprites, tinta
-from ecocity.interface.app import App, criar_montra
+from ecocity.interface.app import App
 from ecocity.interface.camara import FOLGA, LADOS, Camara
 from ecocity.interface.disposicao import ALTURA, INDICADORES, LARGURA, MENU, MINIMAPA, medidas
+from ecocity.interface.livre import JogoLivre
+from ecocity.interface.montra import criar_montra
 from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
 from ecocity.interface.terreno import Terreno, mascara
 from ecocity.interface.vida import CHAMINES, Vida
@@ -157,12 +159,21 @@ def test_ha_imagem_para_tudo_o_que_o_jogo_desenha():
         for x in range(4):
             for rua_em_baixo in (True, False):
                 for margem in (True, False):
-                    nomes.add(sprites.do_edificio(tipo, (x, 1), rua_em_baixo, margem))
+                    for melhorado in (True, False):
+                        nome = sprites.do_edificio(tipo, (x, 1), rua_em_baixo, margem, melhorado)
+                        nomes.add(nome)
     nomes |= {sprites.da_pessoa(p, n) for p in REGRAS.perfis for n in range(40)}
     nomes |= {f"edificios/{nome}" for nome in CHAMINES}
     assert nomes <= set(sprites.indice())
     for nome in sprites.indice():
         assert sprites._original(nome).get_width() > 0
+
+
+def test_todas_as_melhorias_se_veem():
+    for tipo in REGRAS.melhorias:
+        antes = sprites._original(sprites.do_edificio(tipo, (1, 1), True))
+        depois = sprites._original(sprites.do_edificio(tipo, (1, 1), True, melhorado=True))
+        assert pygame.image.tobytes(antes, "RGBA") != pygame.image.tobytes(depois, "RGBA")
 
 
 def test_so_deita_fumo_quem_polui():
@@ -274,7 +285,7 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
     ficheiro = tmp_path / "partida.json"
     sessao = Sessao(REGRAS, 1, 0, ficheiro_da_partida=ficheiro)
     app = App(sessao, 400)
-    sessao.jogar_contra("reactivo", 5, "grande")
+    sessao.jogar_contra("reactivo", 5, JogoLivre("grande", 30))
     app._entrar_no_jogo()
     assert app.disposicao.mapa.colunas == 30
     pessoa = criar("reactivo", sessao.base, 1)
@@ -285,7 +296,7 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
             sessao.passar_tempo(1000)
     app.desenhar(pygame.Surface((LARGURA, ALTURA)))
     outra = Sessao(REGRAS, 9, 0, ficheiro_da_partida=ficheiro)
-    assert outra.guardada.tamanho == "grande"
+    assert outra.guardada.livre == JogoLivre("grande", 30)
     assert outra.continuar()
     assert outra.estado == sessao.estado
     while not sessao.acabou:
@@ -293,21 +304,21 @@ def test_partida_inteira_na_cidade_grande(tmp_path):
             sessao._jogar(pessoa.escolher(sessao.estado))
         else:
             sessao.passar_tempo(1000)
-    assert sessao.regras.turnos == 35
+    assert sessao.regras.turnos == 30
     # Um nível, a seguir, volta ao tamanho de sempre.
     sessao.jogar_nivel("bairro_novo", 1)
     app._entrar_no_jogo()
     assert app.disposicao.mapa == REGRAS.mapa
 
 
-def test_uma_partida_guardada_antes_de_haver_tamanhos_ainda_serve(tmp_path):
+def test_uma_partida_de_outra_versao_das_regras_nao_se_continua(tmp_path):
     ficheiro = tmp_path / "partida.json"
     sessao = Sessao(REGRAS, 1, 0, ficheiro_da_partida=ficheiro)
     sessao.escolher("poupar")
     texto = ficheiro.read_text(encoding="utf-8")
-    assert '"tamanho": "normal", ' in texto
-    ficheiro.write_text(texto.replace('"tamanho": "normal", ', ""), encoding="utf-8")
-    assert guardada.ler(ficheiro).tamanho == "normal"
+    assert guardada.ler(ficheiro)
+    ficheiro.write_text(texto.replace('"versao": 3', '"versao": 2'), encoding="utf-8")
+    assert guardada.ler(ficheiro) is None
 
 
 def test_as_imagens_vao_no_executavel():

@@ -12,8 +12,8 @@ from ecocity.aprendizagem.qlearning import Tabela
 from ecocity.aprendizagem.situacao import QUANTAS, RESPOSTAS, resumir
 from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import Parecer, aconselhar
-from ecocity.nucleo.accoes import Accao, Construir, Poupar
+from ecocity.logica.conselheiro import Parecer, aconselhar
+from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 
 # As acções do Q-learning. Mudá-las obriga a treinar outra vez.
@@ -61,20 +61,30 @@ def carregar_tabela(limites: dict, ficheiro: Path = FICHEIRO) -> Tabela | None:
 
 def areas_em_falta(parecer: Parecer) -> list[int]:
     """As áreas em que a lógica pede algum edifício. Se não pedir nada, todas."""
-    pedidos = {c.tipo for c in parecer.a_construir}
+    pedidos = {c.tipo for c in parecer.a_seguir}
     faltam = [i for i, tipos in enumerate(PRIORIDADES.values()) if pedidos & set(tipos)]
     return faltam or list(range(len(AREAS)))
 
 
 def cumprir(estado: Estado, area: str, parecer: Parecer) -> Accao:
-    """Um edifício desta área na melhor casa. Sem dinheiro ou sem sítio, poupa."""
+    """Um edifício desta área na melhor casa, ou uma melhoria. Sem dinheiro ou sítio, poupa."""
     sitios = Sitios(estado)
     pedidos, outros = tipos_a_pagar(estado, parecer)
-    for tipo in (t for t in (*pedidos, *outros) if t in PRIORIDADES[area]):
-        for casa in sitios.melhores(tipo):
-            if not sitios.tranca(casa):
-                return Construir(tipo, casa)
-    return Poupar()
+
+    def construir(tipos: list[str]) -> Accao | None:
+        for tipo in (t for t in tipos if t in PRIORIDADES[area]):
+            for casa in sitios.melhores(tipo):
+                if not sitios.tranca(casa):
+                    return Construir(tipo, casa)
+        return None
+
+    def melhorar() -> Accao | None:
+        for conselho in parecer.a_melhorar:
+            if conselho.tipo in PRIORIDADES[area] and (casas := sitios.por_melhorar(conselho.tipo)):
+                return Melhorar(casas[0])
+        return None
+
+    return construir(pedidos) or melhorar() or construir(outros) or Poupar()
 
 
 class Aprendiz(Agente):

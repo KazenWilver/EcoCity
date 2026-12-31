@@ -12,7 +12,7 @@ from ecocity.agentes.populacao import povoar
 from ecocity.csp.plano_urbano import ORCAMENTO, montar, ruas_possiveis
 from ecocity.csp.resolvedor import resolver
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import (
     AccaoIlegal,
     Construir,

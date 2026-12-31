@@ -7,6 +7,7 @@ não entram em nenhuma conta do jogo.
 from dataclasses import dataclass, field
 from random import Random
 
+from ecocity.interface.ambiente import Ambiente
 from ecocity.interface.passeio import Andar, ao_longo
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa, Zona
@@ -18,12 +19,15 @@ MORADORES_POR_CARRO = 5
 CRESCER_MS = 420  # quanto demora um edifício a aparecer
 FUMO_MS, PO_MS, PAPEL_MS = 2600, 700, 1800
 MAX_GRAOS = 320
+TEXTO_MS = 2600
 RIO_SEM_BARCOS = 35  # com o rio pior do que isto, ninguém pesca
 
 # De onde sai o fumo em cada imagem, em partes do lado, a contar do meio da casa.
 CHAMINES = {
     "central_gasoleo_1_0": ((-0.02, 0.65), (0.27, 0.65)),
     "central_gasoleo_1_90": ((0.02, 0.63), (0.05, 0.72)),
+    "central_gasoleo_1m_0": ((-0.02, 0.65), (0.27, 0.58)),
+    "central_gasoleo_1m_90": ((0.02, 0.63), (0.05, 0.70)),
     "industria_1_0": ((0.01, 0.46), (0.10, 0.53), (0.23, 0.58)),
     "industria_1_90": ((-0.08, 0.67), (0.04, 0.61), (0.15, 0.55)),
     "industria_2_0": ((-0.23, 0.60), (-0.12, 0.55)),
@@ -72,19 +76,32 @@ class Barco:
 
 
 @dataclass
+class Flutuante:
+    """Umas linhas a subir de um edifício, com ``True`` nas boas notícias."""
+
+    casa: Casa
+    linhas: list[tuple[str, bool]]
+    dura: float = TEXTO_MS
+    idade: float = 0
+
+
+@dataclass
 class Vida:
     acaso: Random = field(default_factory=lambda: Random(7))
     carros: list[Carro] = field(default_factory=list)
     barcos: list[Barco] = field(default_factory=list)
     graos: list[Grao] = field(default_factory=list)
     relogio: float = 0
+    ambiente: Ambiente = field(default_factory=Ambiente)
+    textos: list[Flutuante] = field(default_factory=list)
     _nascidos: dict[Casa, float] = field(default_factory=dict)
-    _vistos: dict[Casa, str] | None = None
+    _vistos: dict[Casa, tuple[str, bool]] | None = None
     _estado: Estado | None = None
 
     def limpar(self) -> None:
         self.carros, self.barcos, self.graos = [], [], []
         self._nascidos, self._vistos, self._estado = {}, None, None
+        self.ambiente, self.textos = Ambiente(), []
 
     def tamanho(self, casa: Casa) -> float:
         """Quanto do edifício já apareceu. Passa um pouco do certo e volta, como uma mola."""
@@ -98,6 +115,10 @@ class Vida:
         self.relogio += ms
         if estado is not self._estado:
             self._mudou(estado)
+        self.ambiente.passar_tempo(ms)
+        for texto in self.textos:
+            texto.idade += ms
+        self.textos = [t for t in self.textos if t.idade < t.dura]
         self._andar_carros(estado, ms)
         self._andar_barcos(ms)
         self._soprar(estado, ms, imagens)
@@ -110,9 +131,9 @@ class Vida:
     # Edifícios que aparecem e desaparecem
 
     def _mudou(self, estado: Estado) -> None:
-        agora = {casa: e.tipo for casa, e in estado.edificios.items()}
+        agora = {casa: (e.tipo, e.melhorado) for casa, e in estado.edificios.items()}
         if self._vistos is not None:
-            for casa in agora.keys() - self._vistos.keys():
+            for casa in (c for c in agora if agora[c] != self._vistos.get(c)):
                 self._nascidos[casa] = self.relogio
                 self._levantar_po(casa, (214, 196, 160))
             for casa in self._vistos.keys() - agora.keys():
@@ -121,6 +142,7 @@ class Vida:
             c: t for c, t in self._nascidos.items() if self.relogio - t < CRESCER_MS and c in agora
         }
         self._vistos, self._estado = agora, estado
+        self.ambiente.mudar(estado)
         self._acertar_carros(estado)
         self._acertar_barcos(estado)
 

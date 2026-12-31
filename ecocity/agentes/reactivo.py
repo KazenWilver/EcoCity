@@ -4,9 +4,9 @@ from time import perf_counter
 
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
-from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import Parecer, aconselhar
-from ecocity.nucleo.accoes import Accao, Construir, Poupar
+from ecocity.logica.conhecimento import MELHORA, Base
+from ecocity.logica.conselheiro import Parecer, aconselhar
+from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 
 
@@ -25,7 +25,10 @@ class Reactivo(Agente):
 
     def _reagir(self, estado: Estado, parecer: Parecer) -> Accao:
         sitios = Sitios(estado)
-        for conselho in parecer.a_construir:
-            if casas := sitios.melhores(conselho.tipo):
+        for conselho in parecer.a_seguir:
+            if conselho.grau == MELHORA:
+                if casas := sitios.por_melhorar(conselho.tipo):
+                    return Melhorar(casas[0])
+            elif casas := sitios.melhores(conselho.tipo):
                 return Construir(conselho.tipo, casas[0])
         return Poupar()

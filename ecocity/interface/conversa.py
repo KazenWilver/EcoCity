@@ -1,9 +1,9 @@
-"""A conversa com a Kianda: a lista de conselhos e o "Porquê?" de cada um. Não usa Pygame."""
+"""A conversa com o Willfredy: a lista de conselhos e o "Porquê?" de cada um. Não usa Pygame."""
 
 from itertools import takewhile
 from math import ceil
 
-from ecocity.logica.conselheira import Conselho, Parecer, Porque
+from ecocity.logica.conselheiro import Conselho, Parecer, Porque
 from ecocity.logica.termos import Atomo
 from ecocity.nucleo.mapa import Casa
 

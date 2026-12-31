@@ -11,9 +11,13 @@ max_candidatas = 8        # jogadas que compara em cada nível
 cortes_alfa_beta = true   # saltar ramos que já não podem ganhar
 max_nos_minimax = 250     # estados visitados até ficar com a resposta que já tem
 prazo_ms = 1200           # no jogo ao vivo, rede de segurança se o computador estiver lento
+max_melhorias = 2         # das candidatas, quantas podem ser melhorias
 casas_por_tipo = 2        # sítios diferentes para o mesmo edifício
 peso_rio = 0.1            # pontos por cada ponto de saúde do rio
 multa_saldo = 20          # pontos perdidos com saldo negativo
+peso_dinheiro = 0.02      # pontos por moeda que terá daqui a turnos_do_dinheiro
+turnos_do_dinheiro = 5
+reserva = 400             # daqui para cima, mais dinheiro já não vale nada
 saida_minima = 12         # casas livres que tem de deixar ao alcance da rua; a outra margem tem 11
 
 [equipa]                  # o parceiro do Salvar o Rio: quer subir a cidade mais fraca e o rio
@@ -40,11 +44,12 @@ longe_de_poluentes = ["habitacao", "escola"]
 perto_de_habitacao = ["escola", "clinica"]  # às distâncias de jogo.toml, [distancias]
 distancia_rio = 2         # máximo de uma estação de água até ao rio
 
-[logica]                   # quando é que a Kianda acha que algo está mal
+[logica]                   # quando é que o Willfredy acha que algo está mal
 ar_fraco = 70             # nota do ar de uma habitação, de 0 a 100: mal se for menos
 poluicao_alta = 5         # emissões de uma cidade por turno: mal se forem mais
 defice_grave = 0.5        # parte da procura que é satisfeita: grave se for menos
 trajecto_longo = 12       # custo de um trajecto: longo a partir daqui
+pouco_dinheiro = 400      # moedas em caixa: pouco se for menos
 turnos_de_reserva = 3     # o dinheiro está a acabar se não durar isto
 interesse = 0.5           # um perfil precisa de um destino a partir deste valor
 
@@ -94,10 +99,11 @@ carta = "Queres uma cidade sem pontos fracos. Para ti, primeiro está sempre o q
 [desafio]                 # D, de 0 a 1: quanto o rival se esforça contra ti
 inicio = 0.5
 passo = 0.05              # quanto muda no fim de cada turno
-margem = 5                # pontos de IDS acima ou abaixo da curva até D mudar
-# IDS médio dos jogadores simulados no fim de cada turno, com o mapa vazio no começo.
+margem = 5                # pontos de IDS de diferença até D mudar
+# Contra o Minimax, compara-se com a cidade dele. Contra os outros, com esta curva: o IDS
+# médio dos jogadores simulados no fim de cada turno, com o mapa vazio no começo.
 # Sai de scripts/gerar_dados.py.
-curva = [13, 24, 35, 44, 49, 53, 58, 60, 62, 64, 65, 65, 65, 66, 66, 66, 66, 66, 66, 67]
+curva = [12, 23, 32, 37, 39, 40, 40, 40, 42, 42, 42, 43, 43, 44, 44, 44, 45, 45, 45, 46]
 
 # Do mais fraco ao mais forte. Sobe para uma força quando D chega a "sobe",
 # e só desce quando D cai abaixo de "desce". Com um só limite, saltava a toda a hora.
@@ -105,13 +111,13 @@ curva = [13, 24, 35, 44, 49, 53, 58, 60, 62, 64, 65, 65, 65, 66, 66, 66, 66, 66,
 
 [forcas.calmo]
 nome = "Calmo"
-profundidade = 2
-folga = 10
+profundidade = 1
+folga = 30
 
 [forcas.normal]
 nome = "Normal"
 profundidade = 2
-folga = 3
+folga = 6
 sobe = 0.40
 desce = 0.25
 

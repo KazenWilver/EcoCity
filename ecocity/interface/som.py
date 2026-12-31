@@ -25,6 +25,11 @@ class Som:
     def quantos(self) -> int:
         return len(self._sons)
 
+    def mudar_volume(self, volume: int) -> None:
+        """De 0 a 100."""
+        for som in self._sons.values():
+            som.set_volume(volume / 100)
+
     def tocar(self, nomes: list[str]) -> None:
         """Um de cada vez: o último é o mais importante."""
         if self.ligado and nomes and (som := self._sons.get(nomes[-1])):

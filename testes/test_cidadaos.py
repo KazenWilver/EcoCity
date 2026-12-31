@@ -181,8 +181,8 @@ def test_quem_sai_nao_e_substituido():
     estado = habitada(SO_HABITACAO, turno=1)  # procura 5, quatro lugares
     cidade = replace(estado.cidades[0], moradores=estado.cidades[0].moradores[:1], sairam=3)
     depois = viver_turno(replace(estado, cidades=(cidade, estado.cidades[1])))
-    # No turno 2 a procura é 6 e já vieram 4: só chegam 2, com números novos.
-    assert [c.numero for c in depois.cidades[0].moradores] == [1, 5, 6]
+    # No turno 2 a procura é 7 e já vieram 4: só chegam 3, com números novos.
+    assert [c.numero for c in depois.cidades[0].moradores] == [1, 5, 6, 7]
 
 
 def test_habitacao_nova_enche_se_logo():
@@ -192,12 +192,12 @@ def test_habitacao_nova_enche_se_logo():
 
 
 def test_demolir_habitacao_muda_quem_couber_e_o_resto_sai():
-    estado = habitada([("habitacao", (6, 5)), ("habitacao", (5, 5))], turno=2)  # 6 moradores
+    estado = habitada([("habitacao", (6, 5)), ("habitacao", (5, 5))], turno=2)  # 7 moradores
     ocupadas = {c.habitacao for c in estado.cidades[0].moradores}
     assert ocupadas == {(6, 5), (5, 5)}
     depois = aplicar_accao(estado, Demolir((6, 5))).cidades[0]
     assert {c.habitacao for c in depois.moradores} == {(5, 5)}
-    assert (len(depois.moradores), depois.sairam) == (4, 2)
+    assert (len(depois.moradores), depois.sairam) == (4, 3)
 
 
 # Garantias

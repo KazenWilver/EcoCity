@@ -4,10 +4,10 @@ from functools import lru_cache
 
 import pygame
 
-from ecocity.interface import sprites, tema, tinta
+from ecocity.interface import calor, movimento, sprites, tema, tempo, tinta
 from ecocity.interface.disposicao import EVENTO, MINIMAPA, Disposicao
 from ecocity.interface.passeio import Andar, Passeio
-from ecocity.interface.sessao import DEMOLIR, Quem, Sessao
+from ecocity.interface.sessao import NO_QUE_HA, Quem, Sessao
 from ecocity.interface.sprites import PASSOS
 from ecocity.interface.terreno import FUNDURA, Terreno, acaso
 from ecocity.interface.vida import Vida, e_margem
@@ -18,7 +18,15 @@ VEU = (12, 26, 30, 120)
 PODE = (255, 250, 214, 70)
 PESSOA = 0.84  # do tamanho da folha: maiores, tapavam as portas
 PASSADAS = 14  # imagens da passada por casa andada
-SEM_LUZ = (120, 124, 150)
+SEM_LUZ = (146, 150, 174)
+CONTENTES, TRISTES = 0.72, 0.42  # satisfação com que uma casa ganha jardim ou fica ao abandono
+ABANDONO = (196, 176, 152)
+# Onde ficam as plantas de cada casa: na beira da frente, dos dois lados.
+CANTEIROS = ((0.94, 0.16), (0.94, 0.84), (0.16, 0.94), (0.84, 0.94))
+JARDIM = ("natureza/flor_1", "natureza/arbusto_1", "natureza/flor_2", "natureza/arbusto_1")
+ERVAS = ("natureza/erva_1", "natureza/capim", "natureza/erva_2", "natureza/capim")
+SEM_VALOR = (70, 78, 96, 190)  # edifícios de que este mapa não fala
+CALOR = ((206, 66, 52), (250, 204, 84), (58, 168, 150))  # de mau a bom
 
 # Uma coisa em pé: a soma da coluna com a linha diz o que fica à frente de quê.
 EmPe = tuple[float, sprites.Imagem, tuple[int, int]]
@@ -76,15 +84,17 @@ def _rua_nova(ecra, disposicao: Disposicao, casa: Casa) -> None:
 # Edifícios
 
 
-def imagem_do_edificio(estado: Estado, tipo: str, casa: Casa) -> str:
+def imagem_do_edificio(estado: Estado, tipo: str, casa: Casa, melhorado: bool = False) -> str:
     """A porta fica virada para uma rua que se veja: a de baixo à esquerda ou à direita."""
     x, y = casa
     para_a_linha = (x, y + 1) in estado.estradas or (x + 1, y) not in estado.estradas
-    return sprites.do_edificio(tipo, casa, para_a_linha, e_margem(estado, casa))
+    return sprites.do_edificio(tipo, casa, para_a_linha, e_margem(estado, casa), melhorado)
 
 
 def imagens(estado: Estado) -> dict[Casa, str]:
-    return {c: imagem_do_edificio(estado, e.tipo, c) for c, e in estado.edificios.items()}
+    return {
+        c: imagem_do_edificio(estado, e.tipo, c, e.melhorado) for c, e in estado.edificios.items()
+    }
 
 
 def _bandeira(ecra, disposicao: Disposicao, casa: Casa, dono: int, lado: int) -> None:
@@ -110,7 +120,7 @@ def edificio_em(disposicao: Disposicao, estado: Estado, ponto: tuple[int, int]) 
         edificio = estado.edificios.get(casa)
         if edificio is None:
             continue
-        nome = imagem_do_edificio(estado, edificio.tipo, casa)
+        nome = imagem_do_edificio(estado, edificio.tipo, casa, edificio.melhorado)
         figura, (ax, ay) = sprites.imagem(nome, disposicao.lado)
         meio = disposicao.meio(casa)
         dentro = (ponto[0] - meio[0] + ax, ponto[1] - meio[1] + ay)
@@ -145,6 +155,28 @@ def cidadao_em(disposicao: Disposicao, passeio: Passeio, rato) -> Quem | None:
 # O que está em pé
 
 
+def _janelas_acesas(vida: Vida) -> int:
+    """De 0 a 4. Na avaria apaga-se tudo, com uma tremura de vez em quando."""
+    acesas = round(4 * min(1.0, 1.6 * vida.ambiente.noite))
+    if vida.ambiente.apagao:
+        treme = int(vida.relogio / 90) % 29 in (0, 2) and not movimento.reduzido()
+        return min(acesas, 2) if treme else 0
+    return acesas
+
+
+def _a_porta(disposicao: Disposicao, casa: Casa, animo: float, cor: tuple) -> list[EmPe]:
+    """Flores em casa de gente contente, ervas altas onde se vive mal."""
+    if TRISTES <= animo < CONTENTES:
+        return []
+    plantas, coisas = JARDIM if animo >= CONTENTES else ERVAS, []
+    for i, (dx, dy) in enumerate(CANTEIROS):
+        nome = plantas[(i + casa[0]) % len(plantas)]
+        figura = sprites.a_luz(nome, round(disposicao.lado * 0.72), cor)
+        sitio = disposicao.camara.ponto(casa[0] + dx, casa[1] + dy)
+        coisas.append((sum(casa) + dx + dy + 0.02, figura, sitio))
+    return coisas
+
+
 def _em_pe(disposicao: Disposicao, sessao: Sessao, passeio: Passeio, vida: Vida) -> list[EmPe]:
     estado, lado, camara = sessao.estado_visto, disposicao.lado, disposicao.camara
     coisas: list[EmPe] = []
@@ -153,31 +185,50 @@ def _em_pe(disposicao: Disposicao, sessao: Sessao, passeio: Passeio, vida: Vida)
         j for j in (0, 1) if ao_vivo and sessao.resumos[j].indicadores.energia < 50
         and sessao.resumos[j].balanco.moradores
     }  # fmt: skip
+    ambiente = vida.ambiente
+    cor = ambiente.cor if ao_vivo else (255, 255, 255)
+    # Com um mapa de calor aberto, os edifícios deixam ver o chão.
+    alfa = 110 if sessao.mapa_de_calor else 255
+    acesas = _janelas_acesas(vida) if ao_vivo else 0
     for casa, nome in imagens(estado).items():
         tamanho = lado
         if ao_vivo and (parte := vida.tamanho(casa)) != 1:
             tamanho = max(8, 4 * round(lado * parte / 4))
-        tom = SEM_LUZ if estado.edificios[casa].dono in as_escuras else None
-        figura = sprites.imagem(nome, tamanho, 255, tom)
+        escura = estado.edificios[casa].dono in as_escuras
+        tom, brilho = SEM_LUZ if escura else None, 0 if escura else acesas
+        if ao_vivo and estado.edificios[casa].tipo == "habitacao":
+            animo = sessao.animo.get(casa)
+            if animo is None:
+                brilho = 0  # ainda ninguém vive aqui
+            elif animo < TRISTES:
+                tom, brilho = tom or ABANDONO, min(brilho, 1)
+            if animo is not None and tamanho == lado and not sessao.mapa_de_calor:
+                coisas += _a_porta(disposicao, casa, animo, cor)
+        figura = sprites.a_luz(nome, tamanho, cor, brilho, tom, alfa)
         coisas.append((sum(casa) + 1, figura, disposicao.meio(casa)))
     for casa in estado.estradas:
         if estado.regras.mapa.zona(casa) is Zona.RIO:
-            figura = sprites.imagem("ruas/ponte", lado)
+            figura = sprites.a_luz("ruas/ponte", lado, cor)
             coisas.append((sum(casa) + 0.4, figura, disposicao.meio(casa)))
+        elif ao_vivo and tempo.tem_candeeiro(estado, casa):
+            figura = tempo.poste(lado, cor, acesas > 0)
+            sitio = camara.ponto(casa[0] + 0.12, casa[1] + 0.12)
+            coisas.append((sum(casa) + 0.24, figura, sitio))
     if not ao_vivo:
         return coisas
     for quem, andar in passeio.posicoes().items():
         nome = sprites.da_pessoa(sessao.cidadao(quem).perfil, quem.numero)
         passo = int(andar.andado * PASSADAS) % PASSOS
-        figura = sprites.pose(nome, andar.sentido, passo, round(lado * PESSOA))
+        figura = sprites.pose_a_luz(nome, andar.sentido, passo, round(lado * PESSOA), cor)
         coisas.append((andar.x + andar.y + 1, figura, _pe(disposicao, andar)))
     for carro in vida.carros:
         andar = carro.andar()
-        figura = sprites.pose(f"carros/{carro.tipo}", andar.sentido, 0, lado)
+        figura = sprites.pose_a_luz(f"carros/{carro.tipo}", andar.sentido, 0, lado, cor)
         coisas.append((andar.x + andar.y + 1, figura, _pe(disposicao, andar)))
     for barco in vida.barcos:
         x, y = camara.ponto(barco.x, barco.y)
-        figura = sprites.pose(f"barcos/{barco.tipo}", 0 if barco.sentido > 0 else 1, 0, lado)
+        sentido = 0 if barco.sentido > 0 else 1
+        figura = sprites.pose_a_luz(f"barcos/{barco.tipo}", sentido, 0, lado, cor)
         coisas.append((barco.x + barco.y, figura, (x, y + round(lado * FUNDURA))))
     return coisas
 
@@ -313,7 +364,7 @@ def _fantasmas(disposicao: Disposicao, sessao: Sessao, casa: Casa | None) -> lis
     elif sessao.a_rever and not sessao.conversa and sessao.vista.registo.plano:
         plano = sessao.vista.registo.plano
         pares, alfa = zip(plano.tipos, plano.casas, strict=True), 130
-    elif casa and sessao.escolha and sessao.escolha != DEMOLIR and not sessao.ver_pesquisa:
+    elif casa and sessao.escolha and sessao.escolha not in NO_QUE_HA and not sessao.ver_pesquisa:
         if not sessao.prever(casa).legal:
             return []
         pares, alfa = [(sessao.escolha, casa)], 200
@@ -375,13 +426,71 @@ def _explicacao(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
     """Realça as casas de que a explicação fala. A vermelho e com um P, as que poluem."""
     estado = sessao.conversa.parecer.estado
     for casa in sessao.conversa.casas:
-        polui = estado.regras.edificios[estado.edificios[casa].tipo].poluicao > 0
+        polui = estado.dados(casa).poluicao > 0
         cor = tema.RESTRICOES["poluicao"] if polui else tema.DESTAQUE
         _contornar(ecra, disposicao, casa, cor, 4)
         if polui:
             x, y = disposicao.meio(casa)
             altura = max(12, disposicao.lado // 4)
             tema.marcar(ecra, "P", (x, y - disposicao.lado // 2), altura, tema.RECUSA)
+
+
+# Mapas de calor
+
+
+def _cor_do_calor(valor: float) -> tuple:
+    mau, assim, bom = CALOR
+    if valor < 0.5:
+        return tema.misturar(mau, assim, 2 * valor)
+    return tema.misturar(assim, bom, 2 * valor - 1)
+
+
+def _calor(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
+    for casa in sessao.estado.edificios.keys() - sessao.calor.keys():
+        _cobrir(ecra, disposicao, casa, SEM_VALOR)
+    for casa, valor in sessao.calor.items():
+        cor = _cor_do_calor(round(12 * valor) / 12)
+        _cobrir(ecra, disposicao, casa, (*cor, 176))
+    if sessao.mapa_de_calor != calor.TRANSPORTES:
+        return
+    for casa, pessoas in sessao.passagens.items():
+        raio = max(2, round(disposicao.lado * min(0.20, 0.05 + 0.02 * pessoas)))
+        pygame.draw.circle(ecra, tema.TEXTO, disposicao.meio(casa), raio)
+
+
+def _legenda_do_calor(ecra, qual: str) -> None:
+    titulo, frase = calor.MAPAS[qual]
+    caixa = pygame.Rect(EVENTO.x, EVENTO.bottom + 6, tema.medir(frase, 13) + 28, 78)
+    caixa.w = max(caixa.w, 300)
+    tema.painel(ecra, caixa, 10)
+    tema.escrever(ecra, titulo, (caixa.x + 14, caixa.y + 8), 16, tema.DESTAQUE, True)
+    dica = (caixa.right - 14, caixa.y + 10)
+    tema.escrever(ecra, "M: outro mapa", dica, 13, tema.TEXTO_FRACO, ancora="topright")
+    tema.escrever(ecra, frase, (caixa.x + 14, caixa.y + 30), 13)
+    x, y = caixa.x + 50, caixa.bottom - 20
+    tema.escrever(ecra, "mau", (caixa.x + 14, y + 5), 13, tema.TEXTO_FRACO, ancora="midleft")
+    for i in range(24):
+        tinta.rect(ecra, _cor_do_calor(i / 23), (x + 7 * i, y, 8, 10))
+    tema.escrever(ecra, "bom", (x + 178, y + 5), 13, tema.TEXTO_FRACO, ancora="midleft")
+
+
+def _flutuantes(ecra, disposicao: Disposicao, vida: Vida) -> None:
+    """O que a jogada mudou, a subir do edifício e a desaparecer."""
+    for texto in vida.textos:
+        x, y = tinta.logico(disposicao.meio(texto.casa))
+        parte = texto.idade / texto.dura
+        subida = 1 - (1 - parte) ** 3
+        y -= round(disposicao.lado * 0.75 / tinta.escala() + 34 * subida)
+        if parte > 0.8:  # no fim encolhe, em vez de ficar às transparências
+            y -= round(20 * (parte - 0.8))
+        for i, (frase, bom) in enumerate(texto.linhas):
+            linha = pygame.Rect(0, 0, tema.medir(frase, 15, True) + 18, 21)
+            linha.center = (x, y - 23 * (len(texto.linhas) - 1 - i))
+            if linha.collidelist(disposicao.tapa) >= 0:
+                continue
+            tema.painel(ecra, linha, 9)
+            cor = tema.CUMPRIDO if bom else tema.RECUSA
+            tema.escrever(ecra, frase, linha.center, 15, cor, True, "center")
 
 
 # Letreiros e mapa pequeno
@@ -398,7 +507,7 @@ def _letreiros(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
         caixa.center = (x, y)
         if caixa.collidelist(disposicao.tapa) >= 0:
             continue  # via-se através do painel
-        tinta.vidro(ecra, tema.VIDRO, caixa, 8, tema.BORDA)
+        tema.painel(ecra, caixa, 9)
         cor = tema.JOGADORES[jogador]
         tema.escrever(ecra, nome, caixa.center, 14, cor, True, "center")
 
@@ -407,7 +516,7 @@ def _eventos(ecra, avisos: list[str]) -> None:
     """Uma faixa por baixo da barra do topo."""
     texto = "  ·  ".join(avisos)
     faixa = pygame.Rect(EVENTO.x, EVENTO.y, tema.medir(texto, 13, True) + 42, EVENTO.h)
-    tinta.rect(ecra, tema.DESTAQUE, faixa, border_radius=6)
+    tema.botao(ecra, faixa, principal=True, raio=12)
     centro = (faixa.x + 14, faixa.centery)
     tinta.circle(ecra, tema.FUNDO, centro, 8)
     tema.escrever(ecra, "!", centro, 13, tema.DESTAQUE, True, "center")
@@ -437,7 +546,7 @@ def do_mini(mapa: Mapa, posicao: tuple[int, int]) -> tuple[float, float]:
 def minimapa(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
     """As duas cidades em ponto pequeno e o pedaço que se está a ver."""
     mapa, estado = disposicao.mapa, sessao.estado_visto
-    tinta.vidro(ecra, tema.VIDRO, MINIMAPA, 10, tema.BORDA)
+    tema.painel(ecra, MINIMAPA, 12)
 
     def zona(x0, y0, x1, y1, cor) -> None:
         cantos = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
@@ -474,6 +583,13 @@ def desenhar(
     estado = sessao.estado_visto
     terreno.desenhar(ecra, disposicao.camara, estado)
     _ondas(ecra, disposicao, estado, vida)
+    if not sessao.a_rever:
+        tempo.branquear(ecra, vida, chao=True)
+        if (cor := vida.ambiente.cor) != (255, 255, 255):
+            tinta.multiplicar(ecra, cor)
+        tempo.claroes(ecra, disposicao, estado, _janelas_acesas(vida))
+    if sessao.mapa_de_calor:
+        _calor(ecra, disposicao, sessao)
     _no_chao(ecra, disposicao, sessao, casa)
     seguido = None if sessao.a_rever or not sessao.seguido else sessao.seguido
     if seguido and (andar := passeio.posicoes().get(seguido)):
@@ -487,13 +603,20 @@ def desenhar(
     for _, figura, ponto in sorted(coisas, key=lambda c: c[0]):
         if area.collidepoint(ponto):
             sprites.colar(ecra, figura, ponto)
+    if not sessao.a_rever:
+        tempo.branquear(ecra, vida, chao=False)
     for c, edificio in estado.edificios.items():
         if area.collidepoint(disposicao.meio(c)):
             _bandeira(ecra, disposicao, c, edificio.dono, disposicao.lado)
     if not sessao.a_rever:
         _graos(ecra, disposicao, vida)
+        tempo.bandeirinhas(ecra, disposicao, estado, vida)
+        tempo.cair(ecra, vida)
         _faltas(ecra, disposicao, sessao, vida)
     _por_cima(ecra, disposicao, sessao, casa, candidata)
     _letreiros(ecra, disposicao, sessao)
     if avisos := sessao.avisos_de_eventos:
         _eventos(ecra, avisos)
+    if sessao.mapa_de_calor:
+        _legenda_do_calor(ecra, sessao.mapa_de_calor)
+    _flutuantes(ecra, disposicao, vida)

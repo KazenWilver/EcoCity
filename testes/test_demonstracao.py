@@ -108,14 +108,14 @@ def test_porque_abre_a_logica_da_jogada_com_os_nomes_certos(sessao):
     assert sessao.conversa is None
 
 
-def test_contra_ti_o_porque_do_rival_nao_se_confunde_com_a_kianda():
+def test_contra_ti_o_porque_do_rival_nao_se_confunde_com_a_conselheiro():
     sessao = Sessao(REGRAS, semente=1, atraso_rival_ms=0, rival="reactivo")
     sessao.escolher("poupar")
     sessao.passar_tempo(1)
     sessao.explicar_decisao()
     assert sessao.conversa.do_rival
     assert "a cidade do rival" in sessao.conversa.porque.frase
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert not sessao.conversa.do_rival
     assert sessao.conversa.parecer.jogador == 0
     sessao.explicar_decisao()
@@ -209,7 +209,7 @@ def test_demonstracao_inteira_a_partir_da_janela_inicial(app, ecra):
     app.passar_tempo(MUITO)
     assert not app.sessao.jogadas
     tecla(app, pygame.K_BACKSPACE, pygame.K_4, pygame.K_2)
-    clicar(app, inicio.BOTOES[inicio.SEMENTE, 1])
+    clicar(app, inicio.BOTOES[inicio.SEMENTE_DEMO, 1])
     app.desenhar(ecra)
     clicar(app, inicio.BOTOES[(inicio.DEMONSTRAR,)])
     assert app.sessao.semente == 43

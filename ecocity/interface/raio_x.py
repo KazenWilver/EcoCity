@@ -7,10 +7,10 @@ from ecocity.agentes.registo import RegistoDecisao
 from ecocity.agentes.rival import DERROTA
 from ecocity.aprendizagem.situacao import QUANTAS
 from ecocity.interface import tema, tinta
+from ecocity.interface.conselheiro import GRAUS
 from ecocity.interface.disposicao import ANTERIOR, PORQUE, PROXIMA, RAIO_X, linha_da_candidata
-from ecocity.interface.kianda import GRAUS
 from ecocity.interface.sessao import Jogada, Sessao
-from ecocity.nucleo.accoes import Accao, Construir, Demolir, Poupar
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
 from ecocity.nucleo.mapa import Casa
 from ecocity.pesquisa.minimax import Avaliada
 
@@ -39,6 +39,8 @@ def descrever(registo: RegistoDecisao, accao: Accao | None) -> str:
     match accao:
         case Construir(tipo, casa):
             return f"{regras.edificios[tipo].nome} {casa}"
+        case Melhorar(casa):
+            return f"{regras.melhorias[edificios[casa].tipo].nome} {casa}"
         case Demolir(casa):
             return f"Demolir {regras.edificios[edificios[casa].tipo].nome} {casa}"
         case Poupar():
@@ -52,6 +54,8 @@ def abreviar(registo: RegistoDecisao, accao: Accao | None) -> str:
     match accao:
         case Construir(tipo, casa) if tipo in NOMES_CURTOS:
             return f"{NOMES_CURTOS[tipo]} {casa}"
+        case Melhorar(casa):
+            return f"Melhorar {casa}"
         case Demolir(casa):
             return f"Demolir {casa}"
         case _:
@@ -72,6 +76,8 @@ def problema(registo: RegistoDecisao) -> list[str]:
             return [f"As regras pediam {quantos}.", f"Escolheu {area}, mas agora não podia."]
         if isinstance(registo.accao, Construir):
             return ["Nenhuma regra pedia este edifício.", "Entrou na comparação como alternativa."]
+        if isinstance(registo.accao, Melhorar):
+            return ["Nenhuma regra pedia esta melhoria.", "Entrou na comparação como alternativa."]
         if isinstance(registo.accao, Demolir):
             return ["É o que mais polui as habitações da cidade.", "Entrou como alternativa."]
         if registo.analise is None:
@@ -202,8 +208,7 @@ def _titulo(sessao: Sessao) -> str:
 
 
 def _botao(ecra: pygame.Surface, rect: pygame.Rect, texto: str, activo: bool, rato) -> None:
-    cor = tema.CONTORNO if activo and rect.collidepoint(rato) else tema.PAINEL_CLARO
-    tinta.rect(ecra, cor, rect, border_radius=5)
+    tema.botao(ecra, rect, activo and rect.collidepoint(rato), raio=6)
     letra = tema.TEXTO if activo else tema.CONTORNO
     tema.escrever(ecra, texto, rect.center, 13, letra, True, "center")
 

@@ -6,10 +6,10 @@ import pytest
 
 from ecocity.agentes.candidatas import gerar, planear
 from ecocity.agentes.presidentes import AGENTES, SEM_TREINO, criar
-from ecocity.agentes.rival import vantagem
+from ecocity.agentes.rival import proveito, valor_do_dinheiro, vantagem
 from ecocity.agentes.sitios import Sitios
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Construir, Demolir, Poupar, accoes_legais, aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Cidade
@@ -70,6 +70,15 @@ def test_candidatas_sao_poucas_permitidas_e_nunca_trancam_a_cidade():
                 assert contar_saidas(estado, estado.jogador, c.casa) >= 12
 
 
+@pytest.mark.parametrize("agente", ["utilidade", "minimax"])
+def test_uma_cidade_sem_casas_comeca_por_uma_habitacao(agente):
+    """A lógica pede primeiro água e luz. Sem gente, o IDS era zero e poupava-se até ao fim."""
+    estado = cenario_sorteado(REGRAS, 41)
+    assert "habitacao" not in {tipo for _, tipo in estado.do_jogador(0)}
+    accao = criar(agente, BASE, 1).decidir(estado).accao
+    assert isinstance(accao, Construir) and accao.tipo == "habitacao"
+
+
 def test_o_plano_do_csp_da_a_primeira_casa_de_cada_edificio():
     estado = habitada([("habitacao", (6, 5))], turno=4, cidades=(Cidade(2000), Cidade(600)))
     parecer, sitios = aconselhar(estado, 0, BASE), Sitios(estado)
@@ -102,16 +111,18 @@ def test_o_que_mais_polui_as_habitacoes_pode_ser_demolido():
 
 def test_vantagem_segue_o_exemplo_do_documento():
     estado = habitada([("habitacao", (6, 5))])
-    esperado = ids(estado, 0) - ids(estado, 1) + 0.1 * estado.rio
+    # As duas têm 350 moedas; a primeira recebe mais 7 por turno: 5 x 7 x 0,02 = 0,7 pontos.
+    esperado = ids(estado, 0) - ids(estado, 1) + 0.1 * estado.rio + 0.7
     assert vantagem(estado, 0) == pytest.approx(esperado)
     divida = replace(estado, cidades=(replace(estado.cidades[0], saldo=-1), estado.cidades[1]))
-    assert vantagem(divida, 0) == pytest.approx(esperado - 20)
+    perdido = valor_do_dinheiro(estado, 0) - valor_do_dinheiro(divida, 0)
+    assert vantagem(divida, 0) == pytest.approx(esperado - perdido - 20)
     assert vantagem(replace(estado, rio=0.0), 0) == vantagem(replace(estado, rio=0.0), 1) == -1000
     falida = replace(estado, cidades=(Cidade(-5, 3), Cidade(9)))
     assert vantagem(falida, 0) < -900 < 900 < vantagem(falida, 1)
 
 
-def test_utilidade_escolhe_o_maior_ids_e_so_olha_um_passo():
+def test_utilidade_escolhe_o_maior_proveito_e_so_olha_um_passo():
     for estado in cidades(8):
         registo = criar("utilidade", BASE, 0).decidir(estado)
         assert registo.analise.profundidade == 1
@@ -119,7 +130,7 @@ def test_utilidade_escolhe_o_maior_ids_e_so_olha_um_passo():
         depois = [aplicar_accao(raiz, a.jogada) for a in registo.analise.avaliadas]
         # A cidade 1 ainda espera pela jogada da outra para ver o fim do dia.
         depois = [aplicar_accao(e, Poupar()) if e.jogador == 1 else e for e in depois]
-        assert registo.analise.melhor.valor == max(ids(e, estado.jogador) for e in depois)
+        assert registo.analise.melhor.valor == max(proveito(e, estado.jogador) for e in depois)
 
 
 @pytest.mark.parametrize("agente", ["utilidade", "minimax"])

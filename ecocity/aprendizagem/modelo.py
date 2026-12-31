@@ -13,8 +13,9 @@ from ecocity.aprendizagem.historico import ENTRADAS, Historico
 from ecocity.configuracao import RAIZ
 
 FICHEIRO = RAIZ / "modelos" / "estilo.json"
-VERSAO = 1  # muda quando o formato do ficheiro muda
+VERSAO = 2  # muda quando o formato do ficheiro muda
 ARVORE = "arvore"
+NA_DUVIDA = "equilibrado"  # o estilo que não faz o rival contar com nada
 
 
 @dataclass(frozen=True)
@@ -23,10 +24,12 @@ class EstiloPrevisto:
 
     probabilidades: dict[str, float]
     turno: int  # quantos turnos completos observou
+    duvida: float = 0.0  # abaixo desta certeza, a resposta é ``NA_DUVIDA``
 
     @property
     def estilo(self) -> str:
-        return max(self.probabilidades, key=self.probabilidades.get)
+        melhor = max(self.probabilidades, key=self.probabilidades.get)
+        return melhor if self.probabilidades[melhor] >= self.duvida else NA_DUVIDA
 
     @property
     def confianca(self) -> float:
@@ -77,6 +80,7 @@ class Modelo:
         self.tipo: str = dados["escolhido"]
         self.estilos: list[str] = dados["estilos"]
         self.primeiro_turno: int = min(dados["registos"])
+        self.duvida: float = dados["duvida"]
         self._parametros = dados["parametros"]
         self._normais: list[float] = dados["normais"]
 
@@ -88,12 +92,14 @@ class Modelo:
         """``None`` enquanto há menos turnos do que no exemplo mais curto do treino."""
         if historico.turnos < self.primeiro_turno:
             return None
-        return EstiloPrevisto(self.probabilidades(historico.entradas), historico.turnos)
+        return EstiloPrevisto(
+            self.probabilidades(historico.entradas), historico.turnos, self.duvida
+        )
 
     def explicar(self, entradas: Sequence[float], quantos: int = 2) -> list[Sinal]:
         """As entradas que mais pesaram: troca cada uma pelo valor normal e vê o que se perde."""
         antes = self.probabilidades(entradas)
-        estilo = max(antes, key=antes.get)
+        estilo = EstiloPrevisto(antes, 0, self.duvida).estilo
         sinais = []
         for i, (nome, normal) in enumerate(zip(ENTRADAS, self._normais, strict=True)):
             trocadas = [*entradas[:i], normal, *entradas[i + 1 :]]

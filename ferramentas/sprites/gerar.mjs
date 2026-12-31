@@ -4,6 +4,7 @@ const [,,DESTINO,SO]=process.argv, L=192, ppu=L/Math.SQRT2; const e=await abrir(
 const grava=async(n,s)=>{ const f=path.join(DESTINO,n+'.png'); fs.mkdirSync(path.dirname(f),{recursive:true}); fs.writeFileSync(f,await e.foto({ppu,...s})); };
 const quer=g=>!SO||SO.split(',').includes(g);
 if(quer('edificios')) for(const [n,p] of Object.entries(P.EDIFICIOS)) for(const g of [0,90]) await grava(`edificios/${n}_${g}`,{pecas:p,giro:g,larg:L,alto:250,base:52,plano:1});
+if(quer('luzes')) for(const [n,p] of Object.entries(P.EDIFICIOS)) for(const g of [0,90]) await grava(`luzes/${n}_${g}`,{pecas:p,giro:g,larg:L,alto:250,base:52,luz:true});
 if(quer('ruas')){ for(const [m,p] of Object.entries(P.RUAS)) await grava(`ruas/${m}`,{pecas:p,larg:L,alto:104,base:52,sombra:false}); await grava('ruas/ponte',{pecas:P.PONTE,larg:L+8,alto:140,base:66,sombra:false}); }
 const DIR=[90,270,0,180]; // +x, -x, +y, -y
 if(quer('gente')) for(const [perfil,lista] of Object.entries(P.GENTE_POR_PERFIL)) for(const [i,p] of lista.entries()) for(const [d,ry] of DIR.entries()) for(let q=0;q<8;q++) await grava(`_folhas/gente/${perfil}_${i+1}/${d}_${q}`,{pecas:P.pessoa(p,q/8,ry),larg:p.filho?84:64,alto:76,base:16});

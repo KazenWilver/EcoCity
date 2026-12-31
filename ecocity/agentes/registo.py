@@ -7,8 +7,8 @@ from functools import cached_property
 from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.modelo import EstiloPrevisto
 from ecocity.aprendizagem.situacao import Situacao
-from ecocity.logica.conselheira import Conselho, Parecer
-from ecocity.nucleo.accoes import Accao, Construir, Obra, planear_obra
+from ecocity.logica.conselheiro import Conselho, Parecer
+from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Obra, planear_obra
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa
 from ecocity.pesquisa.minimax import Analise
@@ -61,9 +61,15 @@ class RegistoDecisao:
     @property
     def conselho(self) -> Conselho | None:
         """O que a lógica disse deste edifício. ``None`` se nenhuma regra o pedia."""
-        if self.parecer is None or not isinstance(self.accao, Construir):
-            return None
-        return next((c for c in self.parecer.a_construir if c.tipo == self.accao.tipo), None)
+        match self.accao:
+            case Construir(tipo, _):
+                pedidos = self.parecer.a_construir if self.parecer else ()
+            case Melhorar(casa):
+                tipo = self.estado.edificios[casa].tipo
+                pedidos = self.parecer.a_melhorar if self.parecer else ()
+            case _:
+                return None
+        return next((c for c in pedidos if c.tipo == tipo), None)
 
     @property
     def segue_o_plano(self) -> bool:

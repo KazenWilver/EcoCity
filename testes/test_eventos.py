@@ -6,11 +6,11 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Poupar, aplicar_accao
 from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.eventos import PRIMEIRO, Evento, anunciados, conhecidos, marcar
-from ecocity.nucleo.simulacao import receita
+from ecocity.nucleo.simulacao import receita, viver_turno
 from testes.fabrica import INICIAL, REGRAS, habitada
 
 TIPOS = list(REGRAS.eventos)
@@ -28,8 +28,28 @@ def test_a_agenda_cabe_na_partida_e_nunca_junta_dois(quantos):
         assert all(e.inicio <= e.fim for e in agenda)
 
 
-def test_tres_eventos_sao_dos_tres_tipos():
-    assert {e.tipo for e in marcar(REGRAS, TIPOS, 3, 5)} == set(TIPOS)
+def test_os_eventos_da_partida_sao_todos_de_tipos_diferentes():
+    assert len({e.tipo for e in marcar(REGRAS, TIPOS, 3, 5)}) == 3
+
+
+def com(tipo, cidade, turno=5):
+    """A mesma cidade, com um evento a decorrer."""
+    return replace(habitada(cidade, turno=turno), eventos=(Evento(tipo, turno, turno + 1),))
+
+
+def test_a_chuva_da_agua_e_tira_sol():
+    cidade = [("habitacao", (6, 5)), ("eta", (6, 7)), ("parque_solar", (4, 5))]
+    sem, chuva = balanco(habitada(cidade, turno=5), 0), balanco(com("chuva", cidade), 0)
+    assert chuva.agua_oferta == pytest.approx(1.2 * sem.agua_oferta)
+    assert chuva.energia_oferta == pytest.approx(0.6 * sem.energia_oferta)
+    assert viver_turno(com("chuva", cidade)).rio > viver_turno(habitada(cidade, turno=5)).rio - 1
+
+
+def test_a_neve_so_corta_os_paineis_e_nao_a_central():
+    solar, gasoleo = [("parque_solar", (4, 5))], [("central_gasoleo", (4, 5))]
+    for cidade, parte in ((solar, 0.3), (gasoleo, 1.0)):
+        sem = balanco(habitada(cidade, turno=5), 0).energia_oferta
+        assert balanco(com("neve", cidade), 0).energia_oferta == pytest.approx(parte * sem)
 
 
 def test_um_evento_so_se_conhece_com_um_turno_de_aviso():
@@ -76,7 +96,7 @@ def test_a_ia_nao_espreita_a_agenda():
         assert a.analise == b.analise
 
 
-def test_a_kianda_avisa_um_turno_antes_e_so_se_nao_houver_sobra():
+def test_o_conselheiro_avisa_um_turno_antes_e_so_se_nao_houver_sobra():
     base = carregar_base(REGRAS)
     casas = [("habitacao", (x, 5)) for x in (3, 4, 5, 6)]
     justa = habitada([*casas, ("eta", (7, 4)), ("central_gasoleo", (0, 0))], turno=5)

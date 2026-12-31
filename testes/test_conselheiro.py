@@ -16,7 +16,7 @@ from ecocity.logica.conhecimento import (
     carregar_base,
     ler_base,
 )
-from ecocity.logica.conselheira import Parecer, Porque, aconselhar
+from ecocity.logica.conselheiro import Parecer, Porque, aconselhar
 from ecocity.logica.percepcao import PREDICADOS, nomes_fixos
 from ecocity.logica.termos import facto
 from ecocity.nucleo.regras import Regras
@@ -270,10 +270,43 @@ def test_a_demonstracao_da_defesa(semente):
     assert clinica not in sem_r1.saber
     assert "clinica" in tipos(sem_r1, RECOMENDA)  # porque lá vive um idoso
 
-    com_r33 = jogar_com(lambda regras: regras.update(R33="RiscoSaude(h) => Urgente(parque, h)"))
-    assert "parque" in tipos(com_r33, URGENTE)
+    com_r40 = jogar_com(lambda regras: regras.update(R40="RiscoSaude(h) => Urgente(parque, h)"))
+    assert "parque" in tipos(com_r40, URGENTE)
 
 
 def test_primeiro_o_que_afecta_a_cidade_toda():
     urgentes = [c for c in parecer(habitada(DOENTE)).conselhos if c.grau == URGENTE]
     assert [c.tipo for c in urgentes] == ["parque_solar", "eta", "clinica"]
+
+
+# Melhorias e dinheiro
+
+
+def _pedidos(estado, grau):
+    return {
+        c.tipo for c in aconselhar(estado, 0, carregar_base(REGRAS)).conselhos if c.grau == grau
+    }
+
+
+def test_pede_a_melhoria_de_quem_da_o_que_falta():
+    casas = [("habitacao", casa) for casa in ((6, 5), (6, 7), (5, 7), (4, 5))]
+    sem_gente = habitada([*casas, ("eta", (4, 7)), ("parque_solar", (2, 5))], turno=12)
+    assert _pedidos(sem_gente, "Melhora") == {"habitacao"}  # faltam lugares, e um prédio dá mais 3
+    com_ela = replace(sem_gente, edificios={
+        c: replace(e, melhorado=True) for c, e in sem_gente.edificios.items()
+    })  # fmt: skip
+    assert _pedidos(com_ela, "Melhora") == set()  # já não há nada por melhorar
+
+
+def test_so_pede_industria_com_pouco_dinheiro_e_quem_la_trabalhe():
+    cidade = [
+        ("habitacao", (6, 5)),
+        ("habitacao", (6, 7)),
+        ("comercio", (4, 5)),
+        ("comercio", (4, 7)),
+    ]
+    pobre = habitada(cidade, turno=6)
+    rica = replace(pobre, cidades=tuple(replace(c, saldo=2000) for c in pobre.cidades))
+    assert "industria" in _pedidos(pobre, "Recomenda")
+    assert "industria" not in _pedidos(rica, "Recomenda")
+    assert "industria" not in _pedidos(INICIAL, "Recomenda")

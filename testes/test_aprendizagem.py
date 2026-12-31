@@ -10,7 +10,7 @@ from sklearn.metrics import f1_score
 from ecocity.agentes.estilos import FAMILIAS
 from ecocity.aprendizagem import dados, treino
 from ecocity.aprendizagem.historico import AREA_DE, ENTRADAS, GOSTOS, Historico
-from ecocity.aprendizagem.modelo import FICHEIRO, Modelo, carregar_modelo
+from ecocity.aprendizagem.modelo import FICHEIRO, NA_DUVIDA, EstiloPrevisto, Modelo, carregar_modelo
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo.accoes import Construir, Demolir, Poupar, accoes_legais, aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
@@ -51,7 +51,7 @@ def test_os_estilos_estao_em_partes_iguais(exemplos):
         assert max(conta.values()) - min(conta.values()) <= 0.05 * conta.total()
 
 
-@pytest.mark.parametrize("numero", [0, 5, 8, 3001, 8003, 9001])
+@pytest.mark.parametrize("numero", [20000, 20005, 20008, 23001, 28003, 29001])
 def test_uma_partida_gera_sempre_os_exemplos_guardados(exemplos, numero):
     feitos, _ = dados.jogar_partida(REGRAS, BASE, numero)
     guardados = [e for e in exemplos if e.partida == numero]
@@ -105,8 +105,8 @@ def test_historico_conta_so_as_jogadas_da_sua_cidade():
     assert _observar(accoes, jogador=1)[0]["poluicao_media"] == 6
 
 
-def test_so_conta_como_gosto_o_que_a_kianda_nao_pedia():
-    """Sem luz, a Kianda pede uma fonte de energia. Ninguém pede uma reciclagem."""
+def test_so_conta_como_gosto_o_que_o_conselheiro_nao_pedia():
+    """Sem luz, o Willfredy pede uma fonte de energia. Ninguém pede uma reciclagem."""
     casa = Construir("habitacao", (6, 5))
     pedido, _ = _observar([casa, Poupar(), Construir("parque_solar", (5, 5)), Poupar()])
     gosto, _ = _observar([casa, Poupar(), Construir("reciclagem", (5, 5)), Poupar()])
@@ -129,8 +129,8 @@ def test_o_modelo_guardado_reproduz_as_metricas_guardadas(exemplos, modelo):
     for conjunto in (dados.TESTE, dados.TESTE_NOVO):
         for turno in ficha["registos"]:
             quais = [e for e in exemplos if e.conjunto == conjunto and e.turno == turno]
-            respostas = [modelo.probabilidades(e.entradas) for e in quais]
-            respostas = [max(r, key=r.get) for r in respostas]
+            partes = [modelo.probabilidades(e.entradas) for e in quais]
+            respostas = [EstiloPrevisto(p, turno, modelo.duvida).estilo for p in partes]
             f1 = f1_score([e.estilo for e in quais], respostas, average="macro")
             guardado = ficha["resultados"][modelo.tipo][conjunto][str(turno)]["f1"]
             assert f1 == pytest.approx(guardado, abs=0.003)
@@ -155,6 +155,13 @@ def test_as_nossas_contas_sao_as_do_scikit_learn(exemplos, modelo, nome):
     ordem = [list(aprendiz.classes_).index(e) for e in ESTILOS]
     nossas = [list(nosso.probabilidades(linha.tolist()).values()) for linha in x]
     assert np.allclose(nossas, aprendiz.predict_proba(x)[:, ordem], atol=1e-3)
+
+
+def test_na_duvida_a_resposta_e_equilibrado():
+    partes = {"industrialista": 0.44, "ecologista": 0.2, "social": 0.2, "equilibrado": 0.16}
+    assert EstiloPrevisto(partes, 5, treino.DUVIDA).estilo == NA_DUVIDA
+    assert EstiloPrevisto(partes, 5).estilo == "industrialista"
+    assert NA_DUVIDA in ESTILOS and REGRAS["estilos"][NA_DUVIDA]["favoritos"] == []
 
 
 def test_em_caso_de_empate_ganha_o_mais_simples():

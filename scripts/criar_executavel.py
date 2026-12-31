@@ -13,6 +13,7 @@ import PyInstaller.__main__
 RAIZ = Path(__file__).resolve().parents[1]
 DESTINO = RAIZ / "dist" / "EcoCity"
 DENTRO = "ecocity/interface"  # os sons e as imagens vão dentro da pasta do programa
+PASTAS = ("letras", "sons", "sprites")
 
 # O jogo não as usa. O Pygame traz o NumPy atrás, se o encontrar.
 FORA = ("numpy", "sklearn", "scipy", "pandas", "gymnasium", "matplotlib", "networkx", "ortools")
@@ -44,7 +45,10 @@ def criar() -> None:
             "--noconfirm",
             "--log-level=WARN",
             f"--paths={RAIZ}",
-            *(f"--add-data={RAIZ / DENTRO / nome};{DENTRO}/{nome}" for nome in ("sons", "sprites")),
+            *(
+                f"--add-data={RAIZ / DENTRO / nome};{DENTRO}/{nome}"
+                for nome in ("letras", "sons", "sprites")
+            ),
             f"--distpath={RAIZ / 'dist'}",
             f"--workpath={RAIZ / 'build'}",
             f"--specpath={RAIZ / 'build'}",

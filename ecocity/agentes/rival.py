@@ -15,24 +15,46 @@ from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.historico import Historico
 from ecocity.aprendizagem.modelo import EstiloPrevisto, Modelo
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Accao, Poupar, aplicar_accao
 from ecocity.nucleo.ambiente import rio_no_fim
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import conhecidos
 from ecocity.nucleo.indicadores import ids
+from ecocity.nucleo.simulacao import receita
 from ecocity.pesquisa.minimax import Analise, Avaliada, minimax
 
 DERROTA = 1000.0  # mais do que qualquer diferença de IDS
 DESEMPATE = 0.1  # na equipa: com a cidade mais fraca igual, conta um pouco a soma
 
 
+def valor_do_dinheiro(estado: Estado, jogador: int) -> float:
+    """Pontos pelo dinheiro que a cidade terá daqui a uns turnos, até à reserva que chega.
+
+    O IDS não vê moedas. Sem isto, ninguém escolhia uma indústria pelo que ela rende.
+    Perto do fim o dinheiro deixa de servir, e por isso vale cada vez menos.
+    """
+    opcoes, cidade = estado.regras["minimax"], estado.cidades[jogador]
+    faltam = 0 if estado.resultado else estado.regras.turnos - estado.turno
+    turnos = min(opcoes["turnos_do_dinheiro"], faltam)
+    if turnos <= 0:
+        return 0.0
+    previsto = cidade.saldo + turnos * receita(estado, jogador)
+    parte = turnos / opcoes["turnos_do_dinheiro"]
+    return parte * opcoes["peso_dinheiro"] * min(opcoes["reserva"], previsto)
+
+
+def proveito(estado: Estado, eu: int) -> float:
+    """O que o de Utilidade maximiza: o seu IDS e o dinheiro de que ainda vai precisar."""
+    return ids(estado, eu) + valor_do_dinheiro(estado, eu)
+
+
 def vantagem(estado: Estado, eu: int) -> float:
-    """Diferença de IDS, mais o rio, menos a multa de quem deve dinheiro."""
+    """Diferença de proveito, mais o rio, menos a multa de quem deve dinheiro."""
     if estado.rio <= 0:
         return -DERROTA  # perdem os dois
     opcoes, ele = estado.regras["minimax"], 1 - eu
-    total = ids(estado, eu) - ids(estado, ele) + opcoes["peso_rio"] * estado.rio
+    total = proveito(estado, eu) - proveito(estado, ele) + opcoes["peso_rio"] * estado.rio
     limite = estado.regras["economia"]["turnos_falencia"]
     for jogador, sinal in ((eu, -1), (ele, 1)):
         cidade = estado.cidades[jogador]
@@ -220,7 +242,7 @@ class Utilidade(Minimax):
     """As mesmas candidatas, mas só olha uma jogada à frente e só para a sua cidade."""
 
     nome = "utilidade"
-    valor = staticmethod(ids)
+    valor = staticmethod(proveito)
 
     def profundidade(self, estado: Estado) -> int:
         return 1

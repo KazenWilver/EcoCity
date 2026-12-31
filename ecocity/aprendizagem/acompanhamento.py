@@ -11,7 +11,7 @@ from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.logica.conhecimento import Base
 from ecocity.nucleo.accoes import Accao
 from ecocity.nucleo.estado import Estado
-from ecocity.nucleo.indicadores import combinar, indicadores
+from ecocity.nucleo.indicadores import combinar, ids, indicadores
 from ecocity.nucleo.niveis import Nivel
 from ecocity.nucleo.regras import Regras
 
@@ -27,9 +27,11 @@ class Acompanhamento:
         modelo: Modelo | None = None,
         perfil: PerfilDoJogador | None = None,
         nivel: Nivel | None = None,
+        adapta: bool = False,
     ):
+        """``adapta``: o rival muda de força, e o desafio compara as duas cidades."""
         self.regras, self.jogador, self.modelo = regras, jogador, modelo
-        self.perfil, self.nivel = perfil or PerfilDoJogador(), nivel
+        self.perfil, self.nivel, self.adapta = perfil or PerfilDoJogador(), nivel, adapta
         self.historico = Historico(jogador, base)
         self.desafio = Desafio(regras, self.perfil.desafio)
         self.previsto: EstiloPrevisto | None = None
@@ -51,7 +53,8 @@ class Acompanhamento:
 
     def _fim_do_turno(self, turno: int, estado: Estado) -> None:
         notas = indicadores(estado, self.jogador)
-        self.desafio.observar(turno, combinar(notas, **self.regras["ids"]))
+        do_rival = ids(estado, 1 - self.jogador) if self.adapta else None
+        self.desafio.observar(turno, combinar(notas, **self.regras["ids"]), do_rival)
         if self.modelo:
             self.previsto = self.modelo.prever(self.historico)
             if self.previsto:

@@ -1,4 +1,4 @@
-"""Junta as poses numa folha por figura, corta as margens vazias e escreve o índice."""
+"""Junta as poses numa folha por figura, corta as margens vazias e escreve o indice."""
 
 import json
 import sys
@@ -7,9 +7,15 @@ from pathlib import Path
 from PIL import Image
 
 S, D = Path(sys.argv[1]), Path(sys.argv[2])
-ind = {}
+# Junta ao que ja havia: assim pode refazer-se so um grupo.
+ind = (
+    json.loads((D / "indice.json").read_text(encoding="utf-8"))
+    if (D / "indice.json").exists()
+    else {}
+)
 BASE = {
     "edificios": 52,
+    "luzes": 52,
     "ruas": 52,
     "natureza": 52,
     "ferramentas": 56,
@@ -24,7 +30,11 @@ for f in sorted(S.rglob("*.png")):
     im = Image.open(f)
     g = r.parts[0]
     base = 66 if f.stem == "ponte" else BASE[g]
+    if g == "luzes":
+        im = im.convert("RGB")  # soma-se por cima: o preto nao conta
     c = im.getbbox()
+    if c is None:
+        continue  # sem vidros
     a = im.crop(c)
     o = D / r
     o.parent.mkdir(parents=True, exist_ok=True)

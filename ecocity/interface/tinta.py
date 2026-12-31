@@ -63,6 +63,18 @@ def polygon(ecra, cor, pontos) -> None:
     pygame.draw.polygon(ecra, cor, [ponto(p) for p in pontos])
 
 
+@lru_cache(maxsize=8)
+def _lisa(tamanho: tuple[int, int], cor: tuple) -> pygame.Surface:
+    imagem = pygame.Surface(tamanho)
+    imagem.fill(cor)
+    return imagem
+
+
+def multiplicar(ecra: pygame.Surface, cor: tuple) -> None:
+    """Dá uma cor ao ecrã todo. Colar uma imagem lisa é vinte vezes mais rápido do que ``fill``."""
+    ecra.blit(_lisa(ecra.get_size(), cor), (0, 0), special_flags=pygame.BLEND_RGB_MULT)
+
+
 @lru_cache(maxsize=64)
 def _vidro(tamanho: tuple[int, int], cor: tuple, raio: int, borda: tuple | None):
     imagem = pygame.Surface(tamanho, pygame.SRCALPHA)
@@ -76,6 +88,31 @@ def vidro(ecra, cor: tuple, medidas, raio: int = 0, borda: tuple | None = None) 
     """Uma caixa que deixa ver a cidade por trás. ``cor`` leva a opacidade no fim."""
     real = caixa(medidas)
     ecra.blit(_vidro(real.size, cor, px(raio), borda), real)
+
+
+@lru_cache(maxsize=256)
+def _degrade(tamanho, cima: tuple, baixo: tuple, raio: int, borda: tuple | None):
+    largura, altura = tamanho
+    faixa = pygame.Surface((1, 2), pygame.SRCALPHA)
+    faixa.set_at((0, 0), cima)
+    faixa.set_at((0, 1), baixo)
+    # Só se estica a parte do meio: nas pontas, a ampliação repetia a cor.
+    cores = pygame.transform.smoothscale(faixa, (1, max(2, altura * 2)))
+    cores = cores.subsurface((0, altura // 2, 1, max(1, altura)))
+    imagem = pygame.transform.scale(cores, (max(1, largura), max(1, altura)))
+    molde = pygame.Surface(imagem.get_size(), pygame.SRCALPHA)
+    pygame.draw.rect(molde, (255,) * 4, molde.get_rect(), border_radius=raio)
+    imagem.blit(molde, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    if borda:
+        pygame.draw.rect(imagem, borda, imagem.get_rect(), 1, border_radius=raio)
+    return imagem
+
+
+def degrade(ecra, cima: tuple, baixo: tuple, medidas, raio: int = 0, borda=None) -> None:
+    """Uma caixa de cantos redondos, mais clara em cima. As cores levam a opacidade no fim."""
+    real = caixa(medidas)
+    if real.w > 0 and real.h > 0:
+        ecra.blit(_degrade(real.size, cima, baixo, px(raio), borda), real)
 
 
 def blit(ecra, imagem: pygame.Surface, premultiplicada: bool = False, **ancora) -> pygame.Rect:

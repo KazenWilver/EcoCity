@@ -18,20 +18,19 @@ avenida = 3               # casas de rua já feitas em cada distrito
 # Tamanhos do jogo livre. Cada um diz só o que muda; os níveis usam sempre o normal.
 [tamanhos.normal]
 nome = "Normal"
-texto = "20 × 12 casas, 20 turnos"
+texto = "20 × 12 casas"
 
 [tamanhos.grande]
 nome = "Grande"
-texto = "30 × 18 casas, 35 turnos"
+texto = "30 × 18 casas"
 
 [tamanhos.grande.muda]
 mapa = { colunas = 30, linhas = 18, colunas_distrito = 13, linha_ponte = 9, avenida = 4 }
-partida = { turnos = 35 }
 
 [economia]
-saldo_inicial = 600
-imposto_por_morador = 3
-imposto_por_empregado = 10
+saldo_inicial = 350
+imposto_por_morador = 2
+imposto_por_empregado = 4
 custo_estrada = 5
 turnos_falencia = 3       # turnos seguidos com saldo negativo
 
@@ -41,7 +40,7 @@ casa_nova = 3             # passo onde é preciso fazer rua
 
 [procura]                 # moradores que querem casa = inicial + por_turno * turno
 inicial = 4
-por_turno = 1
+por_turno = 1.3
 
 [rio]                     # saúde de 0 a 100
 saude_inicial = 100
@@ -102,7 +101,7 @@ pesos = { trajecto = 0.15, ar_verde = 0.25, servicos = 0.25, emprego = 0.15, agu
 destinos = { emprego = 1.0, escola = 0.8, parque = 0.6, comercio = 0.5 }
 
 # Eventos: chegam às duas cidades ao mesmo tempo. Só alguns níveis os têm (niveis.toml).
-# agua e energia multiplicam o que se produz; rio são pontos por turno; moedas, por edifício.
+# agua e energia multiplicam o que se produz, e solar só a energia limpa; rio são pontos por turno; moedas, por edifício.
 
 [avisos]
 turnos = 1                # com quantos turnos de antecedência se anuncia um evento
@@ -126,12 +125,28 @@ texto = "Cada parque e cada comércio rende 15 moedas por turno."
 turnos = 2
 moedas = { parque = 15, comercio = 15 }
 
+[eventos.chuva]
+nome = "Chuva"
+texto = "O rio enche e as estações dão mais água, mas os painéis solares dão só 60 %."
+turnos = 3
+agua = 1.2
+solar = 0.6
+rio = 2
+
+[eventos.neve]
+nome = "Neve"
+texto = "Os painéis solares dão só 30 % e parte da água gela."
+turnos = 2
+agua = 0.8
+solar = 0.3
+
 [ids]
 peso_media = 0.7
 peso_minimo = 0.3
 
 # Energia e água: positivo produz, negativo consome.
 # Poluição: positivo emite, negativo absorve.
+# Rendimento: moedas por turno, além dos impostos de quem lá trabalha.
 
 [edificios.habitacao]
 nome = "Habitação"
@@ -142,6 +157,7 @@ agua = -2
 moradores = 4
 empregos = 0
 poluicao = 0
+rendimento = 0
 
 [edificios.comercio]
 nome = "Comércio"
@@ -152,6 +168,7 @@ agua = -1
 moradores = 0
 empregos = 4
 poluicao = 0
+rendimento = 0
 
 [edificios.industria]
 nome = "Indústria"
@@ -162,6 +179,7 @@ agua = -3
 moradores = 0
 empregos = 10
 poluicao = 6
+rendimento = 70
 
 [edificios.central_gasoleo]
 nome = "Central a gasóleo"
@@ -172,6 +190,7 @@ agua = 0
 moradores = 0
 empregos = 1
 poluicao = 8
+rendimento = 0
 
 [edificios.parque_solar]
 nome = "Parque solar"
@@ -182,6 +201,7 @@ agua = 0
 moradores = 0
 empregos = 1
 poluicao = 0
+rendimento = 0
 
 [edificios.eta]
 nome = "Estação de água"
@@ -192,6 +212,7 @@ agua = 14
 moradores = 0
 empregos = 1
 poluicao = 0
+rendimento = 0
 
 [edificios.parque]
 nome = "Parque ou mangal"
@@ -202,6 +223,7 @@ agua = -1
 moradores = 0
 empregos = 0
 poluicao = -4
+rendimento = 0
 
 [edificios.escola]
 nome = "Escola"
@@ -212,6 +234,7 @@ agua = -1
 moradores = 0
 empregos = 2
 poluicao = 0
+rendimento = 0
 
 [edificios.clinica]
 nome = "Clínica"
@@ -222,6 +245,7 @@ agua = -1
 moradores = 0
 empregos = 2
 poluicao = 0
+rendimento = 0
 
 [edificios.paragem]
 nome = "Paragem"
@@ -232,6 +256,7 @@ agua = 0
 moradores = 0
 empregos = 1
 poluicao = 0
+rendimento = 0
 
 [edificios.reciclagem]
 nome = "Centro de reciclagem"
@@ -242,3 +267,74 @@ agua = -1
 moradores = 0
 empregos = 3
 poluicao = -5
+rendimento = 15
+
+# Melhorias: uma por edifício. Custam moedas e uma jogada, mas não gastam terreno nem estrada.
+# "muda" tem só os números que mudam, já com o valor novo. alcance são casas a mais até
+# onde o edifício serve.
+
+[melhorias.habitacao]
+nome = "Prédio"
+texto = "Leva mais gente no mesmo terreno."
+custo = 70
+muda = { moradores = 7, energia = -3, agua = -3, manutencao = 2 }
+
+[melhorias.comercio]
+nome = "Centro comercial"
+texto = "Mais empregos, e rende dinheiro."
+custo = 90
+muda = { empregos = 8, energia = -3, rendimento = 10, manutencao = 3 }
+
+[melhorias.industria]
+nome = "Fábrica limpa"
+texto = "Os filtros cortam quase toda a poluição."
+custo = 110
+muda = { poluicao = 1, empregos = 12, rendimento = 85, manutencao = 4 }
+
+[melhorias.central_gasoleo]
+nome = "Central com filtros"
+texto = "Mais energia e menos de metade da poluição."
+custo = 90
+muda = { energia = 20, poluicao = 3, manutencao = 5 }
+
+[melhorias.parque_solar]
+nome = "Parque solar duplo"
+texto = "Quase o dobro da energia limpa."
+custo = 120
+muda = { energia = 18, manutencao = 2 }
+
+[melhorias.eta]
+nome = "Estação moderna"
+texto = "Trata muito mais água."
+custo = 100
+muda = { agua = 24, energia = -3, manutencao = 4 }
+
+[melhorias.parque]
+nome = "Jardim botânico"
+texto = "Limpa mais ar e serve casas mais longe."
+custo = 50
+muda = { poluicao = -8, alcance = 2, manutencao = 2 }
+
+[melhorias.escola]
+nome = "Liceu"
+texto = "Serve casas mais longe e dá mais empregos."
+custo = 60
+muda = { empregos = 5, alcance = 3, manutencao = 4 }
+
+[melhorias.clinica]
+nome = "Hospital"
+texto = "Serve casas mais longe e dá mais empregos."
+custo = 70
+muda = { empregos = 6, alcance = 3, manutencao = 4 }
+
+[melhorias.paragem]
+nome = "Terminal"
+texto = "Encurta os trajectos numa zona maior."
+custo = 60
+muda = { empregos = 3, alcance = 2, manutencao = 3 }
+
+[melhorias.reciclagem]
+nome = "Ecocentro"
+texto = "Limpa quase o dobro e rende mais."
+custo = 70
+muda = { poluicao = -9, empregos = 5, rendimento = 25, manutencao = 4 }

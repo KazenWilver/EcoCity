@@ -1,8 +1,8 @@
-"""Os sensores da Kianda: transformam os números de uma cidade em factos."""
+"""Os sensores do Willfredy: transformam os números de uma cidade em factos."""
 
 from ecocity.agentes.cidadao import Bairros, bairros
 from ecocity.logica.termos import Atomo, facto
-from ecocity.nucleo.ambiente import qualidade_ar, rio_seguinte
+from ecocity.nucleo.ambiente import poluicao_da_cidade, qualidade_ar, rio_seguinte
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import anunciados
 from ecocity.nucleo.mapa import Casa, distancia
@@ -11,6 +11,7 @@ from ecocity.nucleo.simulacao import receita
 
 RIO = "rio"
 RECURSOS = ("energia", "agua", "alojamento", "emprego")
+CAMPOS = ("energia", "agua", "moradores", "empregos")  # onde cada recurso está no catálogo
 # Edifícios que se querem perto de uma habitação, e o nome da distância em jogo.toml.
 SERVICOS = {
     "parque": "verde",
@@ -27,6 +28,7 @@ PREDICADOS = {
     "Produz": 2, "Emite": 1, "PoluicaoAlta": 1, "PoluicaoBaixa": 1, "RioDesce": 1,
     "RioEstavel": 1, "RioDegradado": 1, "Caro": 2, "PodePagar": 2, "PerdeDinheiro": 1,
     "GanhaDinheiro": 1, "DinheiroAcaba": 1, "Vizinha": 2, "Vem": 1, "SemFolga": 2,
+    "PoucoDinheiro": 1, "PodeMelhorar": 2, "DaMais": 2, "Limpa": 1, "ChegaMelhorado": 2,
 }  # fmt: skip
 
 Factos = dict[Atomo, str]  # cada facto com a medida que o justifica, ou "" se não há
@@ -56,6 +58,14 @@ def _catalogo(regras: Regras) -> Factos:
                 factos[facto("Produz", tipo.id, recurso)] = f"+{quanto}"
         if tipo.poluicao > 0:
             factos[facto("Emite", tipo.id)] = f"emite {tipo.poluicao} por turno"
+        if tipo.poluicao < 0:
+            factos[facto("Limpa", tipo.id)] = f"limpa {-tipo.poluicao} por turno"
+    for id_, melhoria in regras.melhorias.items():
+        antes, depois = regras.edificios[id_], melhoria.dados
+        for recurso, campo in zip(RECURSOS, CAMPOS, strict=True):
+            mais = getattr(depois, campo) - getattr(antes, campo)
+            if mais > 0:
+                factos[facto("DaMais", id_, recurso)] = f"+{mais}"
     for perfil in regras.perfis.values():
         for destino, valor in perfil.destinos.items():
             if destino in SERVICOS and valor >= regras["logica"]["interesse"]:
@@ -67,7 +77,7 @@ def _ambiente(estado: Estado, jogador: int) -> Factos:
     """O rio e o que as duas cidades lhe fazem."""
     regras, factos = estado.regras, {}
     for dono in (jogador, 1 - jogador):
-        total = sum(regras.edificios[tipo].poluicao for _, tipo in estado.do_jogador(dono))
+        total = poluicao_da_cidade(estado, dono)
         alta = total > regras["logica"]["poluicao_alta"]
         medida = f"emite {_numero(total)} por turno" if total >= 0 else f"limpa {-total} por turno"
         factos[facto("PoluicaoAlta" if alta else "PoluicaoBaixa", cidade(dono))] = medida
@@ -107,8 +117,11 @@ def _eventos(estado: Estado, jogador: int, bairro: Bairros) -> Factos:
     for evento in anunciados(estado):
         tipo = estado.regras.eventos[evento.tipo]
         factos[facto("Vem", tipo.id)] = f"do turno {evento.inicio} ao {evento.fim}"
+        # A chuva e a neve só tapam o sol: a energia das centrais fica igual.
+        limpa = contas.energia_renovavel / contas.energia_oferta if contas.energia_oferta else 0
+        sol = 1 - limpa * (1 - tipo.solar)
         for recurso, corte, oferta, procura in (
-            ("energia", tipo.energia, contas.energia_oferta, contas.energia_procura),
+            ("energia", tipo.energia * sol, contas.energia_oferta, contas.energia_procura),
             ("agua", tipo.agua, contas.agua_oferta, contas.agua_procura),
         ):
             # Se já falta hoje, há outras regras que o dizem.
@@ -124,11 +137,18 @@ def _dinheiro(estado: Estado, jogador: int) -> Factos:
         # Sem contar a estrada, que depende da casa.
         nome = "Caro" if tipo.custo > saldo else "PodePagar"
         factos[facto(nome, tipo.id, d)] = f"custa {tipo.custo}, há {_numero(saldo)}"
+    for casa, tipo in estado.do_jogador(jogador):
+        melhoria = estado.regras.melhorias.get(tipo)
+        if melhoria and melhoria.custo <= saldo and not estado.edificios[casa].melhorado:
+            medida = f"custa {melhoria.custo}, há {_numero(saldo)}"
+            factos[facto("PodeMelhorar", tipo, d)] = medida
     por_turno = receita(estado, jogador)
     if por_turno:
         nome = "PerdeDinheiro" if por_turno < 0 else "GanhaDinheiro"
         sinal = "+" if por_turno > 0 else ""
         factos[facto(nome, d)] = f"{sinal}{_numero(por_turno)} por turno"
+    if saldo < estado.regras["logica"]["pouco_dinheiro"]:
+        factos[facto("PoucoDinheiro", d)] = f"saldo {_numero(saldo)}"
     if saldo + por_turno * estado.regras["logica"]["turnos_de_reserva"] < 0:
         factos[facto("DinheiroAcaba", d)] = f"saldo {_numero(saldo)}"
     return factos
@@ -136,8 +156,7 @@ def _dinheiro(estado: Estado, jogador: int) -> Factos:
 
 def _poluentes(estado: Estado) -> list[Casa]:
     """Das duas cidades, porque a poluição não pára na margem."""
-    tipos = estado.regras.edificios
-    casas = [c for c, e in estado.edificios.items() if tipos[e.tipo].poluicao > 0]
+    casas = [c for c in estado.edificios if estado.dados(c).poluicao > 0]
     return sorted(casas, key=estado.regras.mapa.ordem)
 
 
@@ -147,7 +166,7 @@ def _habitacoes(estado: Estado, bairro: Bairros) -> Factos:
     limiares, cidadaos = regras["logica"], regras["cidadaos"]
     poluentes = _poluentes(estado)
     for f in poluentes:
-        emite = regras.edificios[estado.edificios[f].tipo].poluicao
+        emite = estado.dados(f).poluicao
         factos[facto("Poluente", f)] = f"emite {emite} por turno"
 
     for h in bairro.lugares:
@@ -161,6 +180,12 @@ def _habitacoes(estado: Estado, bairro: Bairros) -> Factos:
             if not bairro.ha_perto(h, servico, limite):
                 maximo = regras["distancias"][limite]
                 factos[facto("Falta", servico, h)] = f"até {maximo} casas"
+                if (melhoria := regras.melhorias.get(servico)) and any(
+                    t == servico and distancia(h, c) <= maximo + melhoria.dados.alcance
+                    for c, t in bairro.edificios
+                ):
+                    medida = f"até {maximo + melhoria.dados.alcance} casas"
+                    factos[facto("ChegaMelhorado", servico, h)] = medida
 
         dentro = [i for i, m in enumerate(bairro.moradores) if m.habitacao == h]
         for i in dentro:

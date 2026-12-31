@@ -51,7 +51,7 @@ def _jogo():
 
 
 def criar_jogador(quem: str, base, estilos: list[str], semente: int) -> Agente:
-    """A pessoa simulada segue os conselhos da Kianda e hesita em 5 % a 30 % das jogadas."""
+    """A pessoa simulada segue os conselhos do Willfredy e hesita em 5 % a 30 % das jogadas."""
     if quem == PESSOA:
         return FAMILIAS["gosto"](EQUILIBRADO, base, f"pessoa-{semente}")
     if quem == NORMAL:
@@ -83,7 +83,9 @@ def jogar(tarefa: tuple[str, str, str, int]) -> Partida:
         estado = aplicar_accao(estado, presidentes[estado.jogador].escolher(estado))
         if fecha:
             curva.append(ids(estado, 0))
-            desafio.observar(turno, curva[-1])
+            # Como no jogo: só quem muda de força é que se compara com a pessoa.
+            adapta = not nivel.forca and type(rival) is Minimax
+            desafio.observar(turno, curva[-1], ids(estado, 1) if adapta else None)
     return Partida(
         (id_, quem, outro),
         nivel.passou(estado, 0),

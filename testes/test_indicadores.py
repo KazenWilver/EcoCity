@@ -30,8 +30,9 @@ def test_cidade_sem_moradores_vale_zero():
 
 
 def test_habitacao_compara_lugares_com_procura():
-    # Turno 4: 4 lugares para 8 pessoas.
-    assert indicadores(habitada([("habitacao", (6, 5))], turno=4), 0).habitacao == 50
+    # Turno 4: 4 lugares para 9 pessoas.
+    nota = indicadores(habitada([("habitacao", (6, 5))], turno=4), 0).habitacao
+    assert nota == pytest.approx(100 * 4 / 9)
 
 
 def test_transportes_e_a_media_da_nota_do_trajecto():

@@ -1,4 +1,4 @@
-"""O que acontece às duas cidades ao mesmo tempo: secas, avarias e festas."""
+"""O que acontece às duas cidades ao mesmo tempo: secas, avarias, festas, chuva e neve."""
 
 from dataclasses import dataclass, field
 from random import Random
@@ -21,6 +21,7 @@ class TipoEvento:
     turnos: int  # quanto dura
     agua: float = 1.0  # multiplica a água das estações
     energia: float = 1.0  # multiplica a energia produzida
+    solar: float = 1.0  # multiplica só a energia limpa, que vem do sol
     rio: float = 0.0  # pontos de saúde do rio por turno
     moedas: dict[str, int] = field(default_factory=dict)  # por turno e por edifício do tipo
 
@@ -46,7 +47,7 @@ def activos(estado: "Estado") -> list[TipoEvento]:
 
 
 def factor(estado: "Estado", recurso: str) -> float:
-    """Por quanto se multiplica a oferta de ``agua`` ou ``energia`` neste turno."""
+    """Por quanto se multiplica a oferta de ``agua``, ``energia`` ou ``solar`` neste turno."""
     total = 1.0
     for tipo in activos(estado):
         total *= getattr(tipo, recurso)

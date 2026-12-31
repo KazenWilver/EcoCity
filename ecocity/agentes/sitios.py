@@ -29,7 +29,7 @@ class Sitios:
             (h, tipo)
             for h in self.habitacoes
             for c, tipo in self.servicos
-            if distancia(h, c) <= self.maximos[tipo]
+            if distancia(h, c) <= self.maximos[tipo] + estado.dados(c).alcance
         }
 
     def _somar_distancias(self, casas: list[Casa]) -> tuple[list[int], list[int]]:
@@ -59,7 +59,11 @@ class Sitios:
                 if distancia(h, casa) <= self.maximos[tipo]:
                     total += pesos["repetir" if (h, tipo) in self.servidas else "servir"]
         if dados.moradores:
-            perto = {s for c, s in self.servicos if distancia(c, casa) <= self.maximos[s]}
+            perto = {
+                s
+                for c, s in self.servicos
+                if distancia(c, casa) <= self.maximos[s] + self.estado.dados(c).alcance
+            }
             total += pesos["servir"] * len(perto) - pesos["ar"] * self.ar(casa)
         if dados.poluicao > 0:
             alcance = self.regras["ar"]["alcance"]
@@ -83,6 +87,34 @@ class Sitios:
             if custo_rua * self.ruas_novas[c] <= folga
         ]
         return sorted(casas, key=lambda c: (-self.pontos(tipo, c), self.regras.mapa.ordem(c)))
+
+    def estraga(self, casa: Casa) -> float:
+        """Quanto o edifício desta casa suja o ar das habitações da cidade."""
+        alcance = self.regras["ar"]["alcance"]
+        proximas = (max(0, alcance - distancia(h, casa)) for h in self.habitacoes)
+        return self.estado.dados(casa).poluicao * sum(proximas)
+
+    def por_melhorar(self, tipo: str) -> list[Casa]:
+        """Os edifícios deste tipo que se podem melhorar agora, do que mais ganha para o que menos.
+
+        Ganha mais o que suja mais as habitações e, sem poluição, o que está perto de mais casas.
+        """
+        estado, melhoria = self.estado, self.regras.melhorias.get(tipo)
+        if melhoria is None or melhoria.custo > estado.cidades[estado.jogador].saldo:
+            return []
+        casas = [
+            c
+            for c, t in estado.do_jogador(estado.jogador)
+            if t == tipo and not estado.edificios[c].melhorado
+        ]
+        colunas, linhas = self._longe[False]
+
+        def interesse(casa: Casa) -> tuple:
+            longe = colunas[casa[0]] + linhas[casa[1]]
+            ar = self.ar(casa) if melhoria.dados.moradores else 0
+            return -max(0, self.estraga(casa)), ar, longe, self.regras.mapa.ordem(casa)
+
+        return sorted(casas, key=interesse)
 
     def tranca(self, casa: Casa) -> bool:
         """Se construir aqui deixa a cidade quase sem casas para onde crescer."""

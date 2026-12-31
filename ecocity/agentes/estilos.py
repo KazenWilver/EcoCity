@@ -11,9 +11,10 @@ from math import exp
 from ecocity.agentes.cidadao import bairros
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
-from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
-from ecocity.nucleo.accoes import Accao, Construir, Demolir, Poupar, aplicar_accao
+from ecocity.logica.conhecimento import MELHORA, Base
+from ecocity.logica.conselheiro import aconselhar
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar, aplicar_accao
+from ecocity.nucleo.ambiente import poluicao_da_cidade
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import conhecidos
 from ecocity.nucleo.indicadores import combinar, indicadores
@@ -33,13 +34,15 @@ class JogadorDeEstilo(Agente):
         self.estilo, self.base = estilo, base
         self.acaso = random.Random(semente)
         self.ruido = self.acaso.uniform(0.05, self.max_ruido)
+        # Há quem quase nunca melhore e quem prefira melhorar a construir.
+        self.melhora = self.acaso.uniform(0.0, 0.35)
 
     def decidir(self, estado: Estado) -> RegistoDecisao:
         sitios = Sitios(estado)
         if self.acaso.random() < self.ruido:
             accao = self._ao_acaso(estado, sitios)
         else:
-            accao = self._com_estilo(estado, sitios)
+            accao = self._melhorar_favorito(estado, sitios) or self._com_estilo(estado, sitios)
         return RegistoDecisao(self.familia, estado, accao)
 
     @abstractmethod
@@ -49,6 +52,18 @@ class JogadorDeEstilo(Agente):
         """Uma das melhores casas para este edifício, se houver alguma que se possa pagar."""
         casas = sitios.melhores(tipo)[:SITIOS_POSSIVEIS]
         return Construir(tipo, self.acaso.choice(casas)) if casas else None
+
+    def _melhorar(self, tipo: str, sitios: Sitios) -> Melhorar | None:
+        casas = sitios.por_melhorar(tipo)
+        return Melhorar(casas[0]) if casas else None
+
+    def _melhorar_favorito(self, estado: Estado, sitios: Sitios) -> Melhorar | None:
+        """Às vezes, em vez de construir, melhora um edifício de que gosta."""
+        if self.acaso.random() >= self.melhora:
+            return None
+        tipos = self._favoritos(estado) or list(estado.regras.melhorias)
+        obras = [obra for tipo in tipos if (obra := self._melhorar(tipo, sitios))]
+        return self.acaso.choice(obras) if obras else None
 
     def _ao_acaso(self, estado: Estado, sitios: Sitios) -> Accao:
         meus = [casa for casa, _ in estado.do_jogador(estado.jogador)]
@@ -63,9 +78,10 @@ class JogadorDeEstilo(Agente):
         return estado.regras["estilos"][self.estilo]["favoritos"]
 
     def _pedir_conselho(self, estado: Estado, sitios: Sitios) -> Accao:
-        """O primeiro conselho da Kianda que se consegue pagar."""
-        for conselho in aconselhar(estado, estado.jogador, self.base).a_construir:
-            if obra := self._construir(conselho.tipo, sitios):
+        """O primeiro conselho do Willfredy que se consegue pagar."""
+        for conselho in aconselhar(estado, estado.jogador, self.base).a_seguir:
+            fazer = self._melhorar if conselho.grau == MELHORA else self._construir
+            if obra := fazer(conselho.tipo, sitios):
                 return obra
         return Poupar()
 
@@ -182,8 +198,7 @@ def _valorizar(estilo: str, estado: Estado, jogador: int) -> float:
     if estilo == "industrialista":
         return 0.4 * total + receita(estado, jogador) + 1.5 * cidade.contas.empregos
     if estilo == "ecologista":
-        catalogo = estado.regras.edificios
-        emissoes = sum(catalogo[tipo].poluicao for _, tipo in estado.do_jogador(jogador))
+        emissoes = poluicao_da_cidade(estado, jogador)
         limpa = cidade.contas.energia_renovavel
         return 0.4 * total + 0.3 * notas.espacos_verdes - 2 * emissoes + 0.8 * limpa
     escolhas = [decisao.escolhida for decisao in cidade.decisoes]
@@ -203,6 +218,7 @@ class Objectivo(JogadorDeEstilo):
 
     def _com_estilo(self, estado: Estado, sitios: Sitios) -> Accao:
         obras = [self._construir(tipo, sitios) for tipo in estado.regras.edificios]
+        obras += [self._melhorar(tipo, sitios) for tipo in estado.regras.melhorias]
         jogadas = [obra for obra in obras if obra] + [Poupar()]
         raiz = replace(estado, regras=estado.regras.estimadas, dias={}, eventos=conhecidos(estado))
         eu = estado.jogador

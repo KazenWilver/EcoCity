@@ -13,7 +13,7 @@ As imagens de `ecocity/interface/sprites/` foram feitas por nós a partir de mod
 | [City Kit (Industrial)](https://opengameart.org/content/city-kit-industrial) | 2.0 | Indústria, central a gasóleo, reciclagem |
 | [City Kit (Roads)](https://opengameart.org/content/city-kit-roads) | 2.2 | Ruas |
 | [Nature Kit](https://opengameart.org/content/nature-kit) | 2.1 | Árvores, plantas, pedras |
-| [Mini Characters](https://opengameart.org/content/mini-characters) | 2.0 | Pessoas e a Kianda |
+| [Mini Characters](https://opengameart.org/content/mini-characters) | 2.0 | Pessoas, o Willfredy e a Estefânia |
 | [Car Kit](https://opengameart.org/content/car-kit) | 3.1 | Carros |
 | [Watercraft Kit](https://opengameart.org/content/watercraft-kit) | – | Barcos |
 
@@ -27,8 +27,7 @@ Os oito sons de `ecocity/interface/sons/` são nossos. O programa `scripts/criar
 
 | Letra | De quem é | Como a usamos |
 |---|---|---|
-| Trebuchet MS e as alternativas da lista em `tema.py` | Microsoft e outros | A que já está instalada no computador; não vai na pasta do jogo |
-| FreeSansBold | Vem com o Pygame | Só se o computador não tiver nenhuma das outras |
+| [Fredoka](https://github.com/hafontia/Fredoka-One), normal e negrito | The Fredoka Project Authors, licença SIL Open Font License 1.1 | Toda a escrita do jogo. A licença está em `ecocity/interface/letras/OFL.txt` |
 
 ## Programas que vão com o jogo
 

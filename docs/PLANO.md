@@ -30,9 +30,9 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 
 - **Género:** estratégia por turnos, em 2D, vista isométrica.
 - **Modos:** humano contra o computador, computador contra computador, e cooperativo (humano e IA juntos).
-- **Duração:** 20 turnos por jogador, com uma acção em cada turno.
+- **Duração:** 20 turnos por jogador, com uma acção em cada turno. No jogo livre escolhe-se 10, 20, 30 ou 40.
 - **Cenário:** cidade fictícia inspirada na costa angolana: rio, mangal, época seca (cacimbo), paragens de candongueiro.
-- **Conselheira:** a Kianda, inspirada no espírito das águas da tradição de Luanda. Explica por que razão algo corre mal.
+- **Conselheiro:** o Willfredy, com o nome do autor do projecto. Explica por que razão algo corre mal.
 - **Competência que ensina:** pensamento sistémico, isto é, perceber que habitação, energia, água, transportes e ambiente dependem uns dos outros. Liga ao ODS 11 (cidades sustentáveis).
 
 **O que o torna diferente:**
@@ -55,7 +55,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 |---|---|---|:-:|
 | R1 | Jogo digital funcional e interactivo | Jogo completo em Pygame | 1, 2, 10 |
 | R2 | Desafios progressivos, níveis, pontuação | 5 níveis e índice IDS | 1, 10 |
-| R3 | Objectivo educativo | Equilíbrio urbano, explicado pela Kianda | 6, 10 |
+| R3 | Objectivo educativo | Equilíbrio urbano, explicado pelo Willfredy | 6, 10 |
 | R4 | Agentes inteligentes | Cidadãos autónomos e presidente rival | 4, 7 |
 | R5 | Algoritmo de pesquisa | BFS, DFS, UCS, Gulosa, A\*, Minimax | 3, 7 |
 | R6 | CSP com variáveis, domínios e restrições | Plano urbano do rival e geração de níveis | 5 |
@@ -118,10 +118,10 @@ Uma ponte já construída liga as margens. As margens são disputadas: um mangal
 
 ### 3.2 Um turno
 
-1. O jogador 1 faz **uma acção**: construir, demolir ou poupar.
+1. O jogador 1 faz **uma acção**: construir, melhorar, demolir ou poupar.
 2. O jogador 2 faz o mesmo.
 3. A cidade vive: cidadãos deslocam-se, consome-se água e energia, a poluição espalha-se, cobram-se impostos.
-4. Pode ocorrer um evento (seca, avaria, festa do bairro).
+4. Pode ocorrer um evento (chuva, neve, seca, avaria, festa do bairro).
 5. Actualizam-se os indicadores e verifica-se se a partida acabou.
 
 **Construir inclui a estrada.** O jogo calcula a ligação mais barata à rede viária e soma-a ao custo. O jogador não desenha estradas à mão, e a pesquisa passa a ser parte necessária do jogo.
@@ -142,7 +142,7 @@ Uma ponte já construída liga as margens. As margens são disputadas: um mangal
 | Paragem | 40 | 2 | −1 | 0 | 0 | 1 | 0 |
 | Centro de reciclagem | 100 | 3 | −2 | −1 | 0 | 3 | −5 |
 
-Economia inicial: **600 moedas**; por turno, **+3 por morador** e **+10 por morador empregado** (era +6; mudou na Parte 4, porque só trabalhadores e famílias procuram emprego); estrada a 5 por casa.
+Economia inicial: **350 moedas**; por turno, **+2 por morador** e **+4 por morador empregado**; rendimento de **+70 por indústria** e **+15 por centro de reciclagem**; estrada a 5 por casa. Até à Parte 12 eram 600 moedas, +3 e +10, sem rendimento (`DECISOES.md`, 18.3).
 
 **Verificação já feita.** Uma cidade completa de 20 edifícios (6 habitações, 2 comércios, 1 indústria, 1 central, 2 solares, 2 ETA, 2 parques e 1 de cada um dos restantes) custa 1710 moedas e fecha com saldo positivo: energia +5, água +6, 24 moradores, 31 empregos. Numa simulação simplificada (sem mapa, 10 moedas de estrada por edifício, 4000 partidas), uma boa ordem de construção completa os 20, e construir ao acaso fica em média nos 6,5. Ou seja, é possível mas exige decidir bem. A calibração final é na Parte 10, já com o simulador real.
 
@@ -187,8 +187,8 @@ No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) 
 |:-:|---|---|:-:|---|
 | 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Aleatório |
 | 2 | Hora de Ponta | Transportes e distância ao trabalho | 15 | Utilidade |
-| 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 2 |
-| 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
+| 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 1 |
+| 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 1, e missões adaptadas |
 | 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
 **Nota da Parte 7.** Com profundidade 2, o Minimax joga quase igual ao de Utilidade (`DECISOES.md`, 12.4). O rival usa 3. A profundidade de cada nível decide-se na Parte 10.
@@ -298,7 +298,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 ```
 
 - **Meta:** 20 regras ou mais, com cadeias de 3 níveis ou mais.
-- **Dois utilizadores:** a Kianda explica ao jogador; o rival usa `Urgente` e `Recomenda` para escolher os tipos de edifício que entram no CSP.
+- **Dois utilizadores:** o Willfredy explica ao jogador; o rival usa `Urgente` e `Recomenda` para escolher os tipos de edifício que entram no CSP.
 - `Falta(parque, h)` e `Falta(clinica, h)` são factos calculados pela percepção, o que evita negação dentro do motor. (Os nomes e a R1 mudaram na Parte 6, ver `DECISOES.md`, secção 11.8.)
 
 ### 4.6 Domínio 5: aprendizagem automática
@@ -322,7 +322,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 - **Treino:** partidas sem interface, com ε a diminuir. Base teórica: o mini tutorial do professor.
 - **Mudou na Parte 9:** a tabela só escolhe entre as áreas em que a lógica diz que falta algo (`DECISOES.md`, 14.3).
 
-**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face à curva de referência do nível. Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
+**c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face ao do rival (até à Parte 12, face a uma curva de referência). Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
 
 ### 4.7 Raio-X da IA
 
@@ -446,7 +446,7 @@ Além dos critérios próprios, **todas** as partes exigem:
 | 3 | Pesquisa de caminhos | 1 | M | `v0.3-pesquisa` |
 | 4 | Cidadãos autónomos | 3 | M | `v0.4-cidadaos` |
 | 5 | CSP: plano urbano | 3 | G | `v0.5-csp` |
-| 6 | Lógica: Kianda | 4 | G | `v0.6-logica` |
+| 6 | Lógica: Willfredy | 4 | G | `v0.6-logica` |
 | 7 | Rival e modo demonstração | 5, 6 | G | `v0.7-rival` |
 | 8 | Classificador e adaptação | 7 | G | `v0.8-aprendizagem` |
 | 9 | Q-learning | 7 | M | `v0.9-qlearning` |
@@ -552,11 +552,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Commits previstos:** `feat(csp): adiciona backtracking` · `feat(csp): adiciona MRV e forward checking` · `feat(csp): adiciona AC-3` · `feat(csp): modela plano urbano` · `test(csp): compara com força bruta`
 
-### Parte 6: lógica, a conselheira Kianda
+### Parte 6: lógica, o conselheiro Willfredy
 
 **Objectivo:** deduzir problemas da cidade e explicá-los.
 
-**Inclui:** factos, regras e variáveis; unificação; encadeamento para a frente; percepção que transforma números em factos; 20 regras ou mais em ficheiro próprio; árvore "Porquê?"; painel da Kianda.
+**Inclui:** factos, regras e variáveis; unificação; encadeamento para a frente; percepção que transforma números em factos; 20 regras ou mais em ficheiro próprio; árvore "Porquê?"; painel do Willfredy.
 
 **Matéria:** Cap. IV e tutorial de agentes lógicos.
 
@@ -618,7 +618,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] O mesmo código aprende a grelha 5 × 5 do professor e chega ao objectivo em 8 passos
 - [x] A curva de recompensa média sobe e estabiliza
 - [x] Depois do treino, vence a versão sem treino em 70 % ou mais de 200 partidas com sementes novas: 72 % (margem de erro de 65 a 78)
-- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 13
+- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 14
 
 **Commits previstos:** `feat(aprendizagem): discretiza estado` · `feat(aprendizagem): adiciona Q-learning` · `test(aprendizagem): valida grelha do tutorial` · `feat(agentes): adiciona presidente Q-learning`
 
@@ -667,7 +667,22 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] Todos os recursos externos constam de `CREDITOS.md`, com licença que permite usá-los
 - [x] O executável leva as imagens e passa no ensaio, com o rival noutro processo
 
-### Parte 13: relatório, defesa e entrega
+### Parte 13: jogo vivo
+
+**Objectivo:** corrigir o que as experiências mostraram fraco e dar vida à cidade.
+
+**Inclui:** código dividido; melhorias de edifícios, rendimento da indústria, chuva e neve; desafio face ao rival; classificador com dados novos; rival que pensa na tua vez (medido e recusado); casas que evoluem, dia e noite, mapas de calor; resultados animados; opções, gráfico final, estrelas e dificuldade.
+
+**Validação:**
+- [ ] Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos 25 % das cidades vencedoras. **Não cumprido:** indústria em 20 %, e três edifícios abaixo de 2 % (`DECISOES.md`, 18.3)
+- [x] Menos partidas do jogador fraco acabam com o rival na força máxima do que as 14 em 100 medidas: são 10
+- [x] O classificador foi testado uma só vez, com sementes nunca usadas
+- [x] O Salvar o Rio já não se ganha sempre: a pessoa simulada passa entre 40 e 70 % (62 %)
+- [x] Modelos treinados e as sete experiências repetidas com as regras novas
+- [x] 60 imagens por segundo com os efeitos todos, e tudo legível com "menos movimento"
+- [x] O executável passa no ensaio
+
+### Parte 14: relatório, defesa e entrega
 
 **Objectivo:** entregar e defender sem surpresas.
 
@@ -708,7 +723,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 | 1. Jogar contra o sistema | Nível 3, com o Raio-X aberto |
 | 2. Explicar como o agente escolhe | Seguir a sequência da secção 4.1 numa jogada real |
 | 3. Alterar um parâmetro da pesquisa | Mudar `w` de 1 para 5 em `ia.toml` e comparar nós e custo; ou a profundidade do Minimax |
-| 4. Demonstrar uma restrição ou regra | Tentar pôr indústria junto a casas; mudar a distância mínima e repetir; abrir o "Porquê?" da Kianda |
+| 4. Demonstrar uma restrição ou regra | Tentar pôr indústria junto a casas; mudar a distância mínima e repetir; abrir o "Porquê?" do Willfredy |
 | 5. Mostrar o treino do modelo | Correr `treinar.py`, ver a matriz de confusão e a árvore de decisão |
 | 6. Explicar uma decisão do computador | Pausar o modo demonstração e ler o `RegistoDecisao` |
 

@@ -1,9 +1,14 @@
+from copy import deepcopy
+
 import pytest
 
 from ecocity.configuracao import ErroConfiguracao, carregar
 from ecocity.nucleo import regras
 
-CAMPOS = {"nome", "custo", "manutencao", "energia", "agua", "moradores", "empregos", "poluicao"}
+CAMPOS = {
+    "nome", "custo", "manutencao", "energia", "agua", "moradores", "empregos", "poluicao",
+    "rendimento",
+}  # fmt: skip
 
 # Cidade de referência da secção 3.3 do plano.
 CIDADE = {
@@ -182,3 +187,18 @@ def test_engano_na_adaptacao_da_erro_claro(monkeypatch, caminho, valor, motivo):
     monkeypatch.setattr(regras, "carregar", ficheiros.get)
     with pytest.raises(ErroConfiguracao, match=motivo):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("mudar", "motivo"),
+    [
+        (lambda m: m.update(escla=m["escola"]), "não existe esse edifício"),
+        (lambda m: m["escola"].update(custo=0), "custo tem de ser"),
+        (lambda m: m["escola"]["muda"].update(alcanse=3), "não existe o campo 'alcanse'"),
+    ],
+)
+def test_uma_melhoria_mal_escrita_nao_passa(mudar, motivo):
+    dados = deepcopy(regras.carregar_regras().dados)
+    mudar(dados["melhorias"])
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras._validar_melhorias(regras.Regras(dados))

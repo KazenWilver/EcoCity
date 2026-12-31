@@ -12,7 +12,8 @@ from ecocity.aprendizagem.historico import ENTRADAS, Historico
 from ecocity.aprendizagem.modelo import carregar_modelo
 from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.interface import inicio, janelas
-from ecocity.interface.app import CARTA, CONSENTIMENTO, App
+from ecocity.interface.app import App
+from ecocity.interface.cliques import CARTA, CONSENTIMENTO
 from ecocity.interface.disposicao import ALTURA, ESTILO, LARGURA
 from ecocity.interface.sessao import HUMANO, Sessao
 from ecocity.logica.conhecimento import carregar_base
