@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 
 from ecocity.agentes.candidatas import gerar, planear
-from ecocity.agentes.presidentes import AGENTES, criar
+from ecocity.agentes.presidentes import AGENTES, SEM_TREINO, criar
 from ecocity.agentes.rival import vantagem
 from ecocity.agentes.sitios import Sitios
 from ecocity.logica.conhecimento import carregar_base
@@ -38,6 +38,13 @@ def cidades(quantas, salto=7):
         if estado.resultado is None:
             escolhidas.append(estado)
     return escolhidas
+
+
+def test_o_treino_muda_as_jogadas_do_q_learning():
+    """O mesmo agente com e sem a tabela: só o treinado conhece as situações."""
+    treinado, vazio = criar("qlearning", BASE, 1), criar(SEM_TREINO, BASE, 1)
+    assert treinado.decidir(INICIAL).prioridade.conhecida
+    assert not vazio.decidir(INICIAL).prioridade.conhecida
 
 
 @pytest.mark.parametrize("agente", AGENTES)

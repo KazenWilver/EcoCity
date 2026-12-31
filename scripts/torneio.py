@@ -14,12 +14,14 @@ from math import sqrt
 from multiprocessing import Pool, cpu_count
 from statistics import mean, stdev
 
-from ecocity.agentes.presidentes import AGENTES, criar
+from ecocity.agentes.presidentes import AGENTES, SEM_TREINO, criar
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo.accoes import aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.indicadores import ids
 from ecocity.nucleo.regras import carregar_regras
+
+NOMES = {id_: nome for id_, (nome, _) in AGENTES.items()} | {SEM_TREINO: "Q-learning sem treino"}
 
 
 @dataclass(frozen=True)
@@ -75,7 +77,7 @@ def _mostrar(primeiro: str, segundo: str, encontros: list[Encontro]) -> None:
     margens = [e.ids[0] - e.ids[1] for e in encontros]
     tempos = [t for e in encontros for t in e.tempos_ms]
     na_primeira = sum(e.pontos == 1 for e in encontros if e.lado == 0)
-    print(f"\n{AGENTES[primeiro][0]} contra {AGENTES[segundo][0]}: {total} partidas")
+    print(f"\n{NOMES[primeiro]} contra {NOMES[segundo]}: {total} partidas")
     print(
         f"  vence {100 * vitorias / total:.1f} %  (95 %: {baixo:.1f} a {alto:.1f})"
         f"   {vitorias} vitórias, {derrotas} derrotas, {total - vitorias - derrotas} empates"
@@ -96,13 +98,13 @@ def _mostrar(primeiro: str, segundo: str, encontros: list[Encontro]) -> None:
 def main(argumentos: Iterable[str] | None = None) -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     leitor = argparse.ArgumentParser(description="Torneio entre presidentes.")
-    leitor.add_argument("agentes", nargs="*", help=", ".join(AGENTES))
+    leitor.add_argument("agentes", nargs="*", help=", ".join(NOMES))
     leitor.add_argument("--sementes", type=int, default=10, help="cada uma dá duas partidas")
     leitor.add_argument("--primeira", type=int, default=0, help="primeira semente")
     leitor.add_argument("--processos", type=int, default=max(1, cpu_count() // 2))
     opcoes = leitor.parse_args(argumentos)
-    if estranhos := set(opcoes.agentes) - set(AGENTES):
-        leitor.error(f"não existe {estranhos.pop()!r}. Usa: {', '.join(AGENTES)}")
+    if estranhos := set(opcoes.agentes) - set(NOMES):
+        leitor.error(f"não existe {estranhos.pop()!r}. Usa: {', '.join(NOMES)}")
     if len(set(opcoes.agentes)) == 1 or opcoes.sementes < 1:
         leitor.error("são precisos dois agentes diferentes e pelo menos uma semente")
     # Do mais completo para o mais simples, para o favorito vir primeiro.

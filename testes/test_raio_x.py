@@ -1,9 +1,14 @@
 """O Raio-X diz o que o agente fez, e tudo o que diz cabe no painel."""
 
+from itertools import product
+
 import pygame
 import pytest
 
+from ecocity.agentes.aprendiz import PRIORIDADES
 from ecocity.agentes.presidentes import AGENTES
+from ecocity.agentes.registo import Prioridade, RegistoDecisao
+from ecocity.aprendizagem.situacao import RESPOSTAS, Situacao
 from ecocity.interface import raio_x, tema
 from ecocity.interface.disposicao import (
     ALTURA,
@@ -17,7 +22,7 @@ from ecocity.interface.disposicao import (
 from ecocity.interface.sessao import Sessao
 from ecocity.nucleo.accoes import Construir, Demolir, Poupar, aplicar_accao
 from ecocity.nucleo.regras import Regras
-from testes.fabrica import REGRAS
+from testes.fabrica import INICIAL, REGRAS
 
 RAPIDAS = Regras(REGRAS.dados | {"minimax": REGRAS["minimax"] | {"profundidade": 2}})
 
@@ -40,7 +45,7 @@ def ver_tudo(agentes, semente, regras=RAPIDAS):
 
 @pytest.fixture(scope="module")
 def partidas():
-    pares = [("minimax", "utilidade"), ("reactivo", "aleatorio")]
+    pares = [("minimax", "utilidade"), ("reactivo", "aleatorio"), ("qlearning", "reactivo")]
     return [ver_tudo(par, semente) for par in pares for semente in (1, 2)]
 
 
@@ -95,6 +100,33 @@ def test_tudo_cabe_no_painel(partidas):
             assert _largura(raio_x.estrada(registo)) <= livre
             if registo.analise:
                 assert _largura(raio_x.trabalho(registo)) <= RAIO_X.w - 28
+            if registo.prioridade:
+                assert max(map(_largura, raio_x.situacao(registo))) <= livre
+                assert len(raio_x.sitios(registo)) == 1  # a situação começa na linha seguinte
+                assert _largura(raio_x.experiencia(registo)) <= RAIO_X.w - 28
+
+
+def test_todas_as_situacoes_e_a_maior_experiencia_cabem():
+    situacoes = [Situacao(r) for r in product(*(range(len(o)) for o in RESPOSTAS.values()))]
+    notas, muitas = dict.fromkeys(raio_x.AREAS, 0.0), dict.fromkeys(raio_x.AREAS, 99_999)
+    for situacao, vistas in product(situacoes, (muitas, dict.fromkeys(raio_x.AREAS, 0))):
+        prioridade = Prioridade("mobilidade", situacao, notas, vistas, ("mobilidade",))
+        registo = RegistoDecisao("qlearning", INICIAL, Poupar(), prioridade=prioridade)
+        assert max(map(_largura, raio_x.situacao(registo))) <= raio_x.LARGURA_TEXTO
+        assert _largura(raio_x.experiencia(registo)) <= RAIO_X.w - 28
+
+
+def test_o_q_learning_mostra_a_area_que_escolheu(partidas):
+    for sessao in partidas[4:]:
+        for jogada in (j for j in sessao.jogadas if j.jogador == 0):
+            prioridade, accao = jogada.registo.prioridade, jogada.registo.accao
+            assert prioridade.area in prioridade.possiveis
+            melhor = max(prioridade.notas[a] for a in prioridade.possiveis)
+            assert prioridade.notas[prioridade.area] == melhor
+            if isinstance(accao, Construir):
+                assert accao.tipo in PRIORIDADES[prioridade.area]
+            else:
+                assert "agora não podia" in raio_x.problema(jogada.registo)[1]
 
 
 def test_o_nome_de_qualquer_jogada_cabe_na_tabela(partidas):
@@ -136,4 +168,5 @@ def test_os_botoes_do_raio_x_nao_se_tapam():
 
 
 def test_todos_os_agentes_tem_nome():
-    assert set(AGENTES) == {"aleatorio", "reactivo", "utilidade", "minimax"}
+    assert set(AGENTES) == {"aleatorio", "reactivo", "utilidade", "qlearning", "minimax"}
+    assert list(raio_x.AREAS) == list(PRIORIDADES)

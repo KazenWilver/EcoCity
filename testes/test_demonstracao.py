@@ -152,7 +152,7 @@ def test_escolhas_do_inicio():
     escolhas = Escolhas(semente=0)
     escolhas.rodar_agente(0, 1)
     escolhas.rodar_agente(1, -1)
-    assert escolhas.agentes == ["aleatorio", "reactivo"]
+    assert escolhas.agentes == ["aleatorio", "qlearning"]
     escolhas.somar_semente(-1)
     assert escolhas.semente == MAX_SEMENTE
     for algarismo in (1, 2, 3, 4, 0, 5, 7):
