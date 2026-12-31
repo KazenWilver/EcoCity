@@ -219,7 +219,7 @@ O pior caso é sempre a habitação, por isso é a que o painel mostra nas duas 
 
 *O plano do CSP dizia (5, 7).* O CSP garante que as duas casas são permitidas. Só o Minimax sabe qual rende mais. Por isso o painel diz "Outra casa teve melhor valor do que a do plano".
 
-*Corte alfa-beta.* Em Poupar, o painel mostra "≤ 11,2" e não 8,0. A primeira resposta já dava 11,2, menos do que 13,3. Poupar já não podia ganhar, e as outras respostas ficaram por ver.
+*Corte alfa-beta.* Em Poupar, o painel mostra "até 11,2" e não 8,0. A primeira resposta já dava 11,2, menos do que 13,3. Poupar já não podia ganhar, e as outras respostas ficaram por ver.
 
 *Porquê 2 jogadas à frente e não 3.* O Minimax tentou a terceira, mas chegou ao limite de 250 estados a meio. Nesse caso usa a última volta que acabou.
 
@@ -248,9 +248,9 @@ A mesma jogada, como aparece no jogo:
 │            do plano.                                │
 │ Comparação                 Valor  Resposta esperada │
 │ Parque solar (3, 10)        13,3  Habitação (14, 8) │
-│ Parque solar (5, 7)       ≤ 13,0  Habitação (14, 8) │
-│ Poupar                    ≤ 11,2  Parque solar (15,6)│
-│ Paragem (3, 10)           ≤ 10,5  Parque solar (15,6)│
+│ Parque solar (5, 7)      até 13,0  Habitação (14, 8) │
+│ Poupar                   até 11,2  Parque solar (15,6)│
+│ Paragem (3, 10)          até 10,5  Parque solar (15,6)│
 │ 2 jogadas à frente, 250 nós, 304 ramos cortados     │
 │ Estrada    A*: 10 nós. Já havia rua à porta.        │
 └─────────────────────────────────────────────────────┘
@@ -349,7 +349,7 @@ Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-m
 - Só compara as 8 melhores candidatas. Com 3 níveis são no máximo 8 × 8 × 8 = 512 finais.
 - Durante o cálculo ignora eventos ao acaso e estima os trajectos. Fica muito mais rápido e um pouco menos exacto.
 
-**Pergunta provável.** *"O corte alfa-beta muda a decisão?"* Não. Só salta ramos que já não podem ganhar. Comparámos os dois em 200 cidades e o valor foi sempre o mesmo. Com cortes, visita menos 71 % dos estados.
+**Pergunta provável.** *"O corte alfa-beta muda a decisão?"* Não. Só salta ramos que já não podem ganhar. Comparámos os dois em 200 cidades e o valor foi sempre o mesmo. Com cortes, e a 3 jogadas, visita menos 59 % dos estados (secção 16.8).
 
 ### 4.4 CSP: onde construir ✅
 
@@ -424,9 +424,9 @@ nova nota = nota + α × (recompensa + γ × melhor nota seguinte − nota)
 
 **Quem escolhe entre quê.** A lógica diz em que áreas falta algo. A tabela diz qual vem primeiro.
 
-**Resultado.** Em 200 partidas com começos novos, vence **72 %** contra ele próprio sem treino.
+**Resultado.** O treino leva-o de 28 % para 61 % de vitórias contra o Reactivo (secção 14.10).
 
-**Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Medimos: contra o Reactivo vence 74 %, em vez de 87 % com γ = 0,95.
+**Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Medimos, ainda com a economia antiga: contra o Reactivo vence 74 %, em vez de 87 % com γ = 0,95.
 
 Os pormenores e as medições estão na [secção 14](#14-parte-9-q-learning).
 
@@ -1525,7 +1525,7 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 **Uma técnica que o agente não usa fica vazia.** No Reactivo, o painel diz que não comparou jogadas. Não inventa.
 
-**O sinal "≤".** Um corte alfa-beta pára as contas quando já sabe que a jogada não ganha. O valor exacto fica por saber. O painel escreve "≤ 13,9": vale isso ou menos.
+**A palavra "até".** Um corte alfa-beta pára as contas quando já sabe que a jogada não ganha. O valor exacto fica por saber. O painel escreve "até 13,9": vale isso ou menos.
 
 ### 12.12 O rival pensa sem parar a janela ✅
 
