@@ -228,6 +228,26 @@ def _validar_missoes(regras: Regras) -> None:
         raise ErroConfiguracao("ia.toml: subida tem de ser [menor, maior], de 1 a 100")
 
 
+def _validar_qlearning(qlearning: dict) -> None:
+    for nome, minimo, maximo in (("alfa", 0, 1), ("gama", 0, 1), ("castigo", 0, inf)):
+        if not _numero(qlearning.get(nome), minimo, maximo):
+            ate = "ou mais" if maximo == inf else f"a {maximo}"
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, {minimo} {ate}")
+    for nome in ("partidas", "ronda"):
+        if type(qlearning.get(nome)) is not int or qlearning[nome] < 1:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, 1 ou mais")
+    epsilon = qlearning.get("epsilon")
+    certo = isinstance(epsilon, list) and len(epsilon) == 2
+    if not certo or not all(_numero(e, 0, 1) for e in epsilon) or epsilon[0] < epsilon[1]:
+        raise ErroConfiguracao("ia.toml: epsilon tem de ser [começo, fim], de 0 a 1, a descer")
+    # Dois limites separam três respostas.
+    for nome in ("dinheiro", "poluicao"):
+        limites = qlearning.get(nome)
+        certo = isinstance(limites, list) and len(limites) == 2
+        if not certo or not all(_numero(v, -inf, inf) for v in limites) or limites[0] >= limites[1]:
+            raise ErroConfiguracao(f"ia.toml: {nome} tem de ser [menor, maior]")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -247,7 +267,7 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 SECCOES_DE_IA = (
     "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "niveis",
-    "missoes",
+    "missoes", "qlearning",
 )  # fmt: skip
 # Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.
 INDICADORES = (
@@ -262,6 +282,7 @@ def carregar_regras() -> Regras:
     _validar_logica(seccoes["logica"])
     _validar_minimax(seccoes["minimax"])
     _validar_sitios(seccoes["sitios"])
+    _validar_qlearning(seccoes["qlearning"])
     regras = Regras(carregar("jogo") | seccoes)
     try:
         _ = regras.mapa, regras.edificios

@@ -5,6 +5,7 @@ import pygame
 from ecocity.agentes.presidentes import AGENTES
 from ecocity.agentes.registo import RegistoDecisao
 from ecocity.agentes.rival import DERROTA
+from ecocity.aprendizagem.situacao import QUANTAS
 from ecocity.interface import tema
 from ecocity.interface.disposicao import ANTERIOR, PORQUE, PROXIMA, RAIO_X, linha_da_candidata
 from ecocity.interface.kianda import GRAUS
@@ -16,6 +17,15 @@ from ecocity.pesquisa.minimax import Avaliada
 ALGORITMOS = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "gulosa": "Gulosa", "a_estrela": "A*"}
 MAX_CANDIDATAS = 4  # as que cabem no painel
 LARGURA_TEXTO = RAIO_X.w - 94  # à direita do nome de cada passo
+AREAS = {
+    "habitacao": "Habitação",
+    "emprego": "Emprego",
+    "energia": "Energia",
+    "agua": "Água",
+    "mobilidade": "Mobilidade",
+    "verde": "Verde",
+    "servicos": "Serviços",
+}
 NOMES_CURTOS = {"reciclagem": "Reciclagem"}  # os que não cabem na tabela
 
 
@@ -55,6 +65,11 @@ def problema(registo: RegistoDecisao) -> list[str]:
         return ["Não usa a lógica.", f"Sorteou uma de {registo.sorteadas} jogadas permitidas."]
     if conselho is None:
         quantos = _contar(len(parecer.a_construir), "edifício", "edifícios")
+        if registo.prioridade:
+            area = AREAS[registo.prioridade.area]
+            if isinstance(registo.accao, Construir):
+                return ["Nenhuma regra pedia este edifício.", f"É da área que escolheu: {area}."]
+            return [f"As regras pediam {quantos}.", f"Escolheu {area}, mas agora não podia."]
         if isinstance(registo.accao, Construir):
             return ["Nenhuma regra pedia este edifício.", "Entrou na comparação como alternativa."]
         if isinstance(registo.accao, Demolir):
@@ -157,6 +172,24 @@ def trabalho(registo: RegistoDecisao) -> str:
     )
 
 
+def situacao(registo: RegistoDecisao) -> list[str]:
+    """O que a tabela viu da cidade: a fase e o dinheiro; depois, só o que está mal."""
+    dinheiro, *problemas, fase = registo.prioridade.situacao.textos
+    respostas = registo.prioridade.situacao.respostas[1:-1]
+    maus = [texto for texto, resposta in zip(problemas, respostas, strict=True) if resposta]
+    return [f"Viu: {fase} da partida, {dinheiro}", ", ".join(maus) or "contas em ordem"]
+
+
+def experiencia(registo: RegistoDecisao) -> str:
+    """Quanto treino há por trás da nota escolhida."""
+    prioridade = registo.prioridade
+    numero = f"Situação {prioridade.situacao.numero + 1} de {QUANTAS}"
+    if not prioridade.conhecida:
+        return f"{numero}. Nunca a viu no treino: sorteou a área."
+    vezes = _contar(prioridade.visitas[prioridade.area], "vez", "vezes")
+    return f"{numero}. Treinou {AREAS[prioridade.area]} {vezes} aqui."
+
+
 def _titulo(sessao: Sessao) -> str:
     if sessao.demo:
         agente = f": {AGENTES[sessao.vista.registo.agente][0]}" if sessao.vista else ""
@@ -206,8 +239,38 @@ def _passo(ecra: pygame.Surface, nome: str, linhas: list[str], y: int) -> None:
         tema.escrever(ecra, linha, (RAIO_X.x + 84, y + 17 * i), 13, cor)
 
 
+def _notas(ecra: pygame.Surface, registo: RegistoDecisao, y: int) -> None:
+    """As sete notas da tabela para esta situação: primeiro as áreas em que falta algo."""
+    prioridade = registo.prioridade
+    _passo(ecra, "Prioridade", situacao(registo), y - 17)  # os sítios só usam uma linha
+    melhores = sorted(
+        prioridade.notas,
+        key=lambda a: (
+            a != prioridade.area,
+            a not in prioridade.possiveis,
+            -prioridade.notas[a],
+        ),
+    )
+    for i, area in enumerate(melhores):
+        linha, eleita = linha_da_candidata(i % MAX_CANDIDATAS), area == prioridade.area
+        x = RAIO_X.x + 14 + 204 * (i // MAX_CANDIDATAS)
+        cor = tema.DESTAQUE if eleita else tema.TEXTO
+        nota = tema.numero(prioridade.notas[area]).replace("-", "−")
+        if area not in prioridade.possiveis:
+            nota, cor = "nada em falta", tema.TEXTO_FRACO
+        elif not prioridade.visitas[area]:
+            nota = "por experimentar"
+        tema.escrever(ecra, AREAS[area], (x, linha.y), 13, cor, eleita)
+        tema.escrever(ecra, nota, (x + 186, linha.y), 13, cor, eleita, "topright")
+    y = linha_da_candidata(MAX_CANDIDATAS).y + 1
+    tema.escrever(ecra, experiencia(registo), (RAIO_X.x + 14, y), 13, tema.TEXTO_FRACO)
+
+
 def _comparacao(ecra: pygame.Surface, registo: RegistoDecisao, rato) -> None:
     y = linha_da_candidata(0).y - 17
+    if registo.prioridade:
+        _notas(ecra, registo, y)
+        return
     if registo.analise is None:
         _passo(ecra, "Escolha", ["Não comparou jogadas nem previu a resposta."], y)
         return

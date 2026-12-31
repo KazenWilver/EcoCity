@@ -33,7 +33,7 @@ def _dispor() -> dict[tuple, pygame.Rect]:
     """Cada botão tem por nome o que faz."""
     botoes = {
         ("rival", agente): pygame.Rect(
-            ESQUERDA.x + 14, ESQUERDA.y + 46 + 51 * i, ESQUERDA.w - 28, 46
+            ESQUERDA.x + 14, ESQUERDA.y + 42 + 45 * i, ESQUERDA.w - 28, 41
         )
         for i, agente in enumerate(AGENTES)
     }

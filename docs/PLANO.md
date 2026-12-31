@@ -318,6 +318,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 - **Ambiente:** o simulador fica exposto com a interface do Gymnasium (`reset`, `step`), sugerido pelo professor.
 - **Recompensa:** variação da diferença de IDS em cada turno, com penalização por falência ou morte do rio.
 - **Treino:** partidas sem interface, com ε a diminuir. Base teórica: o mini tutorial do professor.
+- **Mudou na Parte 9:** a tabela só escolhe entre as áreas em que a lógica diz que falta algo (`DECISOES.md`, 14.3).
 
 **c) Adaptação.** O desafio `D` (0 a 1) sobe ou desce conforme o IDS do jogador face à curva de referência do nível. Usa **histerese**, como no exercício da ventoinha, para não oscilar. `D` altera a profundidade do Minimax e a folga com que escolhe a jogada (`DECISOES.md`, 13.8), e o alvo das missões. A frequência de eventos fica para a Parte 10. É uma regra, não um modelo, e assim será apresentada. O perfil do jogador fica guardado entre partidas.
 
@@ -610,10 +611,10 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** mini tutorial dos cinco agentes.
 
 **Validação:**
-- [ ] O mesmo código aprende a grelha 5 × 5 do professor e chega ao objectivo em 8 passos
-- [ ] A curva de recompensa média sobe e estabiliza
-- [ ] Depois do treino, vence a versão sem treino em 70 % ou mais de 200 partidas com sementes novas
-- [ ] O relatório indica a percentagem dos 216 estados que foi visitada
+- [x] O mesmo código aprende a grelha 5 × 5 do professor e chega ao objectivo em 8 passos
+- [x] A curva de recompensa média sobe e estabiliza
+- [x] Depois do treino, vence a versão sem treino em 70 % ou mais de 200 partidas com sementes novas: 72 % (margem de erro de 65 a 78)
+- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 12
 
 **Commits previstos:** `feat(aprendizagem): discretiza estado` · `feat(aprendizagem): adiciona Q-learning` · `test(aprendizagem): valida grelha do tutorial` · `feat(agentes): adiciona presidente Q-learning`
 

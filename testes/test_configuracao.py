@@ -138,6 +138,12 @@ def test_engano_na_logica_da_erro_claro(monkeypatch, campo, valor, motivo):
         ("minimax", "peso_rio", -1, "peso_rio tem de ser um número"),
         ("sitios", "perto", "muito", "perto tem de ser um número"),
         ("sitios", "servir", None, "servir tem de ser um número"),
+        ("qlearning", "gama", 1.5, "gama tem de ser um número, 0 a 1"),
+        ("qlearning", "castigo", -1, "castigo tem de ser um número, 0 ou mais"),
+        ("qlearning", "ronda", 0, "ronda tem de ser um inteiro"),
+        ("qlearning", "epsilon", [0.1, 0.5], "a descer"),
+        ("qlearning", "dinheiro", [200, 100], "dinheiro tem de ser"),
+        ("qlearning", "poluicao", [1], "poluicao tem de ser"),
     ],
 )
 def test_engano_no_rival_da_erro_claro(monkeypatch, seccao, campo, valor, motivo):

@@ -1,4 +1,3 @@
 # Necessárias para jogar
 pygame==2.6.1
 numpy==2.6.0
-gymnasium==1.4.0

@@ -1,6 +1,7 @@
 # Desenvolvimento, testes e experiências
 -r requirements.txt
 scikit-learn==1.10.0  # só para treinar: o jogo lê o modelo em JSON
+gymnasium==1.4.0  # só para treinar o Q-learning: o jogo lê a tabela em JSON
 pytest==9.2.0
 ruff==0.17.8
 networkx==3.7

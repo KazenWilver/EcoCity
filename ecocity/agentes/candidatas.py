@@ -32,8 +32,8 @@ def planear(estado: Estado, parecer: Parecer, sitios: Sitios) -> PlanoDoRival | 
     return None
 
 
-def _tipos(
-    estado: Estado, parecer: Parecer, esperados: Collection[str]
+def tipos_a_pagar(
+    estado: Estado, parecer: Parecer, esperados: Collection[str] = ()
 ) -> tuple[list[str], list[str]]:
     """Os edifícios que se podem pagar: os que a lógica pede, por ordem, e os outros.
 
@@ -79,7 +79,7 @@ def gerar(
 
     def construcoes() -> Iterator[Construir]:
         """O que a lógica pede, em vários sítios. Depois, os outros edifícios."""
-        pedidos, outros = _tipos(estado, parecer, esperados)
+        pedidos, outros = tipos_a_pagar(estado, parecer, esperados)
         por_tipo = [casas_para(tipo) for tipo in pedidos]
         for _ in range(opcoes["casas_por_tipo"]):
             for casas in por_tipo:
