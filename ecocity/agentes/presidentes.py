@@ -23,7 +23,6 @@ AGENTES = {
 }
 PARCEIRO = "parceiro"  # só joga em equipa, por isso não aparece na lista de rivais
 NOMES = {id_: nome for id_, (nome, _) in AGENTES.items()} | {PARCEIRO: "Parceiro"}
-ANTECIPA = "antecipa"  # o Minimax que pensa na vez do outro, para o comparar com o normal
 SEM_TREINO = "sem_treino"  # o Q-learning com a tabela vazia, para medir o que aprendeu
 
 

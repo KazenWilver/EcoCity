@@ -155,7 +155,6 @@ class Minimax(Agente):
         self.base, self.max_ms, self.modelo = base, max_ms, modelo
         self._acaso = Random(semente)  # só serve com folga
         self.forca: Forca | None = None  # muda-o quem ajusta o desafio
-        self.ideias: tuple[Accao, ...] = ()  # as que pensou na vez do outro, da melhor à pior
         self._historicos = [Historico(j, base) for j in (0, 1)] if modelo else []
 
     def profundidade(self, estado: Estado) -> int:
@@ -189,33 +188,6 @@ class Minimax(Agente):
         # Depois de um corte só se sabe o máximo que a jogada vale: essas não contam.
         return self._acaso.choice([a for a in analise.avaliadas if a.exacto and a.valor >= minimo])
 
-    def antecipar(self, estado: Estado) -> tuple[Accao, ...]:
-        """Pensa na vez do outro: que jogadas valem a pena, se ele não mudar quase nada.
-
-        Tem mais tempo, por isso vê mais estados. ``decidir`` compara depois só as melhores, e
-        com os mesmos nós chega mais fundo.
-        """
-        opcoes = estado.regras["minimax"]
-        raiz = replace(estado, regras=estado.regras.estimadas, dias={}, eventos=conhecidos(estado))
-        raiz = aplicar_accao(raiz, Poupar())
-        if self.folga or raiz.resultado:
-            return ()
-        _, esperados = self._reconhecer(raiz)
-        parecer, sitios = aconselhar(raiz, raiz.jogador, self.base), Sitios(raiz)
-        primeiras = gerar(raiz, parecer, sitios, planear(raiz, parecer, sitios))
-        jogo = JogoDeCidades(raiz, primeiras, self.base, self.valor, esperados, self.equipa)
-        with _sem_limpezas():
-            analise = minimax(
-                jogo, raiz, self.profundidade(raiz), max_nos=opcoes["nos_a_antecipar"]
-            )
-            jogo.esquecer()
-        return tuple(a.jogada for a in analise.avaliadas[: opcoes["ideias"]])
-
-    def _com_ideias(self, primeiras: list[Accao]) -> list[Accao]:
-        """Só as que já se tinham pensado, se ainda servirem. Senão, todas."""
-        ideias = [accao for accao in self.ideias if accao in primeiras]
-        return ideias if len(ideias) == len(self.ideias) > 0 else primeiras
-
     def decidir(self, estado: Estado) -> RegistoDecisao:
         comeco, opcoes = perf_counter(), estado.regras["minimax"]
         previsto, esperados = self._reconhecer(estado)
@@ -225,7 +197,7 @@ class Minimax(Agente):
         # Os futuros imaginados não partilham contas com a partida verdadeira.
         # Nem espreitam a agenda: só contam os eventos de que uma pessoa também já sabe.
         raiz = replace(estado, regras=estado.regras.estimadas, dias={}, eventos=conhecidos(estado))
-        primeiras = self._com_ideias(gerar(estado, parecer, sitios, plano))
+        primeiras = gerar(estado, parecer, sitios, plano)
         jogo = JogoDeCidades(raiz, primeiras, self.base, self.valor, esperados, self.equipa)
         with _sem_limpezas():
             analise = minimax(

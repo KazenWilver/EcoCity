@@ -174,7 +174,7 @@ def _validar_logica(logica: dict) -> None:
 
 INTEIROS_DO_MINIMAX = (
     "profundidade", "max_candidatas", "max_nos_minimax", "prazo_ms", "casas_por_tipo",
-    "max_melhorias", "turnos_do_dinheiro", "nos_a_antecipar", "ideias",
+    "max_melhorias", "turnos_do_dinheiro",
 )  # fmt: skip
 
 
