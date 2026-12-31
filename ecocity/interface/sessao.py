@@ -4,10 +4,18 @@ from collections import defaultdict
 from concurrent.futures import Executor, Future
 from dataclasses import dataclass, replace
 from math import inf
+from pathlib import Path
+from random import Random
 
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
 from ecocity.agentes.presidentes import AGENTES, criar
 from ecocity.agentes.registo import RegistoDecisao
+from ecocity.agentes.rival import Minimax
+from ecocity.aprendizagem import estudo
+from ecocity.aprendizagem.acompanhamento import Acompanhamento
+from ecocity.aprendizagem.estudo import Estudo
+from ecocity.aprendizagem.modelo import Modelo
+from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.demonstracao import Demonstracao
 from ecocity.interface.planeamento import Planeamento
@@ -38,6 +46,15 @@ DEMOLIR = "demolir"
 POUPAR = "poupar"
 PLANEAR = "planear"
 KIANDA = "kianda"
+
+AREAS = {
+    "habitacao": "Habitação",
+    "transportes": "Transportes",
+    "agua": "Água",
+    "energia": "Energia",
+    "espacos_verdes": "Espaços verdes",
+    "qualidade_vida": "Qualidade de vida",
+}
 
 NOMES = (
     "Kiala", "Nzinga", "Mateus", "Domingas", "Yuri", "Weza", "Paulino", "Lukeny",
@@ -164,6 +181,9 @@ class Sessao:
         atraso_rival_ms: int,
         rival: str = "aleatorio",
         executor: Executor | None = None,
+        modelo: Modelo | None = None,
+        perfil: PerfilDoJogador | None = None,
+        pasta_do_estudo: Path | None = None,
     ):
         self.regras = regras
         self.base = carregar_base(regras)
@@ -172,6 +192,10 @@ class Sessao:
         self.ver_pesquisa = False
         self.rival = rival
         self.demo: Demonstracao | None = None
+        self.modelo = modelo  # sem ele, joga-se na mesma: ninguém adivinha o estilo
+        self.perfil = perfil or PerfilDoJogador()
+        self.estudo: Estudo | None = None  # a partida com carta secreta, se for uma
+        self.pasta_do_estudo = pasta_do_estudo  # sem ela, não se guarda nada
         self._executor = executor
         # Só com pressa é que se perde a garantia de repetir a partida: nos testes, nunca.
         self._max_ms = regras["minimax"]["prazo_ms"] if executor else inf
@@ -179,20 +203,36 @@ class Sessao:
 
     def jogar_contra(self, rival: str, semente: int) -> None:
         """Partida nova de uma pessoa contra um agente."""
-        self.demo, self.rival, self.semente = None, rival, semente
+        self.demo, self.estudo, self.rival, self.semente = None, None, rival, semente
         self._comecar()
 
     def demonstrar(self, agentes: tuple[str, str], semente: int) -> None:
         """Partida nova entre dois agentes, com um começo sorteado pela semente."""
-        self.demo, self.semente = Demonstracao(agentes), semente
+        self.demo, self.estudo, self.semente = Demonstracao(agentes), None, semente
+        self._comecar()
+
+    def estudar(self, semente: int) -> None:
+        """Partida com carta secreta, para quem aceitou. Aqui a IA não se adapta."""
+        self.demo, self.semente = None, semente
+        carta = estudo.tirar_carta(self.regras, Random(), self.pasta_do_estudo)
+        self.estudo = Estudo(carta, self.base, HUMANO)
         self._comecar()
 
     def _comecar(self) -> None:
-        agentes = self.demo.agentes if self.demo else (None, self.rival)
+        agentes = self.demo.agentes if self.demo else (None, self.adversario)
+        self.acompanhamento: Acompanhamento | None = None
+        if not self.demo and not self.estudo:
+            self.acompanhamento = Acompanhamento(
+                self.regras, self.base, HUMANO, self.modelo, self.perfil
+            )
+        modelo = self.modelo if self.acompanhamento else None
         self.presidentes = tuple(
-            criar(agente, self.base, f"{self.semente}-{papel}", self._max_ms) if agente else None
+            criar(agente, self.base, f"{self.semente}-{papel}", self._max_ms, modelo)
+            if agente
+            else None
             for agente, papel in zip(agentes, ("cidade 1", "rival"), strict=True)
         )
+        self._ajustar_rival()
         self.nomes = _nomes_da_demonstracao(agentes) if self.demo else CONTRA_O_RIVAL
         self._pensamento: Future[RegistoDecisao] | None = None
         if self.demo:
@@ -204,11 +244,17 @@ class Sessao:
         self.seguido: Quem | None = None
         self.planeamento: Planeamento | None = None  # aberto pelo "Onde construir?"
         self.conversa: Conversa | None = None  # aberta pela Kianda
-        self.ver_pesquisa = False
+        self.ver_pesquisa = self.ver_estilo = False
         if self.demo:
             self._mudar(cenario_sorteado(self.regras, self.semente))
         else:
             self._mudar(estado_inicial(self.regras))
+
+    def _ajustar_rival(self) -> None:
+        """O desafio só muda a força do Minimax: os outros agentes não têm níveis."""
+        rival = self.presidentes[RIVAL]
+        if self.acompanhamento and type(rival) is Minimax:
+            rival.nivel = self.acompanhamento.desafio.nivel
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado
@@ -247,6 +293,11 @@ class Sessao:
     # Perguntas
 
     @property
+    def adversario(self) -> str:
+        """O agente contra quem a pessoa joga. No estudo é sempre o mesmo."""
+        return estudo.ADVERSARIO if self.estudo else self.rival
+
+    @property
     def acabou(self) -> bool:
         return self.estado.resultado is not None
 
@@ -281,7 +332,13 @@ class Sessao:
     @property
     def raio_x_a_vista(self) -> bool:
         """Se nenhum outro painel ocupa o lugar do Raio-X."""
-        return not (self.seguido or self.planeamento or self.conversa or self.ver_pesquisa)
+        return not (
+            self.seguido
+            or self.planeamento
+            or self.conversa
+            or self.ver_pesquisa
+            or self.ver_estilo
+        )
 
     def disponivel(self, escolha: str) -> bool:
         """Diz se há pelo menos uma casa onde a escolha é permitida agora."""
@@ -458,7 +515,7 @@ class Sessao:
     def _fechar_paineis(self) -> None:
         """A ficha, o plano, a Kianda e a pesquisa usam o mesmo espaço: só um de cada vez."""
         self.seguido = self.planeamento = self.conversa = self.revista = None
-        self.ver_pesquisa = False
+        self.ver_pesquisa = self.ver_estilo = False
 
     def ver_agora(self) -> None:
         """Deixa de rever: o mapa volta a mostrar a cidade como está."""
@@ -502,6 +559,14 @@ class Sessao:
         ver = not self.ver_pesquisa
         self._fechar_paineis()
         self.ver_pesquisa = ver
+
+    def alternar_estilo(self) -> None:
+        """Mostra ou esconde o que a IA pensa de ti, ou a carta do estudo."""
+        if self.demo:
+            return
+        ver = not self.ver_estilo
+        self._fechar_paineis()
+        self.ver_estilo = ver
 
     def alternar_plano(self) -> None:
         """Abre ou fecha o "Onde construir?". Não muda a partida."""
@@ -678,7 +743,11 @@ class Sessao:
         return self._pensamento.result() if self._pensamento.done() else None
 
     def recomecar(self) -> None:
-        """Partida nova, com a semente seguinte para o rival jogar de outra forma."""
+        """Partida nova, com a semente seguinte para o rival jogar de outra forma.
+
+        Depois do estudo volta às partidas normais: o consentimento era só para aquela.
+        """
+        self.estudo = None
         self.semente += 1
         self._comecar()
 
@@ -691,9 +760,35 @@ class Sessao:
         self.cancelar()
         if antes.jogador == HUMANO:
             self.novidade = ""
+        for agente in self.presidentes:
+            if agente:
+                agente.observar(antes, accao, depois)
         if not self.demo:
             self.novidade = self._quem_saiu(antes, depois) or self.novidade
+        if self.acompanhamento:
+            self.acompanhamento.observar(antes, accao, depois)
+            self._ajustar_rival()
+            if antes.jogador == RIVAL:
+                self.novidade = self._novidade_da_missao() or self.novidade
+        if self.estudo:
+            self.estudo.observar(antes, accao, depois)
+            if depois.resultado and self.pasta_do_estudo:
+                self.estudo.guardar(self.pasta_do_estudo)
         self._mudar(depois)
+
+    def _novidade_da_missao(self) -> str:
+        """O que aconteceu à missão neste turno. Uma nova só se anuncia se nada mais houver."""
+        segue = self.acompanhamento
+        if segue.acabou_agora:
+            missao, cumprida = segue.acabou_agora
+            if cumprida:
+                return f"Missão cumprida: {AREAS[missao.area]} a {missao.alvo}. Uma estrela!"
+            return f"O prazo da missão acabou: {AREAS[missao.area]} não chegou a {missao.alvo}."
+        missao = segue.missao
+        nova = missao and missao.prazo - self.estado.turno == self.regras["missoes"]["turnos"]
+        if nova and not self.novidade:
+            return f"Missão nova: {AREAS[missao.area]} a {missao.alvo}."
+        return ""
 
     def _descrever(self, estado: Estado, accao: Accao) -> tuple[str, Casa | None]:
         match accao:

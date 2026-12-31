@@ -113,6 +113,24 @@ def estrada(registo: RegistoDecisao) -> str:
     return f"{trabalho}. {novas}, {moedas} moedas."
 
 
+def comparadas(registo: RegistoDecisao) -> list[Avaliada]:
+    """As melhores e sempre a que jogou, que com folga pode não ser a primeira."""
+    if registo.analise is None:
+        return []
+    todas = registo.analise.avaliadas
+    jogada = next(a for a in todas if a.jogada == registo.accao)
+    melhores = list(todas[:MAX_CANDIDATAS])
+    return melhores if jogada in melhores else [*melhores[:-1], jogada]
+
+
+def esperada(registo: RegistoDecisao) -> str:
+    """O título da coluna das respostas, com o estilo se o rival o usou."""
+    if not registo.estilo_usado:
+        return "Resposta esperada"
+    nome = registo.estado.regras["estilos"][registo.estilo.estilo]["nome"]
+    return f"Se és {nome} ({100 * registo.estilo.confianca:.0f} %)"
+
+
 def valor(avaliada: Avaliada) -> str:
     """Com "≤" se um corte só provou o máximo que a jogada podia valer."""
     if abs(avaliada.valor) > DERROTA / 2:
@@ -127,6 +145,11 @@ def trabalho(registo: RegistoDecisao) -> str:
     segundos = f"{max(0.1, registo.tempo_ms / 1000):.1f} s".replace(".", ",")
     if registo.tempo_ms < 100:
         segundos = f"menos de {segundos}"
+    if registo.nivel and registo.nivel.folga:
+        return (
+            f"{analise.profundidade} à frente, {_contar(analise.nos, 'nó', 'nós')}. "
+            f"Sorteou entre as que perdem até {registo.nivel.folga:g} pontos."
+        )
     return (
         f"{_contar(analise.profundidade, 'jogada', 'jogadas')} à frente, "
         f"{_contar(analise.nos, 'nó', 'nós')}, "
@@ -138,7 +161,9 @@ def _titulo(sessao: Sessao) -> str:
     if sessao.demo:
         agente = f": {AGENTES[sessao.vista.registo.agente][0]}" if sessao.vista else ""
         return f"Raio-X da IA{agente}"
-    return f"Raio-X do rival ({AGENTES[sessao.rival][0]})"
+    nome = AGENTES[sessao.adversario][0]
+    nivel = sessao.vista.registo.nivel if sessao.vista else None
+    return f"Raio-X do rival ({nome}{f', {nivel.nome.lower()}' if nivel else ''})"
 
 
 def _botao(ecra: pygame.Surface, rect: pygame.Rect, texto: str, activo: bool, rato) -> None:
@@ -192,9 +217,10 @@ def _comparacao(ecra: pygame.Surface, registo: RegistoDecisao, rato) -> None:
     titulo = "Valor" if registo.agente == "minimax" else "IDS"
     tema.escrever(ecra, titulo, (coluna, y), 13, tema.TEXTO_FRACO, ancora="topright")
     if preve:
-        tema.escrever(ecra, "Resposta esperada", (resposta, y), 13, tema.TEXTO_FRACO)
-    for i, avaliada in enumerate(registo.analise.avaliadas[:MAX_CANDIDATAS]):
-        linha, eleita = linha_da_candidata(i), i == 0
+        cor = tema.TEXTO if registo.estilo_usado else tema.TEXTO_FRACO
+        tema.escrever(ecra, esperada(registo), (resposta, y), 13, cor)
+    for i, avaliada in enumerate(comparadas(registo)):
+        linha, eleita = linha_da_candidata(i), avaliada.jogada == registo.accao
         if linha.collidepoint(rato):
             pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=4)
         cor = tema.DESTAQUE if eleita else tema.TEXTO
@@ -212,8 +238,7 @@ def casa_em(sessao: Sessao, rato) -> Casa | None:
     """A casa da jogada comparada que está por baixo do rato, para a realçar no mapa."""
     if not (sessao.raio_x_a_vista and sessao.vista):
         return None
-    analise = sessao.vista.registo.analise
-    for i, avaliada in enumerate(analise.avaliadas[:MAX_CANDIDATAS] if analise else ()):
+    for i, avaliada in enumerate(comparadas(sessao.vista.registo)):
         if linha_da_candidata(i).collidepoint(rato):
             return getattr(avaliada.jogada, "casa", None)
     return None

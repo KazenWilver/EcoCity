@@ -30,8 +30,14 @@ def ecra():
     return pygame.Surface((LARGURA, ALTURA))
 
 
-# O Minimax a uma só jogada: aqui prova-se a janela, não a força do rival.
-RAPIDAS = Regras(REGRAS.dados | {"minimax": REGRAS["minimax"] | {"profundidade": 1}})
+# O Minimax a uma só jogada e com poucas candidatas: aqui prova-se a janela, não a força do rival.
+RAPIDAS = Regras(
+    REGRAS.dados
+    | {
+        "minimax": REGRAS["minimax"] | {"profundidade": 1, "max_candidatas": 4},
+        "niveis": {i: n | {"profundidade": 1} for i, n in REGRAS["niveis"].items()},
+    }
+)
 
 
 def nova_app(semente=1):
@@ -217,7 +223,7 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
         elif sorte < 0.95:
             app.processar(pygame.event.Event(pygame.MOUSEMOTION, pos=posicao))
         else:
-            nomes = ("K_F1", "K_F2", "K_F3", "K_F4", "K_ESCAPE", "K_a")
+            nomes = ("K_F1", "K_F2", "K_F3", "K_F4", "K_F5", "K_ESCAPE", "K_a")
             tecla = getattr(pygame, acaso.choice(nomes))
             app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
         acabou_antes = app.sessao.acabou

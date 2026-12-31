@@ -4,6 +4,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pygame
 
+from ecocity.aprendizagem.estudo import PASTA
+from ecocity.aprendizagem.modelo import carregar_modelo
+from ecocity.aprendizagem.perfil import carregar_perfil
 from ecocity.configuracao import carregar
 from ecocity.interface import (
     comandos,
@@ -22,6 +25,7 @@ from ecocity.interface.disposicao import (
     AJUDA,
     ALTURA,
     ANTERIOR,
+    ESTILO,
     INICIO,
     LARGURA,
     PESQUISA,
@@ -39,6 +43,7 @@ from ecocity.nucleo.regras import carregar_regras
 
 ESQUERDO, DIREITO = 1, 3
 ALGARISMOS = "0123456789"
+CONSENTIMENTO, CARTA = "consentimento", "carta"
 
 
 class App:
@@ -53,6 +58,7 @@ class App:
         self.inicio_aberto = True
         self.ajuda_aberta = False
         self.ajuda_lida = False  # quem joga pela primeira vez vê-a antes de começar
+        self.janela_do_estudo: str | None = None  # CONSENTIMENTO ou CARTA
         self.ja_comecou = False
         self.fim_fechado = False  # para rever as decisões depois de a partida acabar
         self.correr = True
@@ -76,7 +82,10 @@ class App:
         return self.sessao.acabou and not self.fim_fechado
 
     def _tecla(self, tecla: int) -> None:
-        if tecla == pygame.K_F1:
+        if self.janela_do_estudo:
+            if tecla == pygame.K_ESCAPE:
+                self.janela_do_estudo = None
+        elif tecla == pygame.K_F1:
             self._mudar_ajuda(not self.ajuda_aberta)
         elif self.inicio_aberto and not self.ajuda_aberta:
             self._tecla_no_inicio(tecla)
@@ -97,6 +106,8 @@ class App:
             self.sessao.alternar_plano()
         elif tecla == pygame.K_F4:
             self.sessao.alternar_kianda()
+        elif tecla == pygame.K_F5:
+            self.sessao.alternar_estilo()
         elif tecla == pygame.K_ESCAPE:
             if self.sessao.planeamento:
                 self.sessao.alternar_plano()
@@ -127,14 +138,37 @@ class App:
             self.sessao.recuar_plano()
             return
         if self.sessao.escolha is None:
-            if self.sessao.conversa:
+            if self.sessao.ver_estilo:
+                self.sessao.alternar_estilo()
+            elif self.sessao.conversa:
                 self.sessao.recuar_kianda()
             elif self.sessao.a_rever:
                 self.sessao.ver_agora()
             self.sessao.seguir(None)
         self.sessao.cancelar()
 
+    def _clicar_no_estudo(self, posicao: tuple[int, int]) -> None:
+        """Só se começa a gravar depois de a pessoa aceitar."""
+        if self.janela_do_estudo == CARTA:
+            if janelas.botao_em(janelas.BOTOES_CARTA, posicao):
+                self.janela_do_estudo = None
+            return
+        match janelas.botao_em(janelas.BOTOES_CONSENTIMENTO, posicao):
+            case janelas.ACEITAR:
+                self.sessao.estudar(self.escolhas.semente)
+                self.janela_do_estudo = CARTA
+                self.ajuda_aberta = not self.ajuda_lida
+                self._entrar_no_jogo()
+            case janelas.RECUSAR:
+                self.janela_do_estudo = None
+
+    def _entrar_no_jogo(self) -> None:
+        self.ja_comecou, self.inicio_aberto, self.fim_fechado = True, False, False
+
     def _clicar(self, posicao: tuple[int, int]) -> None:
+        if self.janela_do_estudo:
+            self._clicar_no_estudo(posicao)
+            return
         if self.ajuda_aberta:
             if janelas.botao_em(janelas.BOTOES_AJUDA, posicao):
                 self._mudar_ajuda(False)
@@ -157,6 +191,8 @@ class App:
             self._mudar_ajuda(True)
         elif INICIO.collidepoint(posicao):
             self._abrir_inicio()
+        elif not self.sessao.demo and ESTILO.collidepoint(posicao):
+            self.sessao.alternar_estilo()
         elif self.sessao.raio_x_a_vista and ANTERIOR.collidepoint(posicao):
             self.sessao.recuar_decisao()
         elif self.sessao.raio_x_a_vista and PROXIMA.collidepoint(posicao):
@@ -170,6 +206,8 @@ class App:
                 self.sessao.alternar_plano()
             elif self.sessao.conversa:
                 self.sessao.recuar_kianda()
+            elif self.sessao.ver_estilo:
+                self.sessao.alternar_estilo()
             else:
                 self.sessao.alternar_pesquisa()
         elif self.sessao.demo and (botao := comandos.botao_em(posicao)):
@@ -197,13 +235,16 @@ class App:
             case (inicio.AJUDA,):
                 self._mudar_ajuda(True)
                 return
+            case (inicio.ESTUDO,):
+                self.janela_do_estudo = CONSENTIMENTO
+                return
             case (inicio.SAIR,):
                 self.correr = False
                 return
             case _:
                 inicio.marcar(escolhas, botao)
                 return
-        self.ja_comecou, self.inicio_aberto, self.fim_fechado = True, False, False
+        self._entrar_no_jogo()
 
     def _botao_do_menu(self, posicao: tuple[int, int]) -> str | None:
         return None if self.sessao.demo else self.disposicao.botao_em(posicao)
@@ -233,13 +274,14 @@ class App:
                     return
 
     def passar_tempo(self, ms: int) -> None:
-        if not self.ajuda_aberta and not self.inicio_aberto:
+        if not (self.ajuda_aberta or self.inicio_aberto or self.janela_do_estudo):
             self.sessao.passar_tempo(ms)
             self.passeio.passar_tempo(ms)
 
     def desenhar(self, ecra: pygame.Surface) -> None:
         sessao, rato = self.sessao, self.rato
-        coberto = self.ajuda_aberta or self.inicio_aberto or self._fim_a_vista
+        janela_aberta = self.janela_do_estudo or self.ajuda_aberta or self.inicio_aberto
+        coberto = janela_aberta or self._fim_a_vista
         no_jogo = (-1, -1) if coberto else rato  # sem realces por baixo de uma janela
         casa = self.disposicao.casa_em(no_jogo)
 
@@ -248,17 +290,21 @@ class App:
         candidata = raio_x.casa_em(sessao, no_jogo)
         mapa.desenhar(ecra, self.disposicao, sessao, self.passeio, casa, candidata)
         menu.mensagem(ecra, sessao)
-        paineis.indicadores(ecra, sessao)
+        paineis.indicadores(ecra, sessao, no_jogo)
         paineis.painel(ecra, sessao, casa, no_jogo)
         if sessao.demo:
             comandos.desenhar(ecra, sessao, no_jogo)
         else:
             menu.desenhar(ecra, self.disposicao, sessao, no_jogo)
 
-        if self.ajuda_aberta:
+        if self.janela_do_estudo == CONSENTIMENTO:
+            janelas.consentimento(ecra, rato)
+        elif self.janela_do_estudo == CARTA:
+            janelas.carta(ecra, sessao, rato)
+        elif self.ajuda_aberta:
             janelas.ajuda(ecra, sessao, rato)
         elif self.inicio_aberto:
-            inicio.desenhar(ecra, self.escolhas, rato)
+            inicio.desenhar(ecra, self.escolhas, rato, sessao.perfil)
         elif self._fim_a_vista:
             janelas.fim(ecra, sessao, rato)
         elif escolha := self._botao_do_menu(rato):
@@ -282,7 +328,15 @@ def main(semente: int) -> None:
     opcoes = carregar("interface")
     pensador = ThreadPoolExecutor(max_workers=1)
     atraso = opcoes["atraso_rival_ms"]
-    sessao = Sessao(carregar_regras(), semente, atraso, executor=pensador)
+    sessao = Sessao(
+        carregar_regras(),
+        semente,
+        atraso,
+        executor=pensador,
+        modelo=carregar_modelo(),
+        perfil=carregar_perfil(),
+        pasta_do_estudo=PASTA,
+    )
     pygame.init()
     ecra = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED | pygame.RESIZABLE)
     pygame.display.set_caption("EcoCity")
