@@ -244,6 +244,10 @@ def test_o_inicio_pausa_e_esc_volta_a_partida(app, ecra):
     clicar(app, inicio.BOTOES[(inicio.DEMONSTRAR,)])
     app.passar_tempo(MUITO)
     clicar(app, INICIO)
+    app.desenhar(ecra)
+    app.passar_tempo(MUITO)
+    assert len(app.sessao.jogadas) == 1  # a pausa pára o jogo
+    clicar(app, janelas.BOTOES_PAUSA[janelas.INICIO])
     app.passar_tempo(MUITO)
     assert len(app.sessao.jogadas) == 1
     clicar(app, inicio.BOTOES[(inicio.AJUDA,)])
@@ -256,7 +260,8 @@ def test_o_inicio_pausa_e_esc_volta_a_partida(app, ecra):
 
 
 def test_escolher_o_rival_e_jogar(app):
-    clicar(app, inicio.BOTOES["rival", "reactivo"])
+    while app.escolhas.rival != "reactivo":
+        clicar(app, inicio.BOTOES["rival", 1])
     clicar(app, inicio.BOTOES[(inicio.JOGAR,)])
     assert app.ajuda_aberta  # da primeira vez, explica-se como se joga
     clicar(app, janelas.BOTOES_AJUDA[janelas.JOGAR])
@@ -268,5 +273,6 @@ def test_escolher_o_rival_e_jogar(app):
     clicar(app, PROXIMA)
     assert not app.sessao.a_rever
     clicar(app, INICIO)
+    clicar(app, janelas.BOTOES_PAUSA[janelas.INICIO])
     clicar(app, inicio.BOTOES[(inicio.JOGAR,)])
     assert not app.ajuda_aberta

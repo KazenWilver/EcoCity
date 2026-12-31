@@ -3,7 +3,7 @@
 import pygame
 
 from ecocity.interface import icones, tema
-from ecocity.interface.disposicao import MAPA, Disposicao
+from ecocity.interface.disposicao import EVENTO, MAPA, Disposicao
 from ecocity.interface.passeio import Passeio
 from ecocity.interface.sessao import DEMOLIR, HUMANO, Nomes, Quem, Sessao
 from ecocity.nucleo.estado import Estado
@@ -32,6 +32,24 @@ def _legendas(ecra: pygame.Surface, disposicao: Disposicao, nomes: Nomes) -> Non
         (nomes.distritos[1], fim - distrito // 2, tema.JOGADORES[1]),
     ):
         tema.escrever(ecra, texto, (x, MAPA.y - 4), 14, cor, True, "midbottom")
+
+
+def _eventos(ecra: pygame.Surface, avisos: list[str]) -> None:
+    """Uma faixa por cima do mapa, no lugar das legendas."""
+    pygame.draw.rect(ecra, tema.DESTAQUE, EVENTO, border_radius=5)
+    centro = (EVENTO.x + 13, EVENTO.centery)
+    pygame.draw.circle(ecra, tema.FUNDO, centro, 8)
+    tema.escrever(ecra, "!", centro, 13, tema.DESTAQUE, True, "center")
+    texto = "  ·  ".join(avisos)
+    posicao = (EVENTO.x + 28, EVENTO.centery)
+    tema.escrever(ecra, texto, posicao, 13, tema.FUNDO, True, "midleft")
+
+
+def _letra(ecra: pygame.Surface, rect: pygame.Rect, letra: str) -> None:
+    """Num canto da casa, para não tapar o desenho."""
+    tema.escrever(
+        ecra, letra, (rect.right - 4, rect.bottom - 2), 13, tema.TEXTO, True, "bottomright"
+    )
 
 
 def _estrada(ecra: pygame.Surface, disposicao: Disposicao, casa: Casa, ligadas, cor) -> None:
@@ -103,6 +121,7 @@ def _plano(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None
             cor = tema.RESTRICOES.get(motivo)
             veu.fill((*cor, 150) if cor else SOMBRA)
             ecra.blit(veu, disposicao.rect_casa(casa))
+            _letra(ecra, disposicao.rect_casa(casa), tema.LETRAS_DAS_RESTRICOES.get(motivo, ""))
     ruas = plano.proposta.plano.ruas
     novas = {rua for casa in plano.casas for rua in ruas[casa]}
     ligadas = sessao.estado.estradas.union(novas, plano.casas)
@@ -170,6 +189,10 @@ def _explicacao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) ->
         rect = disposicao.rect_casa(casa)
         pygame.draw.rect(ecra, tema.FUNDO, rect.inflate(4, 4), 6, border_radius=9)
         pygame.draw.rect(ecra, cor, rect.inflate(2, 2), 4, border_radius=8)
+        if polui:
+            canto = pygame.Rect(rect.x, rect.y, 16, 16)
+            pygame.draw.rect(ecra, cor, canto, border_radius=4)
+            tema.escrever(ecra, "P", canto.center, 13, tema.TEXTO, True, "center")
 
 
 def _cidadaos(
@@ -207,7 +230,10 @@ def desenhar(
     candidata: Casa | None = None,
 ) -> None:
     """``casa`` é a que está por baixo do rato; ``candidata``, a do Raio-X, se houver."""
-    _legendas(ecra, disposicao, sessao.nomes)
+    if avisos := sessao.avisos_de_eventos:
+        _eventos(ecra, avisos)
+    else:
+        _legendas(ecra, disposicao, sessao.nomes)
     _terreno(ecra, disposicao, sessao.estado_visto)
     if sessao.a_rever and not sessao.conversa:
         _plano_do_agente(ecra, disposicao, sessao)

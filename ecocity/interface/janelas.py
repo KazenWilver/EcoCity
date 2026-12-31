@@ -1,11 +1,12 @@
-"""Janelas por cima do jogo: ajuda e fim da partida."""
+"""Janelas por cima do jogo: ajuda, começo do nível, pausa e fim da partida."""
 
 import pygame
 
 from ecocity.interface import tema
 from ecocity.interface.disposicao import ALTURA, LARGURA
 from ecocity.interface.estilo import estrela
-from ecocity.interface.sessao import Sessao
+from ecocity.interface.inicio import pedido
+from ecocity.interface.sessao import METAS, Sessao
 
 CAIXA = pygame.Rect(0, 0, 640, 440)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)
@@ -15,6 +16,7 @@ RECOMECAR = "recomecar"
 REVER = "rever"
 INICIO = "inicio"
 ACEITAR, RECUSAR, COMECAR = "aceitar", "recusar", "comecar"
+CONTINUAR, SOM, SAIR, SEGUINTE = "continuar", "som", "sair", "seguinte"
 
 
 def _botao(centro_x: int, largura: int = 180) -> pygame.Rect:
@@ -24,13 +26,22 @@ def _botao(centro_x: int, largura: int = 180) -> pygame.Rect:
 
 
 BOTOES_AJUDA = {JOGAR: _botao(CAIXA.centerx)}
-BOTOES_FIM = {
-    nome: _botao(CAIXA.centerx + 196 * (i - 1)) for i, nome in enumerate((RECOMECAR, REVER, INICIO))
+BOTOES_FIM, BOTOES_FIM_PASSOU = (
+    {
+        nome: _botao(CAIXA.centerx + 196 * (i - 1))
+        for i, nome in enumerate((primeiro, REVER, INICIO))
+    }
+    for primeiro in (RECOMECAR, SEGUINTE)
+)
+BOTOES_PAUSA = {
+    nome: pygame.Rect(CAIXA.centerx - 150, CAIXA.y + 92 + 62 * i, 300, 46)
+    for i, nome in enumerate((CONTINUAR, RECOMECAR, SOM, INICIO, SAIR))
 }
 BOTOES_CONSENTIMENTO = {
     nome: _botao(CAIXA.centerx + 98 * lado) for nome, lado in ((ACEITAR, -1), (RECUSAR, 1))
 }
 BOTOES_CARTA = {COMECAR: _botao(CAIXA.centerx)}
+BOTOES_NIVEL = {COMECAR: _botao(CAIXA.centerx)}
 ROTULOS = {
     JOGAR: "Percebi",
     RECOMECAR: "Outra partida",
@@ -39,6 +50,9 @@ ROTULOS = {
     ACEITAR: "Aceito",
     RECUSAR: "Não, obrigado",
     COMECAR: "Começar",
+    CONTINUAR: "Continuar",
+    SEGUINTE: "Nível seguinte",
+    SAIR: "Sair do jogo",
 }
 
 
@@ -46,7 +60,14 @@ def botao_em(botoes: dict[str, pygame.Rect], posicao) -> str | None:
     return next((nome for nome, rect in botoes.items() if rect.collidepoint(posicao)), None)
 
 
-def _caixa(ecra: pygame.Surface, titulo: str, botoes: dict[str, pygame.Rect], rato) -> None:
+def botoes_do_fim(sessao: Sessao) -> dict[str, pygame.Rect]:
+    """Depois de passar um nível, o primeiro botão leva ao seguinte."""
+    return BOTOES_FIM_PASSOU if sessao.nivel_seguinte else BOTOES_FIM
+
+
+def _caixa(
+    ecra: pygame.Surface, titulo: str, botoes: dict[str, pygame.Rect], rato, rotulos=ROTULOS
+) -> None:
     veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
     veu.fill((8, 18, 21, 170))
     ecra.blit(veu, (0, 0))
@@ -61,7 +82,7 @@ def _caixa(ecra: pygame.Surface, titulo: str, botoes: dict[str, pygame.Rect], ra
             cor = tema.misturar(cor, (255, 255, 255), 0.25)
         pygame.draw.rect(ecra, cor, rect, border_radius=8)
         letra = tema.FUNDO if principal else tema.TEXTO
-        tema.escrever(ecra, ROTULOS[nome], rect.center, 18, letra, True, "center")
+        tema.escrever(ecra, rotulos[nome], rect.center, 18, letra, True, "center")
 
 
 def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
@@ -100,6 +121,27 @@ def _paragrafos(ecra: pygame.Surface, textos: tuple[tuple[str, str], ...], y: in
             y += 21
             tema.escrever(ecra, linha, (CAIXA.x + 36, y), 16, tema.TEXTO_FRACO)
         y += 31
+
+
+def pausa(ecra: pygame.Surface, com_som: bool, rato) -> None:
+    rotulos = ROTULOS | {
+        RECOMECAR: "Recomeçar",
+        SOM: f"Som: {'ligado' if com_som else 'desligado'}",
+        INICIO: "Ir para o início",
+    }
+    _caixa(ecra, "Pausa", BOTOES_PAUSA, rato, rotulos)
+
+
+def nivel(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
+    """O que o nível ensina e o que é preciso para o passar, antes de começar."""
+    este = sessao.nivel
+    _caixa(ecra, este.nome, BOTOES_NIVEL, rato)
+    textos = [("Vais aprender", f"{este.ensina}."), ("O que se passa", este.descricao)]
+    if este.mundos:
+        textos[1] = ("A tua cidade", este.mundos[sessao.estilo_do_mundo]["frase"])
+    prazo = f"Tens {este.turnos} turnos."
+    textos.append(("O objectivo", f"{pedido(este)} {prazo}"))
+    _paragrafos(ecra, tuple(textos), CAIXA.y + 92)
 
 
 def consentimento(ecra: pygame.Surface, rato) -> None:
@@ -156,9 +198,24 @@ def _missoes(ecra: pygame.Surface, sessao: Sessao, y: int) -> None:
         estrela(ecra, (rect.right + 18 + 20 * i, rect.centery), 9, tema.DESTAQUE)
 
 
+def _objectivo(ecra: pygame.Surface, sessao: Sessao, licao: str) -> None:
+    """O que se pedia, até onde se chegou, e o que o nível queria ensinar."""
+    textos = [f"{METAS[m.area]} {m.valor:.0f} (mínimo {m.minimo})" for m in sessao.objectivo]
+    larguras = [tema.letra(15, True).size(t)[0] + 24 for t in textos]
+    x, y = CAIXA.centerx - (sum(larguras) + 14 * (len(textos) - 1)) // 2, CAIXA.y + 258
+    for meta, texto, largura in zip(sessao.objectivo, textos, larguras, strict=True):
+        tema.visto(ecra, (x + 8, y), meta.cumprida)
+        tema.escrever(ecra, texto, (x + 22, y), 15, tema.TEXTO, True, "midleft")
+        x += largura + 14
+    y += 20
+    for linha in tema.partir(licao, CAIXA.w - 72, 16):
+        tema.escrever(ecra, linha, (CAIXA.centerx, y), 16, tema.TEXTO_FRACO, ancora="midtop")
+        y += 21
+
+
 def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     desfecho = sessao.desfecho()
-    _caixa(ecra, desfecho.titulo, BOTOES_FIM, rato)
+    _caixa(ecra, desfecho.titulo, botoes_do_fim(sessao), rato)
     y = CAIXA.y + 78
     for linha in tema.partir(desfecho.explicacao, CAIXA.w - 72, 17):
         tema.escrever(ecra, linha, (CAIXA.centerx, y), 17, ancora="midtop")
@@ -169,8 +226,13 @@ def fim(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         tema.escrever(ecra, nome, (x, CAIXA.y + 150), 18, cor, True, "midtop")
         ids = tema.numero(sessao.resumos[jogador].ids)
         tema.escrever(ecra, ids, (x, CAIXA.y + 176), 52, negrito=True, ancora="midtop")
-        saldo = tema.moedas(sessao.estado.cidades[jogador].saldo)
-        tema.escrever(ecra, saldo, (x, CAIXA.y + 246), 16, tema.TEXTO_FRACO, ancora="midtop")
+        if not sessao.nivel:
+            saldo = tema.moedas(sessao.estado.cidades[jogador].saldo)
+            tema.escrever(ecra, saldo, (x, CAIXA.y + 246), 16, tema.TEXTO_FRACO, ancora="midtop")
+    if sessao.nivel:
+        _objectivo(ecra, sessao, desfecho.licao)
+        _missoes(ecra, sessao, CAIXA.y + 340)
+        return
     rio = f"Turno {sessao.estado.turno} · rio a {tema.numero(sessao.estado.rio)}"
     if sessao.demo:
         rio += f" · semente {sessao.semente}"

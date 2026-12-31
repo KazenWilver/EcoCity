@@ -6,6 +6,7 @@ import pygame
 
 from ecocity.aprendizagem.estudo import PASTA
 from ecocity.aprendizagem.modelo import carregar_modelo
+from ecocity.aprendizagem.perfil import FICHEIRO as PERFIL
 from ecocity.aprendizagem.perfil import carregar_perfil
 from ecocity.configuracao import carregar
 from ecocity.interface import (
@@ -26,6 +27,7 @@ from ecocity.interface.disposicao import (
     ALTURA,
     ANTERIOR,
     ESTILO,
+    FECHAR_GUIA,
     INICIO,
     LARGURA,
     PESQUISA,
@@ -39,23 +41,29 @@ from ecocity.interface.disposicao import (
 )
 from ecocity.interface.passeio import Passeio
 from ecocity.interface.sessao import Quem, Sessao
+from ecocity.interface.som import Som
 from ecocity.nucleo.regras import carregar_regras
 
 ESQUERDO, DIREITO = 1, 3
 ALGARISMOS = "0123456789"
 CONSENTIMENTO, CARTA = "consentimento", "carta"
+PARTIDA = PERFIL.parent / "partida.json"
 
 
 class App:
     """Tudo o que não depende de haver uma janela aberta, para se poder testar."""
 
-    def __init__(self, sessao: Sessao, ms_por_custo: float):
+    def __init__(self, sessao: Sessao, ms_por_custo: float, som: Som | None = None):
         self.sessao = sessao
+        self.som = som  # sem ele, joga-se em silêncio
         self.passeio = Passeio(sessao, ms_por_custo)
         self.disposicao = Disposicao(sessao.regras)
         self.rato = (-1, -1)
-        self.escolhas = Escolhas(sessao.semente)
+        self.escolhas = Escolhas(sessao.semente, quantos_niveis=len(sessao.niveis))
+        self._marcar_nivel()
         self.inicio_aberto = True
+        self.pausa_aberta = False
+        self.nivel_aberto = False  # a apresentação do nível, antes de começar
         self.ajuda_aberta = False
         self.ajuda_lida = False  # quem joga pela primeira vez vê-a antes de começar
         self.janela_do_estudo: str | None = None  # CONSENTIMENTO ou CARTA
@@ -77,6 +85,23 @@ class App:
         elif evento.type == pygame.KEYDOWN:
             self._tecla(evento.key)
 
+    def _marcar_nivel(self) -> None:
+        """O primeiro nível que ainda não se passou."""
+        passados = self.sessao.perfil.niveis
+        por_passar = [i for i, id_ in enumerate(self.sessao.niveis) if id_ not in passados]
+        self.escolhas.nivel = por_passar[0] if por_passar else 0
+
+    @property
+    def _janela_aberta(self) -> bool:
+        """Com uma destas janelas, o tempo do jogo pára."""
+        return bool(
+            self.ajuda_aberta
+            or self.inicio_aberto
+            or self.janela_do_estudo
+            or self.pausa_aberta
+            or self.nivel_aberto
+        )
+
     @property
     def _fim_a_vista(self) -> bool:
         return self.sessao.acabou and not self.fim_fechado
@@ -87,6 +112,12 @@ class App:
                 self.janela_do_estudo = None
         elif tecla == pygame.K_F1:
             self._mudar_ajuda(not self.ajuda_aberta)
+        elif self.nivel_aberto and not self.ajuda_aberta:
+            if tecla in (pygame.K_RETURN, pygame.K_KP_ENTER, pygame.K_ESCAPE):
+                self.nivel_aberto = False
+        elif self.pausa_aberta and not self.ajuda_aberta:
+            if tecla == pygame.K_ESCAPE:
+                self.pausa_aberta = False
         elif self.inicio_aberto and not self.ajuda_aberta:
             self._tecla_no_inicio(tecla)
         elif self.ajuda_aberta or self._fim_a_vista:
@@ -111,8 +142,8 @@ class App:
         elif tecla == pygame.K_ESCAPE:
             if self.sessao.planeamento:
                 self.sessao.alternar_plano()
-            else:
-                self._largar()
+            elif not self._largar():
+                self.pausa_aberta = True  # já não havia nada para fechar
 
     def _tecla_no_inicio(self, tecla: int) -> None:
         """Escreve a semente. Esc volta à partida, se houver uma."""
@@ -130,13 +161,18 @@ class App:
 
     def _abrir_inicio(self) -> None:
         self.escolhas.semente = self.sessao.semente
-        self.inicio_aberto = True
+        self._marcar_nivel()
+        self.inicio_aberto, self.pausa_aberta = True, False
 
-    def _largar(self) -> None:
-        """Desfaz o último passo: a escolha do menu, a ficha, um "Porquê?" ou a revisão."""
+    def _largar(self) -> bool:
+        """Desfaz o último passo: a escolha do menu, a ficha, um "Porquê?" ou a revisão.
+
+        Devolve ``False`` se não havia nada para desfazer.
+        """
         if self.sessao.planeamento:
             self.sessao.recuar_plano()
-            return
+            return True
+        havia = bool(self.sessao.escolha or self.sessao.algum_painel_aberto)
         if self.sessao.escolha is None:
             if self.sessao.ver_estilo:
                 self.sessao.alternar_estilo()
@@ -146,6 +182,7 @@ class App:
                 self.sessao.ver_agora()
             self.sessao.seguir(None)
         self.sessao.cancelar()
+        return havia
 
     def _clicar_no_estudo(self, posicao: tuple[int, int]) -> None:
         """Só se começa a gravar depois de a pessoa aceitar."""
@@ -164,6 +201,35 @@ class App:
 
     def _entrar_no_jogo(self) -> None:
         self.ja_comecou, self.inicio_aberto, self.fim_fechado = True, False, False
+        self.passeio.limpar()
+
+    def _jogar_nivel(self, nivel: str, semente: int) -> None:
+        self.sessao.jogar_nivel(nivel, semente)
+        self.nivel_aberto = True
+        self._entrar_no_jogo()
+
+    def _clicar_na_pausa(self, posicao: tuple[int, int]) -> None:
+        match janelas.botao_em(janelas.BOTOES_PAUSA, posicao):
+            case janelas.CONTINUAR:
+                self.pausa_aberta = False
+            case janelas.RECOMECAR:
+                self.sessao.repetir()
+                self.passeio.limpar()
+                self.pausa_aberta = False
+            case janelas.SOM:
+                self._mudar_som()
+            case janelas.INICIO:
+                self._abrir_inicio()
+            case janelas.SAIR:
+                self.correr = False
+
+    def _mudar_som(self) -> None:
+        perfil = self.sessao.perfil
+        perfil.som = not perfil.som
+        perfil.guardar()
+        if self.som:
+            self.som.ligado = perfil.som
+            self.som.tocar(["construir"])
 
     def _clicar(self, posicao: tuple[int, int]) -> None:
         if self.janela_do_estudo:
@@ -177,10 +243,20 @@ class App:
             if botao := inicio.botao_em(posicao):
                 self._clicar_no_inicio(botao)
             return
+        if self.nivel_aberto:
+            if janelas.botao_em(janelas.BOTOES_NIVEL, posicao):
+                self.nivel_aberto = False
+            return
+        if self.pausa_aberta:
+            self._clicar_na_pausa(posicao)
+            return
         if self._fim_a_vista:
-            match janelas.botao_em(janelas.BOTOES_FIM, posicao):
+            match janelas.botao_em(janelas.botoes_do_fim(self.sessao), posicao):
+                case janelas.SEGUINTE:
+                    self._jogar_nivel(self.sessao.nivel_seguinte, self.sessao.semente)
                 case janelas.RECOMECAR:
                     self.sessao.recomecar()
+                    self.passeio.limpar()
                 case janelas.REVER:
                     self.fim_fechado = True
                     self.sessao.recuar_decisao()
@@ -190,7 +266,9 @@ class App:
         if AJUDA.collidepoint(posicao):
             self._mudar_ajuda(True)
         elif INICIO.collidepoint(posicao):
-            self._abrir_inicio()
+            self.pausa_aberta = True
+        elif self.sessao.guia_a_vista and FECHAR_GUIA.collidepoint(posicao):
+            self.sessao.fechar_guia()
         elif not self.sessao.demo and ESTILO.collidepoint(posicao):
             self.sessao.alternar_estilo()
         elif self.sessao.raio_x_a_vista and ANTERIOR.collidepoint(posicao):
@@ -199,7 +277,7 @@ class App:
             self.sessao.avancar_decisao()
         elif self.sessao.raio_x_a_vista and PORQUE.collidepoint(posicao):
             self.sessao.explicar_decisao()
-        elif PESQUISA.collidepoint(posicao):
+        elif PESQUISA.collidepoint(posicao) and not self.sessao.guia_a_vista:
             if self.sessao.seguido:
                 self.sessao.seguir(None)
             elif self.sessao.planeamento:
@@ -227,6 +305,12 @@ class App:
     def _clicar_no_inicio(self, botao: tuple) -> None:
         escolhas = self.escolhas
         match botao:
+            case (inicio.NIVEL,):
+                self._jogar_nivel(list(self.sessao.niveis)[escolhas.nivel], escolhas.semente)
+                return
+            case (inicio.CONTINUAR,):
+                if not self.sessao.continuar():
+                    return
             case (inicio.JOGAR,):
                 self.sessao.jogar_contra(escolhas.rival, escolhas.semente)
                 self.ajuda_aberta = not self.ajuda_lida
@@ -274,14 +358,16 @@ class App:
                     return
 
     def passar_tempo(self, ms: int) -> None:
-        if not (self.ajuda_aberta or self.inicio_aberto or self.janela_do_estudo):
+        if not self._janela_aberta:
             self.sessao.passar_tempo(ms)
             self.passeio.passar_tempo(ms)
+        if self.som:
+            self.som.tocar(self.sessao.sons)
+        self.sessao.sons.clear()
 
     def desenhar(self, ecra: pygame.Surface) -> None:
         sessao, rato = self.sessao, self.rato
-        janela_aberta = self.janela_do_estudo or self.ajuda_aberta or self.inicio_aberto
-        coberto = janela_aberta or self._fim_a_vista
+        coberto = self._janela_aberta or self._fim_a_vista
         no_jogo = (-1, -1) if coberto else rato  # sem realces por baixo de uma janela
         casa = self.disposicao.casa_em(no_jogo)
 
@@ -304,7 +390,11 @@ class App:
         elif self.ajuda_aberta:
             janelas.ajuda(ecra, sessao, rato)
         elif self.inicio_aberto:
-            inicio.desenhar(ecra, self.escolhas, rato, sessao.perfil)
+            inicio.desenhar(ecra, self.escolhas, rato, sessao)
+        elif self.nivel_aberto:
+            janelas.nivel(ecra, sessao, rato)
+        elif self.pausa_aberta:
+            janelas.pausa(ecra, sessao.perfil.som, rato)
         elif self._fim_a_vista:
             janelas.fim(ecra, sessao, rato)
         elif escolha := self._botao_do_menu(rato):
@@ -336,12 +426,14 @@ def main(semente: int) -> None:
         modelo=carregar_modelo(),
         perfil=carregar_perfil(),
         pasta_do_estudo=PASTA,
+        ficheiro_da_partida=PARTIDA,
     )
+    pygame.mixer.pre_init(buffer=512)  # sem isto, o som chegava atrasado
     pygame.init()
     ecra = pygame.display.set_mode((LARGURA, ALTURA), pygame.SCALED | pygame.RESIZABLE)
     pygame.display.set_caption("EcoCity")
     relogio = pygame.time.Clock()
-    app = App(sessao, opcoes["ms_por_custo"])
+    app = App(sessao, opcoes["ms_por_custo"], Som(sessao.perfil.som))
     while app.correr:
         for evento in pygame.event.get():
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:

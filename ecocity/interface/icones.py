@@ -237,5 +237,10 @@ def edificio(nome: str, dono: int, lado: int, alfa: int = 255) -> pygame.Surface
     pygame.draw.rect(imagem, (226, 234, 226), fora.inflate(-6, -6), border_radius=4)
     dentro = icone(nome, lado - 10)
     imagem.blit(dentro, dentro.get_rect(center=fora.center))
+    if dono:
+        # O canto cheio diz de quem é, mesmo sem distinguir as cores.
+        canto = [fora.topright, (fora.right - lado // 3, fora.y), (fora.right, fora.y + lado // 3)]
+        pygame.draw.polygon(imagem, JOGADORES[dono], canto)
+        pygame.draw.line(imagem, ESCURO, canto[1], canto[2], 2)
     imagem.set_alpha(alfa)
     return imagem

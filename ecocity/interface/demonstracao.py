@@ -14,12 +14,18 @@ class Escolhas:
 
     semente: int
     rival: str = "minimax"
+    nivel: int = 0  # a posição na lista
+    quantos_niveis: int = 1
     agentes: list[str] = field(default_factory=lambda: ["minimax", "utilidade"])
 
     def rodar_agente(self, cidade: int, passo: int) -> None:
         """O agente anterior ou o seguinte, em círculo."""
         ids = list(AGENTES)
         self.agentes[cidade] = ids[(ids.index(self.agentes[cidade]) + passo) % len(ids)]
+
+    def rodar_rival(self, passo: int) -> None:
+        ids = list(AGENTES)
+        self.rival = ids[(ids.index(self.rival) + passo) % len(ids)]
 
     def somar_semente(self, passo: int) -> None:
         self.semente = (self.semente + passo) % (MAX_SEMENTE + 1)
