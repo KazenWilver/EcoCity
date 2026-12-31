@@ -22,7 +22,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 5. [Parte 0: fundações](#5-parte-0-fundações)
 6. [Parte 1: núcleo da simulação](#6-parte-1-núcleo-da-simulação)
 7. [Parte 2: interface mínima jogável](#7-parte-2-interface-mínima-jogável)
-8. [Resumo para rever antes da defesa](#8-resumo-para-rever-antes-da-defesa)
+8. [Parte 3: pesquisa de caminhos](#8-parte-3-pesquisa-de-caminhos)
+9. [Resumo para rever antes da defesa](#9-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -40,6 +41,9 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Regra** | "Se isto e aquilo, então aquilo outro" |
 | **Restrição** | Uma condição que não se pode violar |
 | **Heurística** | Uma estimativa rápida de quanto falta |
+| **Nó** | Um ponto da pesquisa. No mapa, é uma casa |
+| **Fronteira** | Os nós já vistos que esperam a sua vez |
+| **Expandir** | Tirar um nó da fronteira e ver os vizinhos |
 | **Candidata** | Uma jogada que o rival está a considerar |
 | **Modelo** | O que o computador aprendeu com dados |
 | **Interface** | A janela do jogo: o que se vê e onde se clica |
@@ -664,7 +668,92 @@ Para jogar: `python -m ecocity`.
 
 ---
 
-## 8. Resumo para rever antes da defesa
+## 8. Parte 3: pesquisa de caminhos
+
+A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edifício novo?** Os cinco algoritmos são código nosso, numa só função.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/pesquisa/caminhos.py` | A função `procurar`, com os cinco algoritmos. Não conhece o jogo |
+| `ecocity/nucleo/estradas.py` | Traduz o mapa para um problema de pesquisa |
+| `scripts/comparar_caminhos.py` | Mede os algoritmos em cidades aleatórias |
+
+### 8.1 Uma só função para os cinco algoritmos 📝
+
+**O que é.** Todos os algoritmos fazem o mesmo ciclo: tiram um nó da fronteira, vêem se é o objectivo e juntam os vizinhos. Só muda **que nó sai primeiro**.
+
+| Algoritmo | Sai primeiro da fronteira | Prioridade |
+|---|---|---|
+| BFS | O mais antigo | ordem de chegada |
+| DFS | O mais recente | ordem de chegada, ao contrário |
+| UCS | O mais barato até agora | `g` |
+| Gulosa | O que parece mais perto | `h` |
+| A\* | O melhor total estimado | `g + w × h` |
+
+**Porquê.** A comparação é justa: o resto do código é igual para todos. E vê-se numa linha o que distingue cada um.
+
+**Rejeitado.** Cinco funções separadas. Repetiam o mesmo ciclo, e um erro podia existir só numa delas.
+
+**Pergunta provável.** *"O BFS não usa uma fila simples?"* Usa uma fila FIFO. Uma fila de prioridade ordenada pela chegada dá exactamente a mesma ordem. É um pouco mais lenta, mas o número de nós é igual.
+
+### 8.2 O objectivo testa-se ao expandir 📝
+
+**O que é.** A pesquisa só acaba quando o objectivo **sai** da fronteira. Não acaba quando ele aparece lá.
+
+**Porquê.** O primeiro caminho encontrado pode não ser o mais barato.
+
+**Exemplo dos slides.** Arestas S–A 1, S–B 5, S–C 15, A–G 10, B–G 5, C–G 5. O UCS vê G primeiro por A, com custo 11. Continua, e G sai com custo **10**, por B.
+
+### 8.3 Um nó expandido não volta a ser aberto 📝
+
+**O que é.** É a versão "em grafo" dos slides. Cada nó expande-se uma vez no máximo.
+
+**Porquê.** Garante que a pesquisa acaba sempre, mesmo com ciclos ou sem caminho. Sem caminho, devolve "sem solução".
+
+**O preço.** O A\* só é óptimo se a heurística for **consistente**: nunca pode descer mais do que o custo do passo.
+
+**Exemplo dos slides.** h(A)=8, h(B)=7, h(C)=0; arestas A–B 1, A–C 3, B–C 1, C–G 6. A heurística nunca exagera, mas não é consistente. O A\* devolve A-C-G com custo 9, e o melhor é A-B-C-G com 8. Um teste nosso repete este caso.
+
+### 8.4 A estrada procura-se até à ponte 📝
+
+**O que é.** A pesquisa parte da casa do edifício e vai até à entrada da ponte do próprio lado.
+
+| Passo | Custo |
+|---|:-:|
+| Para uma rua que já existe | 1 |
+| Para uma casa vazia, onde se faz rua nova | 10 |
+
+O jogador paga 5 moedas por cada casa nova. Estes custos servem só para escolher o caminho.
+
+**Porquê.** A ponte é o ponto comum das duas cidades. Com custos diferentes, o caminho aproveita as ruas feitas. Só constrói mais uma casa se isso poupar mais de 10 passos de viagem.
+
+**Porque é que o BFS já não chega.** O BFS conta passos e não vê custos. Constrói rua nova mesmo ao lado de uma rua que já existe.
+
+**Heurística.** `h = distância de Manhattan até à ponte × 1`. O passo mais barato custa 1, por isso `h` nunca exagera. Um passo muda a distância em 1 no máximo, por isso também é consistente.
+
+**Rejeitado.** Parar na rua mais próxima. Todas as casas novas custariam o mesmo, o BFS seria óptimo e os custos não serviam para nada.
+
+**Pergunta provável.** *"E se o custo da rua baixar para 0,5?"* A heurística passa a usar 0,5, porque lê o custo mínimo da configuração. Se ficasse em 1, podia exagerar e o A\* deixava de ser óptimo.
+
+### 8.5 O algoritmo muda-se em `ia.toml` 📝
+
+**O que é.** `algoritmo` e `peso_heuristica` decidem a estrada **real** do jogo, não só o desenho.
+
+**Porquê.** Na defesa muda-se um número e vê-se outra estrada e outro preço.
+
+**As casas em destaque continuam certas.** Com um algoritmo óptimo, um só UCS a partir da ponte dá o custo de todas as casas. Com um que não é óptimo, faz-se uma pesquisa por casa. Um teste confirma que o destaque e a jogada concordam nos cinco.
+
+**Desempate.** Cada casa nova custa mais um milésimo. Se dois caminhos custarem o mesmo, ganha o que constrói menos. Assim o preço é sempre único.
+
+### 8.6 Ver a pesquisa no mapa 📝
+
+**O que é.** A tecla F2 mostra as casas exploradas pela ordem em que saíram da fronteira. O painel do Raio-X compara os cinco algoritmos para a casa por baixo do rato.
+
+**Porquê.** Vê-se a diferença sem ler código: o UCS espalha-se e o A\* vai na direcção da ponte. Está desligado por defeito, porque quem joga não precisa disto.
+
+---
+
+## 9. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
