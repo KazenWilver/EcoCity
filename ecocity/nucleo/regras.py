@@ -163,6 +163,23 @@ def _validar_sitios(sitios: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
 
 
+def _validar_estilos(regras: Regras) -> None:
+    confianca, registos = (regras["estilo"].get(c) for c in ("confianca", "registos"))
+    if type(confianca) not in (int, float) or not 0 <= confianca <= 1:
+        raise ErroConfiguracao("ia.toml: confianca tem de ser um número, 0 a 1")
+    if not isinstance(registos, list) or not all(type(t) is int and t > 0 for t in registos):
+        raise ErroConfiguracao("ia.toml: registos tem de ser uma lista de turnos")
+    for id_, estilo in regras["estilos"].items():
+        onde = f"ia.toml, estilo {id_}"
+        if {type(estilo.get(c)) for c in ("nome", "carta")} != {str}:
+            raise ErroConfiguracao(f"{onde}: faltam o nome ou a carta")
+        for campo, existentes in (("favoritos", regras.edificios), ("descura", INDICADORES)):
+            if not isinstance(estilo.get(campo), list):
+                raise ErroConfiguracao(f"{onde}: {campo} tem de ser uma lista")
+            if estranhos := set(estilo[campo]) - set(existentes):
+                raise ErroConfiguracao(f"{onde}: {campo} não aceita {min(estranhos)!r}")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -180,9 +197,16 @@ def _validar_cidadaos(regras: Regras) -> None:
         raise ErroConfiguracao("jogo.toml: a chegada de [cidadaos] só pode ter perfis que existem")
 
 
+SECCOES_DE_IA = ("pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos")
+# Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.
+INDICADORES = (
+    "habitacao", "transportes", "agua", "energia", "espacos_verdes", "qualidade_vida",
+)  # fmt: skip
+
+
 def carregar_regras() -> Regras:
     ia = carregar("ia")
-    seccoes = {s: ia.get(s, {}) for s in ("pesquisa", "csp", "logica", "minimax", "sitios")}
+    seccoes = {s: ia.get(s, {}) for s in SECCOES_DE_IA}
     _validar_pesquisa(seccoes["pesquisa"])
     _validar_logica(seccoes["logica"])
     _validar_minimax(seccoes["minimax"])
@@ -194,6 +218,7 @@ def carregar_regras() -> Regras:
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
         _validar_csp(regras["csp"], regras)
+        _validar_estilos(regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
     if min(custos) <= 0:

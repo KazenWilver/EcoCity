@@ -48,3 +48,36 @@ interesse = 0.5           # um perfil precisa de um destino a partir deste valor
 alfa = 0.2                # taxa de aprendizagem
 gama = 0.95               # peso do futuro
 epsilon = 0.15            # exploração
+
+[estilo]                  # reconhecer como joga uma pessoa
+registos = [5, 10, 15]    # turnos completos em que se tira um exemplo para o treino
+confianca = 0.5           # abaixo desta certeza, o rival e as missões ignoram a previsão
+
+# Os quatro estilos. O treino, o rival e as missões lêem a mesma tabela.
+# Favoritos: edifícios que o estilo prefere. Descura: os dois indicadores
+# que mais caem em relação ao Equilibrado, medidos nas partidas de treino.
+# Carta: o que lê quem aceita jogar uma partida para o estudo.
+
+[estilos.industrialista]
+nome = "Industrialista"
+favoritos = ["industria", "comercio", "central_gasoleo"]
+descura = ["agua", "espacos_verdes"]
+carta = "Queres uma cidade rica. Para ti, primeiro estão os empregos, o comércio e a energia barata."
+
+[estilos.ecologista]
+nome = "Ecologista"
+favoritos = ["parque", "parque_solar", "reciclagem"]
+descura = ["agua", "habitacao"]
+carta = "Queres uma cidade limpa. Para ti, primeiro estão o ar, o rio e a energia que não polui."
+
+[estilos.social]
+nome = "Social"
+favoritos = ["escola", "clinica", "paragem"]
+descura = ["energia", "habitacao"]
+carta = "Queres uma cidade para as pessoas. Para ti, primeiro estão a escola, a saúde e os transportes."
+
+[estilos.equilibrado]
+nome = "Equilibrado"
+favoritos = []
+descura = []
+carta = "Queres uma cidade sem pontos fracos. Para ti, primeiro está sempre o que faz mais falta."
