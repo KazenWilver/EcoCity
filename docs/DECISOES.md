@@ -2294,11 +2294,11 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ![E1](figuras/e1_caminhos.png)
 
-**Resposta: o A\*.** Em 1000 estradas, o UCS e o A\* dão sempre o menor custo. O A\* abre 15,5 nós (± 0,9) e o UCS 31,1 (± 1,0). Em 98 % das estradas abre menos nós do que o UCS, e nunca abre mais.
+**Resposta: o A\*.** Em 1000 estradas, o UCS e o A\* dão sempre o menor custo. O A\* abre 16,2 nós (± 0,9) e o UCS 31,8 (± 1,0). Em 98 % das estradas abre menos nós do que o UCS, e nunca abre mais.
 
 **O que não correu bem.**
 
-- A Gulosa é mais rápida: abre 8,5 nós. Quem só quisesse velocidade escolhia-a, mas pagava 43 % a mais.
+- A Gulosa é mais rápida: abre 8,6 nós. Quem só quisesse velocidade escolhia-a, mas pagava 42 % a mais.
 - A vantagem do A\* não se sente a jogar. Todos demoram menos de 1 milésimo de segundo, porque o mapa é pequeno.
 
 **Pergunta provável.** *"Porque é que a margem conta uma média por cidade?"* Dez estradas da mesma cidade parecem-se. Se as contássemos como dez provas separadas, a margem saía pequena demais.
@@ -2307,7 +2307,7 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ![E2](figuras/e2_peso.png)
 
-**Resposta: até 1, só poupa trabalho. Acima de 1, começa a custar qualidade.** De w = 0 para w = 1, os nós descem de 31,1 para 15,5 e o custo fica igual. Com w = 2 abre 12,4 nós e já falha o melhor caminho em 5 % das estradas. Com w = 5 falha em 42 %.
+**Resposta: até 1, só poupa trabalho. Acima de 1, começa a custar qualidade.** De w = 0 para w = 1, os nós descem de 31,8 para 16,2 e o custo fica igual. Com w = 2 abre 12,7 nós e já falha o melhor caminho em 4 % das estradas. Com w = 5 falha em 41 %.
 
 **O que não correu bem.** Com w = 1,5 o custo sobe só 0,1 %. Na prática serviria. Ficámos em 1 pela garantia de óptimo, não por uma diferença que se veja.
 
@@ -2326,31 +2326,32 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ![E4](figuras/e4_csp.png)
 
-**Resposta: o MRV, e só quando não há solução.** Nos 90 planos impossíveis, o simples experimenta 2708 nós em média e desiste em 9. Com MRV bastam 15,9, e prova os 90.
+**Resposta: o MRV, e só quando não há solução.** Nos 90 planos impossíveis, o simples experimenta 2582 nós em média e desiste em 7. Com MRV bastam 22,1, e prova os 90.
 
-**Porquê.** Em 66 dos 90, um dos edifícios não tem nenhuma casa possível logo no início. O MRV começa por esse edifício e pára ao fim de 0 nós. O simples só dá por isso depois de tentar tudo com os outros.
+**Porquê.** Em 59 dos 90, um dos edifícios não tem nenhuma casa possível logo no início. O MRV começa por esse edifício e pára ao fim de 0 nós. O simples só dá por isso depois de tentar tudo com os outros.
 
 **O que não correu bem.**
 
-- O AC-3 não ajuda. Com MRV e *forward checking* já ligados, os nós ficam iguais e o tempo sobe de 0,9 para 3,5 milésimos de segundo.
-- Quando há solução, as ajudas que riscam casas saem caras: o simples demora 0,07 milésimos e o *forward checking* 0,77. Há muitas casas livres e quase tudo serve.
-- Os conflitos mínimos falharam 1 dos 110 planos possíveis e nunca provam que um é impossível.
+- O AC-3 não ajuda. Com MRV e *forward checking* já ligados, os nós ficam iguais e o tempo sobe de 0,8 para 3,4 milésimos de segundo.
+- Quando há solução, as ajudas que riscam casas saem caras: o simples demora 0,06 milésimos e o *forward checking* 0,72. Há muitas casas livres e quase tudo serve.
+- Os conflitos mínimos resolveram os 110 planos possíveis, mas nunca provam que um é impossível.
 
-**Pergunta provável.** *"Porque é que a margem do simples é tão grande (2708 ± 1287)?"* Metade dos planos resolve-se em menos de 100 nós, e nove chegam ao limite de 20 000. Esses nove fazem quase três quartos da média. Por isso a tabela traz também a mediana, 94.
+**Pergunta provável.** *"Porque é que a margem do simples é tão grande (2582 ± 1235)?"* Metade dos planos resolve-se em menos de 100 nós, e sete chegam ao limite de 20 000. Esses sete fazem 60 % da média. Por isso a tabela traz também a mediana, 99.
 
 ### 16.10 E5: que modelo classifica melhor? ✅
 
 ![E5](figuras/e5_classificador.png)
 
-**Resposta: empate entre os três, e todos muito acima da referência.** No turno 10, com jogadores que o treino nunca viu, a regressão logística faz 0,77 (0,73 a 0,81). A diferença para a árvore é +0,002 e para o MLP +0,015. Os dois intervalos incluem o zero: não se prova que um seja melhor.
+**Resposta: a regressão logística e o MLP empatam, e os dois ganham à árvore.** No turno 10, com jogadores que o treino nunca viu, a regressão logística faz 0,82 (0,79 a 0,85). A diferença para o MLP é −0,001: não se prova que um seja melhor. Para a árvore é +0,163, e o intervalo não inclui o zero.
 
-**Porque ficou a regressão logística, se há empate.** A regra foi escrita antes (secção 13.5) e usa só a validação. O teste não serve para escolher.
+**Porque ficou a regressão logística, se há empate.** A regra foi escrita antes (secções 13.5 e 18.6): em caso de empate, fica o mais simples. O teste não serve para escolher.
 
 **O que não correu bem.**
 
-- **A meta de 0,80 não foi atingida.** Também não se prova que o valor verdadeiro esteja abaixo dela, porque o intervalo chega a 0,81.
-- **O Equilibrado é mal reconhecido:** 47 em 120. O modelo chama Ecologista a 40 e Social a 26.
-- **Mais jogadas não ajudam com a família nova:** 0,79 no turno 5 e 0,80 no turno 15. Com as famílias conhecidas ajudam: 0,68 e 0,78.
+- **A meta de 0,80 foi atingida, mas por pouco.** O intervalo começa em 0,79: não se prova que o valor verdadeiro esteja acima dela.
+- **O Equilibrado continua a ser o mais difícil:** 60 em 117. O modelo chama Ecologista a 27 e Social a 26.
+- **Com as famílias conhecidas o resultado é pior:** 0,71. A Alarme é a que mais o confunde: 0,61, contra 0,70 na Gosto e 0,80 na Meta. Esses jogadores acodem a urgências, e aí o gosto vê-se menos.
+- **Mais jogadas não ajudam com a família nova:** 0,81 no turno 5 e 0,82 no turno 15. Com as conhecidas ajudam: 0,60 e 0,71.
 - Os jogadores são simulados. O intervalo diz como o modelo se sai com outros jogadores simulados, não com pessoas.
 
 ### 16.11 E6: que agente joga melhor? ✅
@@ -2637,6 +2638,8 @@ Esta parte melhora o que já existia em seis frentes: gráficos, movimento, regr
 
 **A meta cumpriu-se só em parte.** Antes, nenhum vencedor construía indústria. Agora o Minimax constrói-a em mais de um quarto das cidades. Mas a central a gasóleo e a reciclagem continuam raras. O parque solar dá energia sem poluir, e o parque limpa o ar por metade do preço da reciclagem. Ficaram assim: servem para comparar e aprender.
 
+**Um defeito que o torneio apanhou.** Em 13 de 200 partidas, o Utilidade acabou com IDS 0. A cidade começava sem casas, e a lógica pedia primeiro água e luz. Sem gente o IDS é sempre 0, por isso nenhuma jogada parecia melhor do que poupar, e poupava até ao fim. Agora, numa cidade sem casas, a habitação entra sempre nas jogadas que o Utilidade e o Minimax comparam. O Reactivo e o Q-learning seguem a lógica à letra e ainda podem falir nesses começos.
+
 **O dinheiro por gastar** desceu de 700 a 800 para cerca de 550. Ainda sobra.
 
 ### 18.4 Chuva e neve ✅
@@ -2737,15 +2740,15 @@ A economia nova desequilibrou os níveis: a pessoa simulada nunca passava a Hora
 | Nível | Pessoa simulada passa | Margem de erro (95 %) | Minimax passa |
 |---|:-:|:-:|:-:|
 | 1. Bairro Novo | **88 %** | 69 a 96 | 100 % |
-| 2. Hora de Ponta | **54 %** | 35 a 72 | 0 % |
-| 3. Rio Partilhado | **42 %** | 24 a 61 | 58 % |
-| 4. Cacimbo | **58 %** | 39 a 76 | 100 % |
+| 2. Hora de Ponta | **42 %** | 24 a 61 | 0 % |
+| 3. Rio Partilhado | **46 %** | 28 a 65 | 58 % |
+| 4. Cacimbo | **50 %** | 31 a 69 | 100 % |
 | 5. Cidade Equilibrada | **54 %** | 35 a 72 | 92 % |
 | Salvar o Rio | **62 %** | 43 a 79 | 100 % |
 
 São 24 partidas da pessoa simulada e 12 do Minimax em cada nível.
 
-**O 0 % do Minimax não é erro.** Vence sempre a Hora de Ponta, mas só procura IDS e não sabe da meta dos transportes. A pessoa simulada segue o conselheiro e cumpre-a em 75 % das vezes.
+**O 0 % do Minimax não é erro.** Vence sempre a Hora de Ponta, mas só procura IDS e não sabe da meta dos transportes. A pessoa simulada segue o conselheiro e cumpre-a em 58 % das vezes.
 
 **A assumir na defesa.** O nível 1 é o mais fácil. Do 2 ao 5 as margens tocam-se: a medida não prova que a dificuldade sobe. O que cresce é o que se ensina.
 
