@@ -1622,16 +1622,21 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 **Porque é que o Equilibrado é difícil.** Não tem edifícios preferidos. Se a cidade precisar de vários parques, parece um Ecologista.
 
-**A assumir na defesa.** Medimos o teste quatro vezes, sempre com partidas novas:
+**A assumir na defesa.** Medimos o teste cinco vezes, sempre com partidas novas:
 
 | Medição | O que mudou, a olhar só para treino e validação | F1 |
 |:-:|---|:-:|
 | 1 | – | 0,77 |
 | 2 | Entradas "por gosto" | 0,798 |
 | 3 | Adversário Reactivo e o dobro das partidas | 0,794 |
-| 4 | Família Alarme no treino | 0,772 |
+| 4 | Família Alarme no treino (**o modelo do jogo**) | 0,772 |
+| 5 | Mais 4 entradas: insistência num gosto e variedade da cidade | 0,735 |
 
-As diferenças são menores do que a margem de erro. Nas partidas da medição 4, o modelo da medição 3 faz 0,779: um empate. Por isso o valor honesto é "entre 0,77 e 0,80", e não o melhor dos quatro.
+As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo da medição 4 faz 0,746: um empate. Pela regra do empate, ficou o mais simples, e as 4 entradas saíram.
+
+**O número a dizer na defesa é "cerca de 0,76".** É a média das duas vezes em que o modelo do jogo foi medido em partidas nunca vistas (0,772 e 0,746).
+
+**Porque não sobe mais.** Testámos 10 grupos de entradas, só com treino e validação. Nenhum subiu o F1 mais de 0,01. Um modelo muito mais potente (*boosting*), com 47 entradas, só chega a 0,78. O limite está nos jogadores: alguns têm um estilo fraco e jogam até 30 % das vezes ao acaso. Em 10 jogadas, isso não chega para os distinguir.
 
 **Porque ficou a família Alarme, se não subiu o resultado.** A escolha faz-se com a validação, e aí há uma subida pequena (0,743 para 0,750). Sem ela no treino, o modelo só reconhecia esses jogadores com 0,62.
 
