@@ -40,6 +40,7 @@ GRAUS = {
     "Urgente": RECUSA,
     "Evita": (214, 160, 255),
     "Recomenda": (134, 214, 160),
+    "Melhora": (120, 200, 240),
     "Poupa": DESTAQUE,
 }
 

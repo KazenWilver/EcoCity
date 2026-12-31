@@ -15,6 +15,8 @@ from ecocity.pesquisa.caminhos import Pesquisa
 
 HUMANO, RIVAL = 0, 1
 DEMOLIR = "demolir"
+MELHORAR = "melhorar"
+NO_QUE_HA = (MELHORAR, DEMOLIR)  # escolhem-se edifícios que já existem
 POUPAR = "poupar"
 PLANEAR = "planear"
 KIANDA = "kianda"

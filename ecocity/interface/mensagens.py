@@ -3,10 +3,10 @@
 from typing import TYPE_CHECKING
 
 from ecocity.interface.demonstracao import Demonstracao
-from ecocity.interface.fichas import DEMOLIR, HUMANO, Desfecho, Quem
+from ecocity.interface.fichas import DEMOLIR, HUMANO, MELHORAR, Desfecho, Quem
 from ecocity.interface.nomes import AREAS
 from ecocity.interface.planeamento import Planeamento
-from ecocity.nucleo.accoes import Accao, Construir, Demolir
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import activos, anunciados
 from ecocity.nucleo.mapa import Casa
@@ -46,12 +46,14 @@ def mensagem(sessao: "Sessao") -> str:
         return _mensagem_do_plano(sessao, sessao.planeamento)
     if sessao.escolha == DEMOLIR:
         return "Clica num edifício teu para o demolir. Botão direito cancela."
+    if sessao.escolha == MELHORAR:
+        return "Clica num edifício teu em destaque para o melhorar. Botão direito cancela."
     if sessao.escolha:
         nome = sessao.regras.edificios[sessao.escolha].nome
         return f"{nome}: clica numa casa em destaque. Botão direito cancela."
     if sessao.saida:
         casa, abertas = sessao.saida
-        nome = sessao.regras.edificios[sessao.estado.edificios[casa].tipo].nome
+        nome = sessao.estado.dados(casa).nome
         livres = "1 casa" if abertas == 1 else f"{abertas} casas"
         return f"Rua tapada: não há onde construir. Demolir {nome} em {casa} abre {livres}."
     if sessao.novidade:
@@ -139,8 +141,17 @@ def _desfecho_do_nivel(sessao: "Sessao", titulo: str, texto: str) -> Desfecho:
 def porque_indisponivel(sessao: "Sessao", escolha: str) -> str:
     if escolha == DEMOLIR:
         return "Ainda não tens edifícios para demolir."
-    tipo = sessao.regras.edificios[escolha]
     saldo = sessao.estado.cidades[HUMANO].saldo
+    if escolha == MELHORAR:
+        por_melhorar = [
+            sessao.regras.melhorias[tipo].custo
+            for casa, tipo in sessao.estado.do_jogador(HUMANO)
+            if not sessao.estado.edificios[casa].melhorado and tipo in sessao.regras.melhorias
+        ]
+        if not por_melhorar:
+            return "Não tens edifícios por melhorar."
+        return f"A melhoria mais barata custa {min(por_melhorar)} moedas e só tens {saldo}."
+    tipo = sessao.regras.edificios[escolha]
     if tipo.custo > saldo:
         return f"{tipo.nome} custa {tipo.custo} moedas e só tens {saldo}."
     return f"{tipo.nome}: com a estrada, não há nenhuma casa ao teu alcance."
@@ -165,8 +176,11 @@ def descrever(sessao: "Sessao", estado: Estado, accao: Accao) -> tuple[str, Casa
     match accao:
         case Construir(tipo, casa):
             return f"Construiu {sessao.regras.edificios[tipo].nome}", casa
+        case Melhorar(casa):
+            melhoria = sessao.regras.melhorias[estado.edificios[casa].tipo]
+            return f"Melhorou para {melhoria.nome}", casa
         case Demolir(casa):
-            nome = sessao.regras.edificios[estado.edificios[casa].tipo].nome
+            nome = estado.dados(casa).nome
             return f"Demoliu {nome}", casa
         case _:
             return "Poupou", None

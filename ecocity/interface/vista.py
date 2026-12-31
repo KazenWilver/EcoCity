@@ -22,7 +22,7 @@ from ecocity.interface.disposicao import (
     ajustar,
     medidas,
 )
-from ecocity.interface.sessao import DEMOLIR, HUMANO, Quem
+from ecocity.interface.sessao import HUMANO, NO_QUE_HA, Quem
 from ecocity.interface.terreno import Terreno
 from ecocity.nucleo.mapa import Casa
 
@@ -153,12 +153,12 @@ class Vista:
                 self.disposicao.camara.olhar(vista.casa[0] + 0.5, vista.casa[1] + 0.5)
 
     def _casa_em(self, posicao: tuple[int, int]) -> Casa | None:
-        """Para construir conta o chão; para ver ou demolir, também se pode apontar ao telhado."""
+        """Para construir conta o chão; com um edifício já feito, também se aponta ao telhado."""
         casa = self.disposicao.casa_em(posicao)
         sessao = self.sessao
         if posicao[0] < 0 or self.disposicao.tapado(posicao) or sessao.planeamento:
             return casa
-        if sessao.escolha and sessao.escolha != DEMOLIR:
+        if sessao.escolha and sessao.escolha not in NO_QUE_HA:
             return casa
         ponto = tinta.ponto(posicao)
         return mapa.edificio_em(self.disposicao, sessao.estado_visto, ponto) or casa

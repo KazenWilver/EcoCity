@@ -14,6 +14,7 @@ PASTA = Path(__file__).resolve().parent / "sprites"
 MESTRE = 192  # largura do losango nas imagens guardadas
 PASSOS = 8  # imagens de cada passada
 VARIANTES = {"habitacao": 4, "comercio": 2, "industria": 2, "parque": 2}
+MELHORADAS = {"habitacao": 2, "comercio": 2}  # variantes dos melhorados
 FIGURAS = {"estudante": 3, "trabalhador": 3, "idoso": 2, "familia": 3}
 
 Imagem = tuple[pygame.Surface, tuple[int, int]]  # e o ponto dela que assenta no chão
@@ -27,6 +28,8 @@ def indice() -> dict[str, list[float]]:
 @cache
 def _original(nome: str) -> pygame.Surface:
     imagem = pygame.image.load(str(PASTA / f"{nome}.png"))
+    if nome.startswith("luzes/"):
+        return imagem  # sem transparência: só se soma ao que já lá está
     if pygame.display.get_init() and pygame.display.get_surface():
         imagem = imagem.convert_alpha()
     return imagem.premul_alpha()
@@ -67,13 +70,21 @@ def colar(ecra: pygame.Surface, pronta: Imagem, ponto: tuple[int, int]) -> None:
     ecra.blit(figura, lugar, special_flags=pygame.BLEND_PREMULTIPLIED)
 
 
-def do_edificio(tipo: str, casa: tuple[int, int], rua_em_baixo: bool, margem: bool = False) -> str:
+def do_edificio(
+    tipo: str,
+    casa: tuple[int, int],
+    rua_em_baixo: bool,
+    margem: bool = False,
+    melhorado: bool = False,
+) -> str:
     """O nome da imagem. A casa decide a variante; a rua, para que lado fica a porta."""
     if tipo == "parque" and margem:
         tipo, variante = "mangal", 1
     else:
-        variante = 1 + (casa[0] * 7 + casa[1] * 5) % VARIANTES.get(tipo, 1)
-    return f"edificios/{tipo}_{variante}_{0 if rua_em_baixo else 90}"
+        variante = 1 + (casa[0] * 7 + casa[1] * 5) % (MELHORADAS if melhorado else VARIANTES).get(
+            tipo, 1
+        )
+    return f"edificios/{tipo}_{variante}{'m' * melhorado}_{0 if rua_em_baixo else 90}"
 
 
 def da_pessoa(perfil: str, numero: int) -> str:

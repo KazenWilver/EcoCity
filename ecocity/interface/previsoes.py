@@ -3,14 +3,32 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from ecocity.interface.fichas import DEMOLIR, HUMANO, Medida, Previsao
-from ecocity.nucleo.accoes import AccaoIlegal, Construir, planear_obra
+from ecocity.interface.fichas import DEMOLIR, HUMANO, MELHORAR, Medida, Previsao
+from ecocity.nucleo.accoes import AccaoIlegal, Construir, planear_melhoria, planear_obra
 from ecocity.nucleo.estradas import casas_novas, contar_saidas, procurar_estrada
 from ecocity.nucleo.mapa import Casa
+from ecocity.nucleo.regras import TipoEdificio
 from ecocity.pesquisa.caminhos import PRIORIDADES
 
 if TYPE_CHECKING:
     from ecocity.interface.sessao import Sessao
+
+
+def ganhos(antes: TipoEdificio, depois: TipoEdificio) -> list[str]:
+    """O que uma melhoria muda, em poucas palavras: ``energia +8``."""
+    linhas = []
+    for campo, nome in (
+        ("moradores", "moradores"),
+        ("empregos", "empregos"),
+        ("energia", "energia"),
+        ("agua", "água"),
+        ("poluicao", "poluição"),
+        ("rendimento", "moedas por turno"),
+        ("alcance", "de alcance"),
+    ):
+        if muda := getattr(depois, campo) - getattr(antes, campo):
+            linhas.append(f"{muda:+d} {nome}".replace("-", "\N{MINUS SIGN}"))
+    return linhas
 
 
 def prever(sessao: "Sessao", casa: Casa) -> Previsao:
@@ -20,8 +38,15 @@ def prever(sessao: "Sessao", casa: Casa) -> Previsao:
             return Previsao(False, "Não há nenhum edifício nessa casa")
         if edificio.dono != HUMANO:
             return Previsao(False, "Esse edifício é do adversário")
-        nome = sessao.regras.edificios[edificio.tipo].nome
+        nome = sessao.estado.dados(casa).nome
         return Previsao(True, f"Demolir {nome}: grátis, mas não devolve dinheiro")
+    if sessao.escolha == MELHORAR:
+        try:
+            melhoria = planear_melhoria(sessao.estado, casa)
+        except AccaoIlegal as erro:
+            return Previsao(False, str(erro))
+        muda = ", ".join(ganhos(sessao.estado.dados(casa), melhoria.dados))
+        return Previsao(True, f"{melhoria.nome}, {melhoria.custo} moedas: {muda}")
     try:
         obra = planear_obra(sessao.estado, Construir(sessao.escolha, casa))
     except AccaoIlegal as erro:

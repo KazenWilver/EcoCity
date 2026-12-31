@@ -7,7 +7,7 @@ import pygame
 from ecocity.interface import sprites, tema, tinta
 from ecocity.interface.disposicao import EVENTO, MINIMAPA, Disposicao
 from ecocity.interface.passeio import Andar, Passeio
-from ecocity.interface.sessao import DEMOLIR, Quem, Sessao
+from ecocity.interface.sessao import NO_QUE_HA, Quem, Sessao
 from ecocity.interface.sprites import PASSOS
 from ecocity.interface.terreno import FUNDURA, Terreno, acaso
 from ecocity.interface.vida import Vida, e_margem
@@ -76,15 +76,17 @@ def _rua_nova(ecra, disposicao: Disposicao, casa: Casa) -> None:
 # Edifícios
 
 
-def imagem_do_edificio(estado: Estado, tipo: str, casa: Casa) -> str:
+def imagem_do_edificio(estado: Estado, tipo: str, casa: Casa, melhorado: bool = False) -> str:
     """A porta fica virada para uma rua que se veja: a de baixo à esquerda ou à direita."""
     x, y = casa
     para_a_linha = (x, y + 1) in estado.estradas or (x + 1, y) not in estado.estradas
-    return sprites.do_edificio(tipo, casa, para_a_linha, e_margem(estado, casa))
+    return sprites.do_edificio(tipo, casa, para_a_linha, e_margem(estado, casa), melhorado)
 
 
 def imagens(estado: Estado) -> dict[Casa, str]:
-    return {c: imagem_do_edificio(estado, e.tipo, c) for c, e in estado.edificios.items()}
+    return {
+        c: imagem_do_edificio(estado, e.tipo, c, e.melhorado) for c, e in estado.edificios.items()
+    }
 
 
 def _bandeira(ecra, disposicao: Disposicao, casa: Casa, dono: int, lado: int) -> None:
@@ -110,7 +112,7 @@ def edificio_em(disposicao: Disposicao, estado: Estado, ponto: tuple[int, int]) 
         edificio = estado.edificios.get(casa)
         if edificio is None:
             continue
-        nome = imagem_do_edificio(estado, edificio.tipo, casa)
+        nome = imagem_do_edificio(estado, edificio.tipo, casa, edificio.melhorado)
         figura, (ax, ay) = sprites.imagem(nome, disposicao.lado)
         meio = disposicao.meio(casa)
         dentro = (ponto[0] - meio[0] + ax, ponto[1] - meio[1] + ay)
@@ -313,7 +315,7 @@ def _fantasmas(disposicao: Disposicao, sessao: Sessao, casa: Casa | None) -> lis
     elif sessao.a_rever and not sessao.conversa and sessao.vista.registo.plano:
         plano = sessao.vista.registo.plano
         pares, alfa = zip(plano.tipos, plano.casas, strict=True), 130
-    elif casa and sessao.escolha and sessao.escolha != DEMOLIR and not sessao.ver_pesquisa:
+    elif casa and sessao.escolha and sessao.escolha not in NO_QUE_HA and not sessao.ver_pesquisa:
         if not sessao.prever(casa).legal:
             return []
         pares, alfa = [(sessao.escolha, casa)], 200
@@ -375,7 +377,7 @@ def _explicacao(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
     """Realça as casas de que a explicação fala. A vermelho e com um P, as que poluem."""
     estado = sessao.conversa.parecer.estado
     for casa in sessao.conversa.casas:
-        polui = estado.regras.edificios[estado.edificios[casa].tipo].poluicao > 0
+        polui = estado.dados(casa).poluicao > 0
         cor = tema.RESTRICOES["poluicao"] if polui else tema.DESTAQUE
         _contornar(ecra, disposicao, casa, cor, 4)
         if polui:

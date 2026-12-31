@@ -158,12 +158,21 @@ def test_ha_imagem_para_tudo_o_que_o_jogo_desenha():
         for x in range(4):
             for rua_em_baixo in (True, False):
                 for margem in (True, False):
-                    nomes.add(sprites.do_edificio(tipo, (x, 1), rua_em_baixo, margem))
+                    for melhorado in (True, False):
+                        nome = sprites.do_edificio(tipo, (x, 1), rua_em_baixo, margem, melhorado)
+                        nomes.add(nome)
     nomes |= {sprites.da_pessoa(p, n) for p in REGRAS.perfis for n in range(40)}
     nomes |= {f"edificios/{nome}" for nome in CHAMINES}
     assert nomes <= set(sprites.indice())
     for nome in sprites.indice():
         assert sprites._original(nome).get_width() > 0
+
+
+def test_todas_as_melhorias_se_veem():
+    for tipo in REGRAS.melhorias:
+        antes = sprites._original(sprites.do_edificio(tipo, (1, 1), True))
+        depois = sprites._original(sprites.do_edificio(tipo, (1, 1), True, melhorado=True))
+        assert pygame.image.tobytes(antes, "RGBA") != pygame.image.tobytes(depois, "RGBA")
 
 
 def test_so_deita_fumo_quem_polui():

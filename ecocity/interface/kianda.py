@@ -11,7 +11,10 @@ from ecocity.interface.sessao import Sessao
 from ecocity.logica.conselheira import Conselho, Parecer, Porque
 from ecocity.logica.termos import Atomo
 
-GRAUS = {"Urgente": "Urgente", "Evita": "Evita", "Recomenda": "Convém", "Poupa": "Poupa"}
+GRAUS = {"Urgente": "Urgente", "Evita": "Evita", "Recomenda": "Convém"} | {
+    "Melhora": "Melhora",
+    "Poupa": "Poupa",
+}
 RECUO = 15  # de cada nível da explicação
 ALTURA_LINHA = 16
 

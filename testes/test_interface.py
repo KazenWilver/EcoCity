@@ -17,7 +17,7 @@ from ecocity.interface.disposicao import (
     linha_do_conselho,
     linha_do_plano,
 )
-from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, MELHORAR, PLANEAR, POUPAR, Sessao
 from ecocity.interface.sprites import icone
 from ecocity.nucleo.regras import Regras
 from testes.fabrica import REGRAS, espelhar, habitada
@@ -199,7 +199,9 @@ def test_casas_e_posicoes_correspondem():
 
 def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
     app = nova_app()
-    assert set(app.disposicao.botoes) == {*REGRAS.edificios, PLANEAR, KIANDA, DEMOLIR, POUPAR}
+    assert set(app.disposicao.botoes) == {
+        *(*REGRAS.edificios, PLANEAR, KIANDA, MELHORAR, DEMOLIR, POUPAR)
+    }
     for escolha in app.disposicao.botoes:
         assert icone(escolha, 40).get_size() == (40, 40)
         assert len(menu.dica_edificio(app.sessao, escolha)) > 1

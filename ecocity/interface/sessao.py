@@ -27,6 +27,8 @@ from ecocity.interface.fichas import (
     DEMOLIR,
     HUMANO,
     KIANDA,
+    MELHORAR,
+    NO_QUE_HA,
     PLANEAR,
     POUPAR,
     RIVAL,
@@ -50,6 +52,7 @@ from ecocity.nucleo.accoes import (
     AccaoIlegal,
     Construir,
     Demolir,
+    Melhorar,
     Poupar,
     accoes_legais,
     aplicar_accao,
@@ -189,7 +192,7 @@ class Sessao(Abertos):
         if self.demo:
             self.demo.em_pausa = False
         self.jogadas: list[Jogada] = []
-        self.escolha: str | None = None  # id de um edifício ou DEMOLIR
+        self.escolha: str | None = None  # id de um edifício, MELHORAR ou DEMOLIR
         self.aviso = ""
         self.novidade = ""  # quem saiu da tua cidade desde a tua última jogada
         self.seguido: Quem | None = None
@@ -283,6 +286,8 @@ class Sessao(Abertos):
             match accao:
                 case Construir(tipo, casa):
                     self.casas_legais[tipo].add(casa)
+                case Melhorar(casa):
+                    self.casas_legais[MELHORAR].add(casa)
                 case Demolir(casa):
                     self.casas_legais[DEMOLIR].add(casa)
         self.saida = previsoes.procurar_saida(self)
@@ -396,7 +401,7 @@ class Sessao(Abertos):
             return False
         if escolha in (POUPAR, PLANEAR, KIANDA):
             return True
-        if self.planeamento and escolha != DEMOLIR:
+        if self.planeamento and escolha not in NO_QUE_HA:
             return not self.planeamento.cheio
         return bool(self.casas_legais.get(escolha))
 
@@ -486,7 +491,7 @@ class Sessao(Abertos):
             self.alternar_plano()
         elif escolha == KIANDA:
             self.alternar_kianda()
-        elif self.planeamento and escolha != DEMOLIR:
+        elif self.planeamento and escolha not in NO_QUE_HA:
             self._juntar_ao_plano(self.planeamento, escolha)
         elif self.disponivel(escolha):
             self.planeamento = None
@@ -555,7 +560,8 @@ class Sessao(Abertos):
         if self.escolha is None:
             self.aviso = "Escolhe primeiro um edifício em baixo."
             return
-        accao = Demolir(casa) if self.escolha == DEMOLIR else Construir(self.escolha, casa)
+        accao = {MELHORAR: Melhorar, DEMOLIR: Demolir}.get(self.escolha)
+        accao = accao(casa) if accao else Construir(self.escolha, casa)
         try:
             self._jogar(accao)
         except AccaoIlegal as erro:
@@ -640,7 +646,8 @@ class Sessao(Abertos):
             bom = self.passou if self.nivel else resultado.vencedor == HUMANO
             self.sons.append("vitoria" if bom or self.demo else "derrota")
             return
-        self.sons.append({Construir: "construir", Demolir: "demolir"}.get(type(accao), "poupar"))
+        som = {Construir: "construir", Melhorar: "construir", Demolir: "demolir"}
+        self.sons.append(som.get(type(accao), "poupar"))
         segue = self.acompanhamento
         if segue and antes.jogador == RIVAL and segue.acabou_agora and segue.acabou_agora[1]:
             self.sons.append("missao")

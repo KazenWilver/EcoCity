@@ -4,9 +4,9 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from ecocity.nucleo.accoes import Accao, Construir, Demolir, Poupar
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
 
-VERSAO = 1
+VERSAO = 2  # muda com as regras: uma partida antiga já não se podia repetir
 NORMAL = "normal"  # as partidas guardadas antes de haver tamanhos são todas deste
 
 
@@ -25,6 +25,8 @@ def _escrever(accao: Accao) -> list:
     match accao:
         case Construir(tipo, (x, y)):
             return ["construir", tipo, x, y]
+        case Melhorar((x, y)):
+            return ["melhorar", x, y]
         case Demolir((x, y)):
             return ["demolir", x, y]
         case _:
@@ -35,6 +37,8 @@ def _ler(dados: list) -> Accao:
     match dados:
         case ["construir", str(tipo), int(x), int(y)]:
             return Construir(tipo, (x, y))
+        case ["melhorar", int(x), int(y)]:
+            return Melhorar((x, y))
         case ["demolir", int(x), int(y)]:
             return Demolir((x, y))
         case ["poupar"]:

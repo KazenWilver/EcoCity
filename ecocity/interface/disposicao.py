@@ -8,7 +8,7 @@ from pygame import Rect
 
 from ecocity.interface import tinta
 from ecocity.interface.camara import Camara
-from ecocity.interface.sessao import DEMOLIR, KIANDA, PLANEAR, POUPAR
+from ecocity.interface.sessao import DEMOLIR, KIANDA, MELHORAR, PLANEAR, POUPAR
 from ecocity.nucleo.mapa import Casa, Mapa
 from ecocity.nucleo.regras import Regras
 
@@ -86,7 +86,7 @@ class Disposicao:
     """O menu, que depende do catálogo de edifícios, e o mapa, visto pela câmara."""
 
     def __init__(self, regras: Regras):
-        escolhas = [*regras.edificios, PLANEAR, KIANDA, DEMOLIR, POUPAR]
+        escolhas = [*regras.edificios, PLANEAR, KIANDA, MELHORAR, DEMOLIR, POUPAR]
         passo = 1248 / len(escolhas)
         base = MENU.y  # a janela pode já não ter 720 de altura
         MENU.y = next(y for rect, (_, y), _ in _presas if rect is MENU)

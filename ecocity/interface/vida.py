@@ -24,6 +24,8 @@ RIO_SEM_BARCOS = 35  # com o rio pior do que isto, ninguém pesca
 CHAMINES = {
     "central_gasoleo_1_0": ((-0.02, 0.65), (0.27, 0.65)),
     "central_gasoleo_1_90": ((0.02, 0.63), (0.05, 0.72)),
+    "central_gasoleo_1m_0": ((-0.02, 0.65), (0.27, 0.58)),
+    "central_gasoleo_1m_90": ((0.02, 0.63), (0.05, 0.70)),
     "industria_1_0": ((0.01, 0.46), (0.10, 0.53), (0.23, 0.58)),
     "industria_1_90": ((-0.08, 0.67), (0.04, 0.61), (0.15, 0.55)),
     "industria_2_0": ((-0.23, 0.60), (-0.12, 0.55)),
@@ -79,7 +81,7 @@ class Vida:
     graos: list[Grao] = field(default_factory=list)
     relogio: float = 0
     _nascidos: dict[Casa, float] = field(default_factory=dict)
-    _vistos: dict[Casa, str] | None = None
+    _vistos: dict[Casa, tuple[str, bool]] | None = None
     _estado: Estado | None = None
 
     def limpar(self) -> None:
@@ -110,9 +112,9 @@ class Vida:
     # Edifícios que aparecem e desaparecem
 
     def _mudou(self, estado: Estado) -> None:
-        agora = {casa: e.tipo for casa, e in estado.edificios.items()}
+        agora = {casa: (e.tipo, e.melhorado) for casa, e in estado.edificios.items()}
         if self._vistos is not None:
-            for casa in agora.keys() - self._vistos.keys():
+            for casa in (c for c in agora if agora[c] != self._vistos.get(c)):
                 self._nascidos[casa] = self.relogio
                 self._levantar_po(casa, (214, 196, 160))
             for casa in self._vistos.keys() - agora.keys():

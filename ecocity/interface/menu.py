@@ -4,13 +4,20 @@ import pygame
 
 from ecocity.interface import sprites, tema, tinta
 from ecocity.interface.disposicao import MENSAGEM, Disposicao
-from ecocity.interface.sessao import DEMOLIR, KIANDA, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, MELHORAR, PLANEAR, POUPAR, Sessao
 from ecocity.nucleo.mapa import Casa
+from ecocity.nucleo.regras import TipoEdificio
+
+
+def _mais_barata(sessao: Sessao) -> str:
+    return f"desde {min(m.custo for m in sessao.regras.melhorias.values())}"
 
 
 def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
     if escolha == DEMOLIR:
         return "Demolir", "grátis"
+    if escolha == MELHORAR:
+        return "Melhorar", _mais_barata(sessao)
     if escolha == POUPAR:
         return "Poupar", "passar"
     if escolha == PLANEAR:
@@ -71,10 +78,38 @@ def mensagem(ecra: pygame.Surface, sessao: Sessao) -> None:
     tema.escrever(ecra, sessao.mensagem, posicao, 17, cor, True, "midleft")
 
 
+def _numeros(tipo: TipoEdificio) -> list[str]:
+    linhas = [tipo.nome]
+    for valor, texto in (
+        (tipo.moradores, "moradores"),
+        (tipo.empregos, "empregos"),
+        (tipo.energia, "energia"),
+        (tipo.agua, "água"),
+        (tipo.poluicao, "poluição"),
+        (tipo.rendimento, "moedas por turno"),
+    ):
+        if valor:
+            linhas.append(f"{tema.com_sinal(valor)} {texto}")
+    linhas.append(f"Manutenção: {tipo.manutencao} por turno")
+    return linhas
+
+
+def _alcance(sessao: Sessao, tipo: str, extra: int = 0) -> list[str]:
+    """Até onde serve. ``extra`` é o que a melhoria acrescenta."""
+    linhas = []
+    if alcance := sessao.regras["distancias"].get("verde" if tipo == "parque" else tipo):
+        linhas.append(f"Serve habitações até {alcance + extra} casas")
+    if tipo == "parque":
+        linhas.append("Numa margem, também limpa o rio")
+    return linhas
+
+
 def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
     """Linhas da caixa que aparece com o rato sobre um botão."""
     if escolha == DEMOLIR:
         return ["Demolir", "Retira um edifício teu.", "Não devolve dinheiro."]
+    if escolha == MELHORAR:
+        return ["Melhorar", "Uma vez por edifício.", "Mostra o que muda antes do clique."]
     if escolha == POUPAR:
         return ["Poupar", "Passas a vez sem gastar."]
     if escolha == PLANEAR:
@@ -85,36 +120,25 @@ def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
         if urgentes := sessao.parecer.urgentes:
             linhas.append(f"Há {urgentes} coisa{'s' if urgentes > 1 else ''} a pedir urgência.")
         return linhas
-    tipo = sessao.regras.edificios[escolha]
-    linhas = [tipo.nome]
-    for valor, texto in (
-        (tipo.moradores, "moradores"),
-        (tipo.empregos, "empregos"),
-        (tipo.energia, "energia"),
-        (tipo.agua, "água"),
-        (tipo.poluicao, "poluição"),
-    ):
-        if valor:
-            linhas.append(f"{tema.com_sinal(valor)} {texto}")
-    linhas.append(f"Manutenção: {tipo.manutencao} por turno")
+    linhas = _numeros(sessao.regras.edificios[escolha])
     if sessao.saida:
         linhas.append("Não há casas livres na tua rua.")
-    alcance = sessao.regras["distancias"].get("verde" if escolha == "parque" else escolha)
-    if alcance:
-        linhas.append(f"Serve habitações até {alcance} casas")
-    if escolha == "parque":
-        linhas.append("Numa margem, também limpa o rio")
-    return linhas
+    return linhas + _alcance(sessao, escolha)
 
 
 def dica_no_mapa(sessao: Sessao, casa: Casa) -> list[str]:
     """Como no menu. Numa habitação, diz também quantas pessoas lá vivem."""
-    linhas = dica_edificio(sessao, sessao.estado_visto.edificios[casa].tipo)
+    estado = sessao.estado_visto
+    tipo, dados = estado.edificios[casa].tipo, estado.dados(casa)
+    linhas = _numeros(dados) + _alcance(sessao, tipo, dados.alcance)
     if sessao.a_rever:
         return linhas
+    melhoria = sessao.regras.melhorias.get(tipo)
+    if melhoria and not estado.edificios[casa].melhorado and estado.edificios[casa].dono == HUMANO:
+        linhas.append(f"Pode melhorar para {melhoria.nome}: {melhoria.custo}")
     if moradores := sessao.moradores_de(casa):
         linhas.append(f"Vivem aqui {len(moradores)}. Clica para ver a ficha")
-    elif sessao.regras.edificios[sessao.estado.edificios[casa].tipo].moradores:
+    elif dados.moradores:
         linhas.append("Ainda ninguém vive aqui")
     return linhas
 

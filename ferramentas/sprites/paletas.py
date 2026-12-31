@@ -101,3 +101,30 @@ faz("reciclagem", FABRICA, {(5, 1): (90, 170, 90)})
 im = Image.open(A / "tex/reciclagem.png")
 liso(im, (5, 2), (96, 164, 92))
 im.save(A / "tex/reciclagem.png")
+
+# Os edifícios melhorados.
+COM, IND = "city-kit-commercial", "city-kit-industrial"
+faz(
+    "predio1",
+    COM,
+    {T: (214, 120, 80), P: (250, 226, 186), (1, 2): (224, 142, 96), (0, 2): (196, 186, 170)},
+)
+faz(
+    "predio2",
+    COM,
+    {T: (90, 150, 170), P: (250, 246, 236), (1, 2): (120, 176, 184), (0, 2): (214, 208, 196)},
+)
+faz("liceu", COM, {T: VINHO, P: (252, 206, 92), (1, 2): (178, 74, 64)})
+faz("limpa", IND, {(5, 1): (88, 176, 110), (5, 2): (104, 170, 110), (3, 2): (84, 140, 96)})
+
+# De noite só se vêem os vidros: o resto fica preto, e a imagem soma-se por cima da cidade.
+VIDROS = {
+    "luz_sub": ((4, 1), (5, 1)),
+    "luz_com": ((4, 1), (5, 1)),
+    "luz_ind": ((4, 3), (5, 3), (0, 0), (1, 0)),
+}
+for nome, celulas in VIDROS.items():
+    im = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+    for c, fila in celulas:
+        im.paste((255, 196, 104, 255), (c * 64, fila * 128, c * 64 + 64, fila * 128 + 128))
+    im.save(A / "tex" / f"{nome}.png")

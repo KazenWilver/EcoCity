@@ -20,7 +20,7 @@ from ecocity.interface.disposicao import (
     linha_da_candidata,
 )
 from ecocity.interface.sessao import Sessao
-from ecocity.nucleo.accoes import Construir, Demolir, Poupar, aplicar_accao
+from ecocity.nucleo.accoes import Construir, Demolir, Melhorar, Poupar, aplicar_accao
 from ecocity.nucleo.regras import Regras
 from testes.fabrica import INICIAL, REGRAS
 
@@ -51,7 +51,8 @@ def partidas():
 
 def test_demonstracao_completa_e_o_raio_x_coincide_com_o_jogado(partidas):
     for sessao in partidas:
-        assert len(sessao.decisoes) == len(sessao.jogadas) == 2 * REGRAS.turnos
+        assert len(sessao.decisoes) == len(sessao.jogadas) == 2 * sessao.estado.turno
+        assert sessao.estado.turno == REGRAS.turnos or "aleatorio" in sessao.demo.agentes  # faliu
         seguintes = [j.registo.estado for j in sessao.jogadas[1:]] + [sessao.estado]
         for jogada, depois in zip(sessao.jogadas, seguintes, strict=True):
             registo = jogada.registo
@@ -125,6 +126,9 @@ def test_o_q_learning_mostra_a_area_que_escolheu(partidas):
             assert prioridade.notas[prioridade.area] == melhor
             if isinstance(accao, Construir):
                 assert accao.tipo in PRIORIDADES[prioridade.area]
+            elif isinstance(accao, Melhorar):
+                tipo = jogada.registo.estado.edificios[accao.casa].tipo
+                assert tipo in PRIORIDADES[prioridade.area]
             else:
                 assert "agora não podia" in raio_x.problema(jogada.registo)[1]
 

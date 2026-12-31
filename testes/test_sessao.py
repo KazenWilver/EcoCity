@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, RIVAL, Quem, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, MELHORAR, POUPAR, RIVAL, Quem, Sessao
 from ecocity.nucleo.estado import Cidade, Resultado
 from testes.fabrica import REGRAS, espelhar, habitada, montar
 
@@ -22,7 +22,7 @@ def test_construir_gasta_o_custo_previsto(sessao):
     assert previsao.texto == "60 + 10 de estrada = 70 moedas"
     assert len(previsao.estrada) == 2
     sessao.clicar_casa((6, 3))
-    assert sessao.estado.cidades[HUMANO].saldo == 600 - 70
+    assert sessao.estado.cidades[HUMANO].saldo == 350 - 70
     assert sessao.escolha is None
 
 
@@ -233,3 +233,21 @@ def test_a_previsao_avisa_antes_de_tapar_a_ultima_saida(sessao):
     assert "tapa a última saída" in sessao.prever(ultima).texto
     longe = max(sessao.casas_legais["comercio"], key=lambda c: abs(c[0] - ultima[0]))
     assert "tapa" not in sessao.prever(longe).texto
+
+
+def test_melhorar_pelo_menu(sessao):
+    assert not sessao.disponivel(MELHORAR)
+    sessao.escolher(MELHORAR)
+    assert sessao.aviso == "Não tens edifícios por melhorar."
+    sessao.escolher("habitacao")
+    sessao.clicar_casa((6, 3))
+    sessao.passar_tempo(10_000)
+    sessao.escolher(MELHORAR)
+    assert sessao.casas_legais[MELHORAR] == {(6, 3)}
+    previsao = sessao.prever((6, 3))
+    assert previsao.legal and previsao.texto.startswith("Prédio, 70 moedas: +3 moradores")
+    assert not sessao.prever((5, 5)).legal
+    saldo = sessao.estado.cidades[HUMANO].saldo
+    sessao.clicar_casa((6, 3))
+    assert sessao.estado.cidades[HUMANO].saldo == saldo - 70
+    assert sessao.jogadas[-1].texto == "Melhorou para Prédio"
