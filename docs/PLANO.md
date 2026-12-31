@@ -286,16 +286,16 @@ Motor próprio de regras na forma `premissas → conclusão`, com variáveis e *
 A percepção transforma números em factos, por exemplo energia abaixo da procura → `Defice(energia, d1)`. Exemplo de cadeia:
 
 ```text
-R1  Habitacao(h) ∧ Poluente(f) ∧ Perto(h, f)     → ArPoluido(h)
-R2  ArPoluido(h) ∧ SemVerde(h)                   → RiscoSaude(h)
-R3  RiscoSaude(h) ∧ SemClinica(h)                → Urgente(clinica, h)
+R1  ArFraco(h) ∧ Perto(h, f) ∧ Poluente(f)       → ArPoluido(h)
+R2  ArPoluido(h) ∧ Falta(parque, h)              → RiscoSaude(h)
+R3  RiscoSaude(h) ∧ Falta(clinica, h)            → Urgente(clinica, h)
 R4  Defice(energia, d) ∧ PoluicaoAlta(d)         → Recomenda(parque_solar, d)
-R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(mangal, d)
+R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 ```
 
 - **Meta:** 20 regras ou mais, com cadeias de 3 níveis ou mais.
 - **Dois utilizadores:** a Kianda explica ao jogador; o rival usa `Urgente` e `Recomenda` para escolher os tipos de edifício que entram no CSP.
-- `SemVerde` e `SemClinica` são factos calculados pela percepção, o que evita negação dentro do motor.
+- `Falta(parque, h)` e `Falta(clinica, h)` são factos calculados pela percepção, o que evita negação dentro do motor. (Os nomes e a R1 mudaram na Parte 6, ver `DECISOES.md`, secção 11.8.)
 
 ### 4.6 Domínio 5: aprendizagem automática
 
@@ -554,11 +554,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. IV e tutorial de agentes lógicos.
 
 **Validação:**
-- [ ] Prova `Mortal(Sócrates)` e `Criminoso(West)`, os exemplos das aulas
-- [ ] Deduz `Urgente(clinica, h)` numa cidade preparada e mostra os 3 passos
-- [ ] Retirar uma premissa faz desaparecer a conclusão
-- [ ] O motor termina sempre, mesmo com regras circulares
-- [ ] Acrescentar uma regra no ficheiro funciona sem mexer no motor
+- [x] Prova `Mortal(Sócrates)` e `Criminoso(West)`, os exemplos das aulas
+- [x] Deduz `Urgente(clinica, h)` numa cidade preparada e mostra os 3 passos
+- [x] Retirar uma premissa faz desaparecer a conclusão
+- [x] O motor termina sempre, mesmo com regras circulares
+- [x] Acrescentar uma regra no ficheiro funciona sem mexer no motor
 
 **Commits previstos:** `feat(logica): adiciona unificação` · `feat(logica): adiciona encadeamento para a frente` · `feat(logica): adiciona regras de saúde e ambiente` · `feat(interface): mostra árvore de explicação`
 
