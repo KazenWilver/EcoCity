@@ -67,3 +67,24 @@ def test_engano_na_pesquisa_da_erro_claro(monkeypatch, campo, valor, motivo):
     monkeypatch.setattr(regras, "carregar", lambda nome: ia)
     with pytest.raises(ErroConfiguracao, match=motivo):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("mudar", "motivo"),
+    [
+        (lambda j: j["perfis"]["idoso"]["pesos"].update(servicos=0.9), "somar 1"),
+        (lambda j: j["perfis"]["idoso"]["pesos"].pop("servicos"), "os pesos são"),
+        (lambda j: j["perfis"]["idoso"]["destinos"].update(praia=1.0), "'praia'"),
+        (lambda j: j["perfis"]["idoso"]["destinos"].update(parque=2.0), "de 0 a 1"),
+        (lambda j: j["cidadaos"].update(chegada=["turista"]), "perfis que existem"),
+        (lambda j: j["trajectos"].update(rua=0), "maiores que 0"),
+        (lambda j: j.pop("perfis"), "incompleto"),
+    ],
+)
+def test_engano_nos_cidadaos_da_erro_claro(monkeypatch, mudar, motivo):
+    jogo = carregar("jogo")
+    mudar(jogo)
+    ficheiros = {"jogo": jogo, "ia": carregar("ia")}
+    monkeypatch.setattr(regras, "carregar", ficheiros.get)
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras.carregar_regras()

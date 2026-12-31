@@ -45,6 +45,11 @@ escola = 5
 comercio = 5
 clinica = 6
 
+[trajectos]               # custo de cada passo de um cidadão
+rua = 2
+rua_servida = 1           # com uma paragem a [distancias] paragem ou menos
+maximo = 24               # um trajecto com este custo já vale 0
+
 [indicadores]
 trajecto_maximo = 12      # trajecto que vale 0 em Transportes
 bonus_renovavel = 0.2     # parte da nota de Energia que exige fontes limpas
@@ -56,6 +61,37 @@ ar_verde = 0.1875
 servicos = 0.275
 emprego = 0.125
 agua_luz = 0.1875
+
+[cidadaos]                # satisfação e utilidade vão de 0 a 1
+chegada = ["trabalhador", "familia", "estudante", "idoso"]  # ordem, que se repete
+satisfacao_inicial = 0.6
+memoria = 0.5             # peso do passado na satisfação
+limiar = 0.3              # abaixo disto, foi um turno mau
+paciencia = 3             # turnos maus seguidos até mudar de habitação ou sair
+melhoria_minima = 0.05    # quanto tem de ganhar para valer a pena mudar
+
+# Pesos: o que cada perfil valoriza; somam 1.
+# Destinos: quanto lhe interessa ir a cada sítio. O que não está na lista não interessa.
+
+[perfis.estudante]
+nome = "Estudante"
+pesos = { trajecto = 0.30, ar_verde = 0.15, servicos = 0.35, emprego = 0.00, agua_luz = 0.20 }
+destinos = { escola = 1.0, comercio = 0.5, parque = 0.5 }
+
+[perfis.trabalhador]
+nome = "Trabalhador"
+pesos = { trajecto = 0.30, ar_verde = 0.10, servicos = 0.10, emprego = 0.35, agua_luz = 0.15 }
+destinos = { emprego = 1.0, comercio = 0.3, parque = 0.3 }
+
+[perfis.idoso]
+nome = "Idoso"
+pesos = { trajecto = 0.15, ar_verde = 0.25, servicos = 0.40, emprego = 0.00, agua_luz = 0.20 }
+destinos = { clinica = 1.0, parque = 0.7, comercio = 0.5 }
+
+[perfis.familia]
+nome = "Família"
+pesos = { trajecto = 0.15, ar_verde = 0.25, servicos = 0.25, emprego = 0.15, agua_luz = 0.20 }
+destinos = { emprego = 1.0, escola = 0.8, parque = 0.6, comercio = 0.5 }
 
 [ids]
 peso_media = 0.7
