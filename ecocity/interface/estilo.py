@@ -6,7 +6,8 @@ from ecocity.aprendizagem.acompanhamento import Acompanhamento
 from ecocity.aprendizagem.modelo import Sinal
 from ecocity.interface import tema, tinta
 from ecocity.interface.disposicao import RAIO_X
-from ecocity.interface.sessao import AREAS, Sessao
+from ecocity.interface.nomes import AREAS
+from ecocity.interface.sessao import Sessao
 
 LARGURA_TEXTO = RAIO_X.w - 28
 JOGADAS = {

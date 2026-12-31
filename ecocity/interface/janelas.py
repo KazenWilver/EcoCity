@@ -8,7 +8,8 @@ from ecocity.interface import tema, tinta
 from ecocity.interface.disposicao import ALTURA, LARGURA, prender, prender_todas
 from ecocity.interface.estilo import estrela
 from ecocity.interface.inicio import pedido
-from ecocity.interface.sessao import METAS, Sessao
+from ecocity.interface.nomes import METAS
+from ecocity.interface.sessao import Sessao
 
 CAIXA = pygame.Rect(0, 0, 640, 540)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)

@@ -10,7 +10,8 @@ from ecocity.interface import sprites, tema, tinta
 from ecocity.interface.demonstracao import Escolhas
 from ecocity.interface.disposicao import ALTURA, LARGURA, prender, prender_todas
 from ecocity.interface.estilo import estrela
-from ecocity.interface.sessao import METAS, Sessao
+from ecocity.interface.nomes import METAS
+from ecocity.interface.sessao import Sessao
 from ecocity.nucleo.niveis import Nivel
 
 CAIXA = pygame.Rect(40, 34, 560, 652)

@@ -5,8 +5,8 @@ import multiprocessing
 import random
 import sys
 
-from ecocity.interface.app import main
 from ecocity.interface.ensaio import ensaiar
+from ecocity.interface.janela import main
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()  # no executável, o processo do rival começa por aqui

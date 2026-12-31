@@ -7,9 +7,10 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.interface import guardada, inicio, mapa, passeio, sprites, tinta
-from ecocity.interface.app import App, criar_montra
+from ecocity.interface.app import App
 from ecocity.interface.camara import FOLGA, LADOS, Camara
 from ecocity.interface.disposicao import ALTURA, INDICADORES, LARGURA, MENU, MINIMAPA, medidas
+from ecocity.interface.montra import criar_montra
 from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
 from ecocity.interface.terreno import Terreno, mascara
 from ecocity.interface.vida import CHAMINES, Vida

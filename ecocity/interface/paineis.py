@@ -17,9 +17,11 @@ from ecocity.interface.disposicao import (
     TOPO,
     linha_do_plano,
 )
+from ecocity.interface.fichas import HUMANO, RIVAL, Ficha
 from ecocity.interface.guia import PASSOS
+from ecocity.interface.nomes import AREAS
 from ecocity.interface.planeamento import Planeamento
-from ecocity.interface.sessao import AREAS, HUMANO, RIVAL, Ficha, Sessao
+from ecocity.interface.sessao import Sessao
 from ecocity.nucleo.ambiente import rio_seguinte
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.niveis import PIOR
