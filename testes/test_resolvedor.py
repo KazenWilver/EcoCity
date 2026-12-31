@@ -6,7 +6,7 @@ from itertools import product
 import pytest
 
 from ecocity.csp.problema import Problema, Restricao, binaria
-from ecocity.csp.resolvedor import resolver, verificar_futuras
+from ecocity.csp.resolvedor import consistencia_de_arcos, resolver, verificar_futuras
 
 FRONTEIRAS = [
     ("WA", "NT"), ("WA", "SA"), ("NT", "SA"), ("NT", "Q"), ("SA", "Q"),
@@ -15,7 +15,8 @@ FRONTEIRAS = [
 CORES = ("vermelho", "verde", "azul")
 
 # Todas as formas de ligar e desligar as ajudas.
-COMBINACOES = [{"mrv": mrv, "forward_checking": fc} for mrv, fc in product((False, True), repeat=2)]
+AJUDAS = ("mrv", "forward_checking", "ac3")
+COMBINACOES = [dict(zip(AJUDAS, c, strict=True)) for c in product((False, True), repeat=3)]
 SIMPLES, COMPLETO = COMBINACOES[0], COMBINACOES[-1]
 
 
@@ -94,10 +95,40 @@ def test_mrv_escolhe_a_variavel_com_menos_valores():
     """C só aceita um valor. Sem MRV, A fica com ele e é preciso voltar atrás."""
     problema = mapa(["AC", "BC"], "ABC", CORES)
     problema = Problema(problema.dominios | {"C": ("vermelho",)}, problema.restricoes)
-    com = resolver(problema, mrv=True, forward_checking=False)
-    sem = resolver(problema, mrv=False, forward_checking=False)
+    com = resolver(problema, mrv=True, forward_checking=False, ac3=False)
+    sem = resolver(problema, **SIMPLES)
     assert list(com.solucao) == ["C", "A", "B"]
     assert (com.retrocessos, sem.retrocessos) == (0, 5)
+
+
+def test_ac3_ve_o_que_o_forward_checking_nao_ve():
+    """Com 2 cores, WA = vermelho deixa NT e SA só com verde, e são vizinhos."""
+    problema = australia(CORES[:2])
+    dominios = verificar_futuras(problema, {"WA": "vermelho"}, problema.dominios, "WA")
+    assert dominios["NT"] == dominios["SA"] == ("verde",)
+    assert consistencia_de_arcos(problema, dominios, ("WA", "NT", "SA")) is None
+    com = resolver(problema, mrv=False, forward_checking=True, ac3=True)
+    sem = resolver(problema, mrv=False, forward_checking=True, ac3=False)
+    assert (com.nos, sem.nos) == (2, 4)  # uma tentativa por cor de WA, e mais nada
+
+
+def test_ac3_sozinho_nao_prova_que_e_impossivel():
+    """Antes de atribuir, cada cor tem sempre um par: é preciso procurar."""
+    problema = australia(CORES[:2])
+    assert (
+        consistencia_de_arcos(problema, problema.dominios, problema.dominios) == problema.dominios
+    )
+
+
+def test_ac3_propaga_de_vizinho_em_vizinho():
+    """A < B < C, de 1 a 3: só fica um valor em cada uma, sem atribuir nada."""
+    menor = [binaria("menor", a, b, lambda x, y: x < y) for a, b in ("AB", "BC")]
+    problema = Problema(dict.fromkeys("ABC", (1, 2, 3)), tuple(menor))
+    assert consistencia_de_arcos(problema, problema.dominios, "ABC") == {
+        "A": (1,),
+        "B": (2,),
+        "C": (3,),
+    }
 
 
 def test_ajudas_gastam_menos_nos_em_media():
@@ -108,7 +139,7 @@ def test_ajudas_gastam_menos_nos_em_media():
 
 
 def test_desistir_nao_e_o_mesmo_que_nao_haver_solucao():
-    resposta = resolver(australia(CORES[:2]), max_nos=3)
+    resposta = resolver(australia(CORES[:2]), **SIMPLES, max_nos=3)
     assert resposta.solucao is None
     assert resposta.desistiu
     assert resposta.nos == 3
