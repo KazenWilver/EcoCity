@@ -109,7 +109,8 @@ class Minimax(Agente):
                 self.profundidade(estado),
                 cortes=opcoes["cortes_alfa_beta"],
                 max_nos=opcoes["max_nos_minimax"],
-                max_ms=self.max_ms,
+                # A lógica e o CSP já gastaram parte do tempo.
+                max_ms=self.max_ms - 1000 * (perf_counter() - comeco),
             )
             jogo.esquecer()
         tempo = 1000 * (perf_counter() - comeco)
