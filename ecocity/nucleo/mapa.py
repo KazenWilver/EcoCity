@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import Enum
+from functools import lru_cache
 
 Casa = tuple[int, int]
 
@@ -45,6 +46,12 @@ class Mapa:
         proprio = Zona.DISTRITO_1 if jogador == 0 else Zona.DISTRITO_2
         return self.contem(casa) and self.zona(casa) in (proprio, Zona.MARGEM)
 
+    @lru_cache(maxsize=16)  # noqa: B019  (um mapa por jogo; não muda)
+    def terreno_de(self, jogador: int) -> frozenset[Casa]:
+        """Todas as casas onde o jogador pode construir."""
+        casas = ((x, y) for x in range(self.colunas) for y in range(self.linhas))
+        return frozenset(c for c in casas if self.pode_construir(jogador, c))
+
     def vizinhas(self, casa: Casa) -> list[Casa]:
         """Casas ao lado. A primeira é a do lado do rio, para o mapa ser um espelho."""
         x, y = casa
@@ -54,6 +61,11 @@ class Mapa:
 
     def espelho(self, casa: Casa) -> Casa:
         return self.colunas - 1 - casa[0], casa[1]
+
+    def entrada_da_ponte(self, jogador: int) -> Casa:
+        """A casa da margem do jogador onde a ponte começa."""
+        esquerda = (self.colunas_distrito + self.colunas_margem - 1, self.linha_ponte)
+        return esquerda if jogador == 0 else self.espelho(esquerda)
 
     def ordem(self, casa: Casa) -> tuple[int, int, int]:
         """Chave de desempate igual para os dois lados do rio."""

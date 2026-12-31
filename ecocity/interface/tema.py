@@ -22,6 +22,8 @@ RIO_LIMPO = (66, 158, 200)
 RIO_MORTO = (104, 88, 62)
 ESTRADA = (108, 114, 120)
 PONTE = (142, 104, 70)
+# Casas exploradas pela pesquisa: da primeira à última.
+EXPLORADA = ((250, 240, 255), (128, 72, 160))
 
 LETRAS = "trebuchetms,verdana,arial"
 

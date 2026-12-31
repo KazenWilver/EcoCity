@@ -19,6 +19,10 @@ imposto_por_empregado = 6
 custo_estrada = 5
 turnos_falencia = 3       # turnos seguidos com saldo negativo
 
+[ligacao]                 # custos para escolher o caminho da estrada; não são moedas
+rua = 1                   # passo por uma rua que já existe
+casa_nova = 3             # passo onde é preciso fazer rua
+
 [procura]                 # moradores que querem casa = inicial + por_turno * turno
 inicial = 4
 por_turno = 1

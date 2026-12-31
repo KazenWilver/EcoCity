@@ -247,7 +247,7 @@ flowchart LR
 **a) Caminhos.** Uma só função com cinco estratégias: BFS, DFS, UCS, Gulosa e A\*. Usos: trajecto dos cidadãos e ligação de cada edifício novo à rede viária.
 
 - Custo dos cidadãos: estrada 2; estrada servida por paragem 1.
-- Custo da construção: estrada existente 1; casa vazia 10.
+- Custo da construção: estrada existente 1; casa vazia 3. O caminho vai até à entrada da ponte. (Era 10; mudou na Parte 3, ver `DECISOES.md`, secção 8.4.)
 - Heurística: `h(n) = distância de Manhattan × custo mínimo de um passo`, que é 1 nos dois casos. É admissível e consistente, logo o A\* é óptimo.
 - Parâmetro para a defesa: `f(n) = g(n) + w·h(n)`. Com `w = 0` é UCS, com `w = 1` é A\*, com `w > 1` expande normalmente menos nós mas perde a garantia de óptimo.
 
@@ -503,11 +503,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. II, partes 1 e 2.
 
 **Validação:**
-- [ ] O exemplo Arad → Bucareste dos slides dá **450** com a Gulosa e **418** com o A\*
-- [ ] O exemplo UCS dos slides dá S → B → G com custo **10**
-- [ ] Em 500 mapas aleatórios, A\*, UCS e NetworkX dão sempre o mesmo custo
-- [ ] Sem caminho possível, devolve "sem solução" e não bloqueia
-- [ ] Mudar `w` em `ia.toml` altera visivelmente os nós explorados
+- [x] O exemplo Arad → Bucareste dos slides dá **450** com a Gulosa e **418** com o A\*
+- [x] O exemplo UCS dos slides dá S → B → G com custo **10**
+- [x] Em 500 mapas aleatórios, A\*, UCS e NetworkX dão sempre o mesmo custo
+- [x] Sem caminho possível, devolve "sem solução" e não bloqueia
+- [x] Mudar `w` em `ia.toml` altera visivelmente os nós explorados
 
 **Commits previstos:** `feat(pesquisa): adiciona BFS e DFS` · `feat(pesquisa): adiciona UCS` · `feat(pesquisa): adiciona gulosa e A*` · `test(pesquisa): valida exemplo Arad-Bucareste` · `feat(nucleo): liga edifícios à estrada com A*`
 

@@ -72,6 +72,25 @@ def _destacar_legais(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessa
                 ecra.blit(sombra, disposicao.rect_casa((x, y)))
 
 
+def _pesquisa(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa) -> None:
+    """Numera as casas exploradas pela ordem em que saíram da fronteira."""
+    em_uso = next((m for m in sessao.comparar_algoritmos(casa) if m.em_uso), None)
+    if em_uso is None:
+        return
+    explorados, caminho = em_uso.pesquisa.explorados, em_uso.pesquisa.caminho
+    for i, no in enumerate(explorados):
+        parte = i / max(1, len(explorados) - 1)
+        cor = tema.misturar(*tema.EXPLORADA, parte)
+        rect = disposicao.rect_casa(no).inflate(-4, -4)
+        pygame.draw.rect(ecra, cor, rect, border_radius=6)
+        letra = tema.FUNDO if parte < 0.5 else tema.TEXTO
+        tema.escrever(ecra, str(i + 1), (rect.x + 2, rect.y + 1), 12, letra, True)
+    centros = [disposicao.rect_casa(no).center for no in caminho]
+    if len(centros) > 1:
+        pygame.draw.lines(ecra, tema.FUNDO, False, centros, 6)
+        pygame.draw.lines(ecra, tema.DESTAQUE, False, centros, 3)
+
+
 def _previsao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa) -> None:
     previsao = sessao.prever(casa)
     rect = disposicao.rect_casa(casa)
@@ -98,5 +117,7 @@ def desenhar(
         pygame.draw.rect(ecra, tema.TEXTO, rect, 3, border_radius=8)
     if sessao.escolha:
         _destacar_legais(ecra, disposicao, sessao)
-        if casa:
-            _previsao(ecra, disposicao, sessao, casa)
+    if casa and sessao.escolha and not sessao.ver_pesquisa:
+        _previsao(ecra, disposicao, sessao, casa)
+    if casa and sessao.ver_pesquisa:
+        _pesquisa(ecra, disposicao, sessao, casa)

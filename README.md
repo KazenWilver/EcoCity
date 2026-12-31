@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 2 de 12: interface mínima jogável. Já se joga com o rato uma partida completa contra um rival que ainda escolhe ao acaso.
+Parte 3 de 12: pesquisa de caminhos. Já se joga uma partida completa com o rato, e a estrada de cada edifício é escolhida pelo A\*. O rival ainda joga ao acaso.
 
 ## Instalar e testar
 
@@ -24,12 +24,18 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-F1 abre a ajuda, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
+F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
 
 Para ver uma partida na consola, sem janela:
 
 ```powershell
 .venv\Scripts\python -m scripts.simular --semente 7
+```
+
+Para comparar os cinco algoritmos de caminho:
+
+```powershell
+.venv\Scripts\python -m scripts.comparar_caminhos
 ```
 
 Para só jogar, basta instalar `requirements.txt`.

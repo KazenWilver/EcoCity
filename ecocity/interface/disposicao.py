@@ -14,6 +14,7 @@ MAPA = Rect(16, 78, 800, 480)
 MENSAGEM = Rect(16, 562, 800, 28)
 INDICADORES = Rect(832, 60, 432, 256)
 RAIO_X = Rect(832, 324, 432, 266)
+PESQUISA = Rect(RAIO_X.right - 148, RAIO_X.y + 6, 138, 24)
 MENU = Rect(16, 596, 1248, 112)
 
 

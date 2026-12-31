@@ -1,11 +1,12 @@
 """Acções de um presidente. O estado só muda por ``aplicar_accao``."""
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from ecocity.nucleo.estado import Edificio, Estado
-from ecocity.nucleo.estradas import estrada_nova, explorar
+from ecocity.nucleo.estradas import casas_novas, contar_casas_novas, procurar_estrada
 from ecocity.nucleo.mapa import Casa, Zona
 from ecocity.nucleo.simulacao import viver_turno
+from ecocity.pesquisa.caminhos import Pesquisa
 
 
 @dataclass(frozen=True)
@@ -37,6 +38,7 @@ class Obra:
 
     estrada: tuple[Casa, ...]
     custo: int
+    pesquisa: Pesquisa = field(repr=False, compare=False)
 
 
 def planear_obra(estado: Estado, accao: Construir) -> Obra:
@@ -53,15 +55,16 @@ def planear_obra(estado: Estado, accao: Construir) -> Obra:
     if not estado.livre(casa):
         raise AccaoIlegal("Essa casa já está ocupada")
 
-    estrada = estrada_nova(estado, explorar(estado, estado.jogador), casa)
-    if estrada is None:
+    pesquisa = procurar_estrada(estado, estado.jogador, casa)
+    if pesquisa.caminho is None:
         raise AccaoIlegal("Não há caminho livre até à estrada")
+    estrada = casas_novas(estado, pesquisa)
     custo = regras.edificios[accao.tipo].custo
     custo += regras["economia"]["custo_estrada"] * len(estrada)
     saldo = estado.cidades[estado.jogador].saldo
     if custo > saldo:
         raise AccaoIlegal(f"Custa {custo} moedas e só tens {saldo}")
-    return Obra(tuple(estrada), custo)
+    return Obra(estrada, custo, pesquisa)
 
 
 def _construir(estado: Estado, accao: Construir) -> Estado:
@@ -103,17 +106,16 @@ def aplicar_accao(estado: Estado, accao: Accao) -> Estado:
 
 
 def accoes_legais(estado: Estado) -> list[Accao]:
-    """Todas as acções permitidas. Explora o mapa uma só vez."""
+    """Todas as acções permitidas."""
     if estado.resultado:
         return []
-    anterior = explorar(estado, estado.jogador)
     legais: list[Accao] = [Poupar()]
     legais += [Demolir(casa) for casa, _ in estado.do_jogador(estado.jogador)]
 
     saldo = estado.cidades[estado.jogador].saldo
     custo_estrada = estado.regras["economia"]["custo_estrada"]
-    for casa in anterior:
-        disponivel = saldo - custo_estrada * len(estrada_nova(estado, anterior, casa))
+    for casa, novas in contar_casas_novas(estado, estado.jogador).items():
+        disponivel = saldo - custo_estrada * novas
         legais += [
             Construir(tipo.id, casa)
             for tipo in estado.regras.edificios.values()

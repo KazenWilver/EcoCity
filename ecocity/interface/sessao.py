@@ -16,9 +16,11 @@ from ecocity.nucleo.accoes import (
 )
 from ecocity.nucleo.balanco import Balanco, balanco, receita
 from ecocity.nucleo.estado import Estado, estado_inicial
+from ecocity.nucleo.estradas import casas_novas, procurar_estrada
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import Regras
+from ecocity.pesquisa.caminhos import PRIORIDADES, Pesquisa
 
 HUMANO, RIVAL = 0, 1
 DEMOLIR = "demolir"
@@ -54,6 +56,17 @@ class Previsao:
 
 
 @dataclass(frozen=True)
+class Medida:
+    """O que um algoritmo faria para ligar uma casa à ponte."""
+
+    algoritmo: str
+    em_uso: bool
+    pesquisa: Pesquisa
+    casas_novas: int
+    moedas: int
+
+
+@dataclass(frozen=True)
 class Desfecho:
     titulo: str
     explicacao: str
@@ -76,6 +89,7 @@ class Sessao:
         self.regras = regras
         self.semente = semente
         self.atraso_rival_ms = atraso_rival_ms
+        self.ver_pesquisa = False
         self._comecar()
 
     def _comecar(self) -> None:
@@ -90,6 +104,7 @@ class Sessao:
         self.resumos = (_resumir(estado, HUMANO), _resumir(estado, RIVAL))
         self.espera_ms = self.atraso_rival_ms
         self._previsoes: dict[Casa, Previsao] = {}
+        self._medidas: dict[Casa, list[Medida]] = {}
         legais = accoes_legais(estado)
         self.opcoes = len(legais)
         self.casas_legais: dict[str, set[Casa]] = defaultdict(set)
@@ -161,6 +176,27 @@ class Sessao:
         texto = f"{base} + {obra.custo - base} de estrada = {obra.custo} moedas"
         return Previsao(True, texto, obra.estrada)
 
+    def comparar_algoritmos(self, casa: Casa) -> list[Medida]:
+        """Os cinco algoritmos na mesma casa. Vazia se dali não se chega à ponte."""
+        if casa not in self._medidas:
+            self._medidas[casa] = self._medir(casa)
+        return self._medidas[casa]
+
+    def _medir(self, casa: Casa) -> list[Medida]:
+        estado = self.estado
+        if not self.regras.mapa.pode_construir(HUMANO, casa) or not estado.livre(casa):
+            return []
+        medidas = []
+        for algoritmo in PRIORIDADES:
+            pesquisa = procurar_estrada(estado, HUMANO, casa, algoritmo)
+            if pesquisa.caminho is None:
+                return []
+            novas = len(casas_novas(estado, pesquisa))
+            moedas = novas * self.regras["economia"]["custo_estrada"]
+            em_uso = algoritmo == self.regras["pesquisa"]["algoritmo"]
+            medidas.append(Medida(algoritmo, em_uso, pesquisa, novas, moedas))
+        return medidas
+
     def desfecho(self) -> Desfecho | None:
         resultado = self.estado.resultado
         if resultado is None:
@@ -202,6 +238,10 @@ class Sessao:
         if tipo.custo > saldo:
             return f"{tipo.nome} custa {tipo.custo} moedas e só tens {saldo}."
         return f"{tipo.nome}: com a estrada, não há nenhuma casa ao teu alcance."
+
+    def alternar_pesquisa(self) -> None:
+        """Mostra ou esconde a pesquisa da estrada. Não muda a partida."""
+        self.ver_pesquisa = not self.ver_pesquisa
 
     def cancelar(self) -> None:
         self.escolha = None
