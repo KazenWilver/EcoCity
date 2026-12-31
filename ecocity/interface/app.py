@@ -4,7 +4,7 @@ import pygame
 
 from ecocity.configuracao import carregar
 from ecocity.interface import janelas, mapa, menu, paineis, tema
-from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, Disposicao
+from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA, Disposicao
 from ecocity.interface.sessao import Sessao
 from ecocity.nucleo.regras import carregar_regras
 
@@ -38,6 +38,8 @@ class App:
     def _tecla(self, tecla: int) -> None:
         if tecla == pygame.K_F1:
             self.ajuda_aberta = not self.ajuda_aberta
+        elif tecla == pygame.K_F2:
+            self.sessao.alternar_pesquisa()
         elif tecla == pygame.K_ESCAPE:
             if self.ajuda_aberta:
                 self.ajuda_aberta = False
@@ -58,6 +60,8 @@ class App:
             return
         if AJUDA.collidepoint(posicao):
             self.ajuda_aberta = True
+        elif PESQUISA.collidepoint(posicao):
+            self.sessao.alternar_pesquisa()
         elif escolha := self.disposicao.botao_em(posicao):
             self.sessao.escolher(escolha)
         elif casa := self.disposicao.casa_em(posicao):
@@ -78,7 +82,7 @@ class App:
         mapa.desenhar(ecra, self.disposicao, sessao, casa)
         menu.mensagem(ecra, sessao)
         paineis.indicadores(ecra, sessao)
-        paineis.raio_x(ecra, sessao)
+        paineis.raio_x(ecra, sessao, casa, no_jogo)
         menu.desenhar(ecra, self.disposicao, sessao, no_jogo)
 
         if self.ajuda_aberta:

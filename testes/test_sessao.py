@@ -127,3 +127,14 @@ def test_depois_do_fim_nada_muda_ate_recomecar(sessao):
     assert sessao.estado.turno == 1
     assert sessao.semente == 2
     assert not sessao.jogadas
+
+
+def test_comparar_algoritmos_usa_a_estrada_da_jogada(sessao):
+    sessao.escolher("parque")
+    previsao = sessao.prever((3, 2))
+    medidas = sessao.comparar_algoritmos((3, 2))
+    assert [m.algoritmo for m in medidas] == ["bfs", "dfs", "ucs", "gulosa", "a_estrela"]
+    (em_uso,) = [m for m in medidas if m.em_uso]
+    assert em_uso.casas_novas == len(previsao.estrada)
+    assert sessao.comparar_algoritmos((15, 3)) == []  # distrito do rival
+    assert sessao.comparar_algoritmos((6, 6)) == []  # já é rua

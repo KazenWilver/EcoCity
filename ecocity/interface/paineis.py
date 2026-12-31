@@ -5,9 +5,10 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.interface import tema
-from ecocity.interface.disposicao import AJUDA, INDICADORES, RAIO_X, TOPO
+from ecocity.interface.disposicao import AJUDA, INDICADORES, PESQUISA, RAIO_X, TOPO
 from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
 from ecocity.nucleo.ambiente import rio_seguinte
+from ecocity.nucleo.mapa import Casa
 
 NOMES = (
     "Habitação",
@@ -17,6 +18,9 @@ NOMES = (
     "Espaços verdes",
     "Qualidade de vida",
 )
+
+
+ALGORITMOS = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "gulosa": "Gulosa", "a_estrela": "A*"}
 
 
 def _moldura(ecra: pygame.Surface, rect: pygame.Rect, titulo: str) -> None:
@@ -113,8 +117,59 @@ def indicadores(ecra: pygame.Surface, sessao: Sessao) -> None:
             cor = tema.TEXTO
 
 
-def raio_x(ecra: pygame.Surface, sessao: Sessao) -> None:
-    """Espaço do Raio-X. As técnicas de IA vão preenchê-lo a partir da Parte 3."""
+def _pesquisa(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None) -> None:
+    """Compara os cinco algoritmos na casa por baixo do rato."""
+    area = RAIO_X
+    _moldura(ecra, area, "Pesquisa da estrada")
+    x, y = area.x + 14, area.y + 38
+    medidas = sessao.comparar_algoritmos(casa) if casa else []
+    if not medidas:
+        texto = "Passa o rato por uma casa livre do teu lado."
+        tema.escrever(ecra, texto, (x, y), 14, tema.TEXTO_FRACO)
+        return
+    peso = f"{sessao.regras['pesquisa']['peso_heuristica']:g}".replace(".", ",")
+    texto = f"Da casa {casa} até à ponte, com w = {peso} no A*:"
+    tema.escrever(ecra, texto, (x, y), 14, tema.TEXTO_FRACO)
+
+    colunas = [area.x + dx for dx in (222, 280, 348, 418)]
+    for coluna, titulo in zip(colunas, ("Nós", "Custo", "Rua nova", "Moedas"), strict=True):
+        tema.escrever(ecra, titulo, (coluna, y + 28), 13, tema.TEXTO_FRACO, ancora="topright")
+    for i, medida in enumerate(medidas):
+        linha = y + 50 + 25 * i
+        cor = tema.DESTAQUE if medida.em_uso else tema.TEXTO
+        nome = ALGORITMOS[medida.algoritmo] + (" (em uso)" if medida.em_uso else "")
+        tema.escrever(ecra, nome, (x, linha), 15, cor, medida.em_uso)
+        valores = (
+            len(medida.pesquisa.explorados),
+            round(medida.pesquisa.custo),
+            medida.casas_novas,
+            medida.moedas,
+        )
+        for coluna, valor in zip(colunas, valores, strict=True):
+            tema.escrever(ecra, str(valor), (coluna, linha), 15, cor, medida.em_uso, "topright")
+    texto = "Os números no mapa são a ordem de visita. Muda-se em ia.toml."
+    tema.escrever(ecra, texto, (x, y + 186), 13, tema.TEXTO_FRACO)
+
+
+def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
+    sobre = PESQUISA.collidepoint(rato)
+    cor = tema.CONTORNO if sobre else tema.PAINEL_CLARO
+    pygame.draw.rect(ecra, cor, PESQUISA, border_radius=6)
+    texto = "F2: ver Raio-X" if sessao.ver_pesquisa else "F2: ver pesquisa"
+    tema.escrever(ecra, texto, PESQUISA.center, 13, negrito=True, ancora="center")
+
+
+def raio_x(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
+    """Raio-X do rival ou, com F2, a pesquisa da estrada na casa por baixo do rato."""
+    if sessao.ver_pesquisa:
+        _pesquisa(ecra, sessao, casa)
+    else:
+        _raio_x_do_rival(ecra, sessao)
+    _botao_pesquisa(ecra, sessao, rato)
+
+
+def _raio_x_do_rival(ecra: pygame.Surface, sessao: Sessao) -> None:
+    """As técnicas de IA do rival vão preenchê-lo na Parte 7."""
     area = RAIO_X
     _moldura(ecra, area, "Raio-X do rival")
     x, y = area.x + 14, area.y + 38
