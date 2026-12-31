@@ -4,10 +4,12 @@ import pygame
 
 from ecocity.interface import icones, tema
 from ecocity.interface.disposicao import MAPA, Disposicao
-from ecocity.interface.sessao import DEMOLIR, HUMANO, Sessao
+from ecocity.interface.passeio import Passeio
+from ecocity.interface.sessao import DEMOLIR, HUMANO, Quem, Sessao
 from ecocity.nucleo.mapa import Casa, Zona
 
 SOMBRA = (12, 26, 30, 120)
+FIGURA = 24  # lado da figura de um cidadão, em pontos
 
 
 def _cor_zona(zona: Zona, rio: float) -> tuple:
@@ -105,8 +107,53 @@ def _previsao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa
     pygame.draw.rect(ecra, tema.DESTAQUE, rect, 3, border_radius=4)
 
 
+def _ponto_da_figura(disposicao: Disposicao, quem: Quem, posicao) -> tuple[int, int]:
+    """Afasta um pouco cada cidadão do meio da rua, para não se taparem todos."""
+    x, y = disposicao.ponto(posicao)
+    return x + (quem.numero * 5) % 13 - 6, y + (quem.numero * 7) % 11 - 5
+
+
+def cidadao_em(disposicao: Disposicao, passeio: Passeio, rato) -> Quem | None:
+    """O cidadão que anda na rua por baixo do rato."""
+    for quem, posicao in passeio.posicoes().items():
+        x, y = _ponto_da_figura(disposicao, quem, posicao)
+        if abs(rato[0] - x) <= FIGURA // 2 and abs(rato[1] - y) <= FIGURA // 2:
+            return quem
+    return None
+
+
+def _caminho_seguido(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    ficha = sessao.ficha()
+    if ficha is None:
+        return
+    habitacao = disposicao.rect_casa(ficha.cidadao.habitacao)
+    pygame.draw.rect(ecra, tema.DESTAQUE, habitacao, 3, border_radius=8)
+    destino = ficha.decisao.escolhida.destino
+    if destino:
+        centros = [disposicao.ponto(casa) for casa in destino.caminho]
+        pygame.draw.lines(ecra, tema.FUNDO, False, centros, 6)
+        pygame.draw.lines(ecra, tema.DESTAQUE, False, centros, 3)
+        rect = disposicao.rect_casa(destino.casa)
+        pygame.draw.rect(ecra, tema.DESTAQUE, rect, 3, border_radius=8)
+
+
+def _cidadaos(
+    ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, passeio: Passeio
+) -> None:
+    for quem, posicao in passeio.posicoes().items():
+        ponto = _ponto_da_figura(disposicao, quem, posicao)
+        if quem == sessao.seguido:
+            pygame.draw.circle(ecra, tema.DESTAQUE, ponto, FIGURA // 2 + 3)
+        imagem = icones.icone(sessao.cidadao(quem).perfil, FIGURA)
+        ecra.blit(imagem, imagem.get_rect(center=ponto))
+
+
 def desenhar(
-    ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa | None
+    ecra: pygame.Surface,
+    disposicao: Disposicao,
+    sessao: Sessao,
+    passeio: Passeio,
+    casa: Casa | None,
 ) -> None:
     """``casa`` é a que está por baixo do rato, se houver."""
     _legendas(ecra, disposicao)
@@ -115,6 +162,8 @@ def desenhar(
     if ultima and ultima.casa:
         rect = disposicao.rect_casa(ultima.casa)
         pygame.draw.rect(ecra, tema.TEXTO, rect, 3, border_radius=8)
+    _caminho_seguido(ecra, disposicao, sessao)
+    _cidadaos(ecra, disposicao, sessao, passeio)
     if sessao.escolha:
         _destacar_legais(ecra, disposicao, sessao)
     if casa and sessao.escolha and not sessao.ver_pesquisa:

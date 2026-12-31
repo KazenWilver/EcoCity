@@ -67,7 +67,11 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
             f"Evita {falencia} turnos seguidos com saldo negativo. "
             "Cuida do rio: se morrer, perdem as duas cidades.",
         ),
-        ("Para começar", "Sem habitações ninguém vive na cidade, e o IDS fica a zero."),
+        (
+            "Para começar",
+            "Sem habitações ninguém vive na cidade, e o IDS fica a zero. "
+            "Clica numa habitação para ver o que falta a quem lá vive.",
+        ),
     ):
         tema.escrever(ecra, titulo, (CAIXA.x + 36, y), 17, negrito=True)
         for linha in tema.partir(texto, CAIXA.w - 72, 16):

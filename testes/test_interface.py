@@ -5,12 +5,13 @@ import random
 import pygame
 import pytest
 
-from ecocity.interface import janelas, menu
+from ecocity.interface import janelas, mapa, menu
 from ecocity.interface.app import App
 from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA
 from ecocity.interface.icones import icone
 from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, Sessao
-from testes.fabrica import REGRAS
+from testes.fabrica import REGRAS, espelhar, habitada
+from testes.test_partida import ORDEM
 
 
 @pytest.fixture(scope="module")
@@ -20,7 +21,7 @@ def ecra():
 
 
 def nova_app(semente=1):
-    return App(Sessao(REGRAS, semente, atraso_rival_ms=700))
+    return App(Sessao(REGRAS, semente, atraso_rival_ms=700), ms_por_custo=220)
 
 
 def clicar(app, posicao, botao=1):
@@ -124,3 +125,51 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
         if i % 20 == 0 or app.sessao.acabou:
             app.desenhar(ecra)
     assert fins >= 1
+
+
+@pytest.fixture
+def cidade_cheia():
+    app = nova_app()
+    comecar(app)
+    app.sessao._mudar(habitada(ORDEM, espelhar(ORDEM), turno=20))
+    return app
+
+
+def test_cidadaos_andam_so_entre_a_habitacao_e_o_destino_escolhido(cidade_cheia):
+    app, vistos = cidade_cheia, set()
+    for _ in range(600):
+        app.passeio.passar_tempo(50)
+        for quem, (x, y) in app.passeio.posicoes().items():
+            caminho = app.sessao.escolhas()[quem].destino.caminho
+            assert (round(x), round(y)) in caminho
+            vistos.add(quem)
+    assert vistos == {q for q, o in app.sessao.escolhas().items() if o.destino}
+
+
+def test_clicar_num_cidadao_abre_a_ficha(ecra, cidade_cheia):
+    app = cidade_cheia
+    app.passeio.passar_tempo(16)
+    app.passeio.passar_tempo(1200)
+    quem, posicao = next(iter(app.passeio.posicoes().items()))
+    ponto = mapa._ponto_da_figura(app.disposicao, quem, posicao)
+    clicar(app, ponto)
+    assert app.sessao.seguido == mapa.cidadao_em(app.disposicao, app.passeio, ponto)
+    app.rato = ponto
+    app.desenhar(ecra)
+    app.processar(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert app.sessao.seguido is None
+
+
+def test_todas_as_fichas_se_desenham(ecra, cidade_cheia):
+    for quem in cidade_cheia.sessao.escolhas():
+        cidade_cheia.sessao.seguir(quem)
+        cidade_cheia.desenhar(ecra)
+
+
+def test_se_o_destino_desaparece_a_volta_recomeca(cidade_cheia):
+    app = cidade_cheia
+    app.passeio.passar_tempo(16)
+    vazia = habitada([("habitacao", (4, 5))])
+    app.sessao._mudar(vazia)
+    app.passeio.passar_tempo(16)
+    assert app.passeio.posicoes() == {}

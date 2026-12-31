@@ -4,11 +4,13 @@ from dataclasses import astuple
 
 import pygame
 
-from ecocity.interface import tema
+from ecocity.agentes.cidadao import Opcao
+from ecocity.interface import icones, tema
 from ecocity.interface.disposicao import AJUDA, INDICADORES, PESQUISA, RAIO_X, TOPO
-from ecocity.interface.sessao import HUMANO, RIVAL, Sessao
+from ecocity.interface.sessao import HUMANO, RIVAL, Ficha, Sessao
 from ecocity.nucleo.ambiente import rio_seguinte
 from ecocity.nucleo.mapa import Casa
+from ecocity.nucleo.regras import DESEJOS, EMPREGO
 
 NOMES = (
     "Habitação",
@@ -19,6 +21,21 @@ NOMES = (
     "Qualidade de vida",
 )
 
+
+NOMES_DESEJOS = {
+    "trajecto": "Trajecto",
+    "emprego": "Emprego",
+    "ar_verde": "Ar e verde",
+    "servicos": "Serviços",
+    "agua_luz": "Água e luz",
+}
+VERBOS = {
+    "escola": "Estudar",
+    "clinica": "Ir à clínica",
+    "comercio": "Ir às compras",
+    "parque": "Ir ao parque",
+}
+MAX_OPCOES = 5  # as que cabem na ficha
 
 ALGORITMOS = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "gulosa": "Gulosa", "a_estrela": "A*"}
 
@@ -152,17 +169,97 @@ def _pesquisa(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None) -> None:
     tema.escrever(ecra, texto, (x, y + 186), 13, tema.TEXTO_FRACO)
 
 
+def descrever(sessao: Sessao, opcao: Opcao) -> str:
+    """O que o cidadão faz, em poucas palavras."""
+    if opcao.destino is None:
+        return "Ficar em casa"
+    if opcao.destino.actividade == EMPREGO:
+        tipo = sessao.estado.edificios[opcao.destino.casa].tipo
+        return f"Trabalhar: {sessao.regras.edificios[tipo].nome}"
+    return VERBOS[opcao.destino.actividade]
+
+
+def _opcoes_da_ficha(ficha: Ficha) -> list[Opcao]:
+    """As melhores, por ordem, e sempre a de ficar em casa."""
+    casa, *resto = ficha.decisao.opcoes
+    # A escolhida vem primeiro, mesmo que outra empate com ela.
+    resto.sort(key=lambda o: (-o.utilidade, o is not ficha.decisao.escolhida))
+    melhores = sorted([casa, *resto[: MAX_OPCOES - 1]], key=lambda o: -o.utilidade)
+    return melhores
+
+
+def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
+    """O Raio-X de um cidadão: o que sente, as opções que comparou e a que escolheu."""
+    area, cidadao, escolhida = RAIO_X, ficha.cidadao, ficha.decisao.escolhida
+    regras = sessao.regras["cidadaos"]
+    _moldura(ecra, area, "")
+    ecra.blit(icones.icone(ficha.perfil.id, 34), (area.x + 12, area.y + 8))
+    x, y = area.x + 54, area.y + 7
+    cor = tema.JOGADORES[ficha.quem.jogador]
+    tema.escrever(ecra, f"{ficha.nome}, {ficha.perfil.nome.lower()}", (x, y), 17, cor, True)
+    texto = f"Vive na casa {cidadao.habitacao}"
+    tema.escrever(ecra, texto, (x, y + 20), 13, tema.TEXTO_FRACO)
+
+    x, y = area.x + 14, area.y + 52
+    mal = cidadao.satisfacao < regras["limiar"]
+    cor = tema.RECUSA if mal else tema.TEXTO
+    texto = f"Satisfação {100 * cidadao.satisfacao:.0f}"
+    tema.escrever(ecra, texto, (x, y), 14, cor, True)
+    barra = pygame.Rect(x + 108, y + 4, 120, 10)
+    _barra(ecra, barra, 100 * cidadao.satisfacao, cor)
+    limite = barra.x + round(barra.w * regras["limiar"])
+    pygame.draw.line(ecra, tema.DESTAQUE, (limite, barra.y - 3), (limite, barra.bottom + 2), 2)
+    texto = f"turnos maus: {cidadao.turnos_mal} de {regras['paciencia']}"
+    tema.escrever(ecra, texto, (area.right - 14, y), 13, cor, ancora="topright")
+
+    y = area.y + 82
+    colunas = [area.x + dx for dx in (118, 158, 200)]
+    tema.escrever(ecra, "Desejo", (x, y), 13, tema.TEXTO_FRACO)
+    for coluna, titulo in zip(colunas, ("Nota", "Peso", "Total"), strict=True):
+        tema.escrever(ecra, titulo, (coluna, y), 13, tema.TEXTO_FRACO, ancora="topright")
+    for i, desejo in enumerate(DESEJOS):
+        linha = y + 22 + 22 * i
+        nota, peso = 100 * escolhida.notas[desejo], ficha.perfil.pesos[desejo]
+        tema.escrever(ecra, NOMES_DESEJOS[desejo], (x, linha), 14)
+        valores = (f"{nota:.0f}", f"{100 * peso:.0f} %", f"{nota * peso:.0f}")
+        for coluna, valor in zip(colunas, valores, strict=True):
+            tema.escrever(ecra, valor, (coluna, linha), 14, ancora="topright")
+
+    x = area.x + 220
+    colunas = (area.right - 62, area.right - 14)
+    tema.escrever(ecra, "Opção", (x, y), 13, tema.TEXTO_FRACO)
+    for coluna, titulo in zip(colunas, ("Custo", "Utilid."), strict=True):
+        tema.escrever(ecra, titulo, (coluna, y), 13, tema.TEXTO_FRACO, ancora="topright")
+    for i, opcao in enumerate(_opcoes_da_ficha(ficha)):
+        linha, eleita = y + 22 + 22 * i, opcao is escolhida
+        cor = tema.DESTAQUE if eleita else tema.TEXTO
+        tema.escrever(ecra, descrever(sessao, opcao), (x, linha), 13, cor, eleita)
+        custo = f"{opcao.destino.custo:g}" if opcao.destino else "0"
+        for coluna, valor in zip(colunas, (custo, f"{100 * opcao.utilidade:.0f}"), strict=True):
+            tema.escrever(ecra, valor, (coluna, linha), 13, cor, eleita, "topright")
+
+    y = area.y + 218
+    texto = f"Escolheu a opção com maior utilidade, entre {len(ficha.decisao.opcoes)}."
+    tema.escrever(ecra, texto, (area.x + 14, y), 13)
+    texto = "Clica na mesma habitação para ver o morador seguinte."
+    tema.escrever(ecra, texto, (area.x + 14, y + 19), 13, tema.TEXTO_FRACO)
+
+
 def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     sobre = PESQUISA.collidepoint(rato)
     cor = tema.CONTORNO if sobre else tema.PAINEL_CLARO
     pygame.draw.rect(ecra, cor, PESQUISA, border_radius=6)
     texto = "F2: ver Raio-X" if sessao.ver_pesquisa else "F2: ver pesquisa"
+    if sessao.seguido:
+        texto = "Esc: fechar ficha"
     tema.escrever(ecra, texto, PESQUISA.center, 13, negrito=True, ancora="center")
 
 
 def raio_x(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
-    """Raio-X do rival ou, com F2, a pesquisa da estrada na casa por baixo do rato."""
-    if sessao.ver_pesquisa:
+    """Ficha do cidadão seguido, pesquisa da estrada (F2) ou Raio-X do rival."""
+    if ficha := sessao.ficha():
+        _ficha(ecra, sessao, ficha)
+    elif sessao.ver_pesquisa:
         _pesquisa(ecra, sessao, casa)
     else:
         _raio_x_do_rival(ecra, sessao)

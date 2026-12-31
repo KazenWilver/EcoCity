@@ -134,6 +134,43 @@ def _poupar(t):
     t.rect((206, 150, 36), 46, 34, 8, 32, 2)
 
 
+def _estudante(t):
+    t.rect(ESCURO, 20, 44, 60, 40, 10)  # mochila
+    _corpo(t, AMARELO)
+
+
+def _trabalhador(t):
+    _corpo(t, VERMELHO)
+    t.forma(AMARELO, (28, 26), (34, 8), (66, 8), (72, 26))  # capacete
+    t.rect(ESCURO, 24, 24, 52, 6)
+
+
+def _idoso(t):
+    _corpo(t, (150, 110, 190))
+    t.circulo(BRANCO, 50, 18, 13)  # cabelo branco
+    t.circulo(PELE, 50, 28, 12)
+    t.linha(ESCURO, (86, 48), (86, 98), 7)  # bengala
+
+
+def _familia(t):
+    _corpo(t, VERDE, 34)
+    t.circulo(ESCURO, 78, 52, 14)  # criança
+    t.rect(ESCURO, 62, 62, 32, 36, 10)
+    t.circulo(PELE, 78, 52, 10)
+    t.rect(VERDE, 66, 66, 24, 28, 7)
+
+
+PELE = (138, 90, 60)
+
+
+def _corpo(t, cor, x=50):
+    """Cabeça e tronco, com contorno escuro para se ver em qualquer fundo."""
+    t.circulo(ESCURO, x, 26, 20)
+    t.rect(ESCURO, x - 24, 42, 48, 56, 14)
+    t.circulo(PELE, x, 26, 15)
+    t.rect(cor, x - 18, 48, 36, 45, 10)
+
+
 _DESENHOS: dict[str, Callable[[_Tela], None]] = {
     "habitacao": _habitacao,
     "comercio": _comercio,
@@ -146,6 +183,10 @@ _DESENHOS: dict[str, Callable[[_Tela], None]] = {
     "clinica": _clinica,
     "paragem": _paragem,
     "reciclagem": _reciclagem,
+    "estudante": _estudante,
+    "trabalhador": _trabalhador,
+    "idoso": _idoso,
+    "familia": _familia,
     DEMOLIR: _demolir,
     POUPAR: _poupar,
 }
