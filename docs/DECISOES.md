@@ -1833,6 +1833,8 @@ O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares 
 
 **Se não puder pagar nada dessa área, poupa.**
 
+**Limitação.** No fim da partida, quando a lógica já não pede nada, ainda repete paragens. Vê-se na semente 7, a partir do turno 15. Nessa altura sobra dinheiro, e acaba com um IDS de 94.
+
 **Pergunta provável.** *"Então quem joga é a lógica?"* A lógica diz o que falta. Não diz o que vem primeiro. É isso que a tabela aprende, e é o que separa o rival treinado do rival sem treino: os dois têm a mesma lógica.
 
 ### 14.4 A recompensa ✅
