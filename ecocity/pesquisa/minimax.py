@@ -94,7 +94,8 @@ class _Procura:
         for jogada in jogadas:
             filho = self._filho(estado, jogada)
             valor, resposta = self._valor(filho, profundidade - 1, alfa, inf)
-            exacto = valor > alfa or not self.cortes
+            # A uma jogada de distância não há nada para cortar: o valor é sempre exacto.
+            exacto = valor > alfa or not self.cortes or profundidade == 1
             avaliadas.append(Avaliada(jogada, valor, exacto, resposta))
             alfa = max(alfa, valor)
         # Com o mesmo valor, primeiro as exactas: só essas podem ser a escolhida.
