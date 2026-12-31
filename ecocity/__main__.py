@@ -2,11 +2,17 @@
 
 import argparse
 import random
+import sys
 
 from ecocity.interface.app import main
+from ecocity.interface.ensaio import ensaiar
 
 if __name__ == "__main__":
     leitor = argparse.ArgumentParser(description="EcoCity: constrói uma cidade sustentável.")
     leitor.add_argument("--semente", type=int, help="repete a mesma partida")
-    semente = leitor.parse_args().semente
+    leitor.add_argument("--ensaio", action="store_true", help="joga sozinho, para testar a pasta")
+    opcoes = leitor.parse_args()
+    if opcoes.ensaio:
+        sys.exit(ensaiar())
+    semente = opcoes.semente
     main(random.randrange(1_000_000) if semente is None else semente)
