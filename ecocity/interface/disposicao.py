@@ -35,6 +35,11 @@ class Disposicao:
         x, y = casa
         return Rect(MAPA.x + x * self.lado, MAPA.y + y * self.lado, self.lado, self.lado)
 
+    def ponto(self, posicao: tuple[float, float]) -> tuple[int, int]:
+        """Centro de uma posição do mapa, que pode ficar entre duas casas."""
+        x, y = posicao
+        return round(MAPA.x + (x + 0.5) * self.lado), round(MAPA.y + (y + 0.5) * self.lado)
+
     def casa_em(self, posicao: tuple[int, int]) -> Casa | None:
         casa = (
             (posicao[0] - MAPA.x) // self.lado,

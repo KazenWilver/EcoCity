@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from ecocity.agentes.aleatorio import Aleatorio
+from ecocity.agentes.cidadao import Decisao, Opcao, bairros
 from ecocity.nucleo.accoes import (
     Accao,
     AccaoIlegal,
@@ -14,17 +15,25 @@ from ecocity.nucleo.accoes import (
     aplicar_accao,
     planear_obra,
 )
-from ecocity.nucleo.balanco import Balanco, balanco, receita
-from ecocity.nucleo.estado import Estado, estado_inicial
+from ecocity.nucleo.balanco import Balanco
+from ecocity.nucleo.estado import Cidadao, Estado, estado_inicial
 from ecocity.nucleo.estradas import casas_novas, procurar_estrada
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
 from ecocity.nucleo.mapa import Casa
-from ecocity.nucleo.regras import Regras
+from ecocity.nucleo.regras import Perfil, Regras
+from ecocity.nucleo.simulacao import receita
 from ecocity.pesquisa.caminhos import PRIORIDADES, Pesquisa
 
 HUMANO, RIVAL = 0, 1
 DEMOLIR = "demolir"
 POUPAR = "poupar"
+
+NOMES = (
+    "Kiala", "Nzinga", "Mateus", "Domingas", "Yuri", "Weza", "Paulino", "Lukeny",
+    "Teresa", "Kiluanji", "Ana", "Ndalu", "Isabel", "Mbemba", "Celeste", "Zola",
+    "Adão", "Muana", "Rosa", "Njinga", "Tomás", "Luena", "Eva", "Kalunga",
+    "Joana", "Samba", "Filipe", "Makiesse",
+)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -34,6 +43,9 @@ class Resumo:
     indicadores: Indicadores
     ids: float
     balanco: Balanco
+    empregados: int
+    procuram_emprego: int
+    sairam: int
     receita: int
 
 
@@ -67,17 +79,39 @@ class Medida:
 
 
 @dataclass(frozen=True)
+class Quem:
+    """Identifica um cidadão durante toda a partida."""
+
+    jogador: int
+    numero: int
+
+
+@dataclass(frozen=True)
+class Ficha:
+    """O Raio-X de um cidadão."""
+
+    quem: Quem
+    nome: str
+    perfil: Perfil
+    cidadao: Cidadao
+    decisao: Decisao
+
+
+@dataclass(frozen=True)
 class Desfecho:
     titulo: str
     explicacao: str
 
 
 def _resumir(estado: Estado, jogador: int) -> Resumo:
-    notas = indicadores(estado, jogador)
+    notas, cidade = indicadores(estado, jogador), bairros(estado, jogador)
     return Resumo(
         indicadores=notas,
         ids=combinar(notas, **estado.regras["ids"]),
-        balanco=balanco(estado, jogador),
+        balanco=cidade.contas,
+        empregados=cidade.empregados,
+        procuram_emprego=cidade.procuram_emprego,
+        sairam=estado.cidades[jogador].sairam,
         receita=receita(estado, jogador),
     )
 
@@ -97,6 +131,8 @@ class Sessao:
         self.jogadas: list[Jogada] = []
         self.escolha: str | None = None  # id de um edifício ou DEMOLIR
         self.aviso = ""
+        self.novidade = ""  # quem saiu da tua cidade desde a tua última jogada
+        self.seguido: Quem | None = None
         self._mudar(estado_inicial(self.regras))
 
     def _mudar(self, estado: Estado) -> None:
@@ -105,6 +141,15 @@ class Sessao:
         self.espera_ms = self.atraso_rival_ms
         self._previsoes: dict[Casa, Previsao] = {}
         self._medidas: dict[Casa, list[Medida]] = {}
+        self._cidadaos = {
+            Quem(j, c.numero): (c, decisao)
+            for j in (HUMANO, RIVAL)
+            for c, decisao in zip(
+                estado.cidades[j].moradores, bairros(estado, j).decisoes, strict=True
+            )
+        }
+        if self.seguido not in self._cidadaos:
+            self.seguido = None
         legais = accoes_legais(estado)
         self.opcoes = len(legais)
         self.casas_legais: dict[str, set[Casa]] = defaultdict(set)
@@ -147,7 +192,59 @@ class Sessao:
         if self.escolha:
             nome = self.regras.edificios[self.escolha].nome
             return f"{nome}: clica numa casa em destaque. Botão direito cancela."
+        if self.novidade:
+            return f"{self.novidade} É a tua vez."
         return "É a tua vez. Escolhe um edifício em baixo, ou poupa."
+
+    # Cidadãos
+
+    def cidadao(self, quem: Quem) -> Cidadao:
+        return self._cidadaos[quem][0]
+
+    def escolhas(self) -> dict[Quem, Opcao]:
+        """O que cada cidadão das duas cidades decidiu fazer."""
+        return {quem: decisao.escolhida for quem, (_, decisao) in self._cidadaos.items()}
+
+    def nome(self, quem: Quem) -> str:
+        # O rival começa a meio da lista, para os dois não terem os mesmos nomes.
+        return NOMES[(quem.numero - 1 + quem.jogador * len(NOMES) // 2) % len(NOMES)]
+
+    def ficha(self, quem: Quem | None = None) -> Ficha | None:
+        """Ficha de um cidadão ou, sem argumento, do que está a ser seguido."""
+        quem = quem or self.seguido
+        if quem is None:
+            return None
+        cidadao, decisao = self._cidadaos[quem]
+        return Ficha(quem, self.nome(quem), self.regras.perfis[cidadao.perfil], cidadao, decisao)
+
+    def moradores_de(self, casa: Casa) -> list[Quem]:
+        return [quem for quem, (c, _) in self._cidadaos.items() if c.habitacao == casa]
+
+    def seguir(self, quem: Quem | None) -> None:
+        """Abre a ficha de um cidadão. Com ``None``, fecha-a."""
+        self.seguido = quem
+        self.aviso = ""
+        if quem:
+            self.ver_pesquisa = False
+
+    def _seguir_na_habitacao(self, moradores: list[Quem]) -> None:
+        """Cada clique na mesma habitação passa ao morador seguinte."""
+        i = moradores.index(self.seguido) + 1 if self.seguido in moradores else 0
+        self.seguir(moradores[i % len(moradores)])
+
+    def _quem_saiu(self, antes: Estado, depois: Estado) -> str:
+        ficaram = {c.numero for c in depois.cidades[HUMANO].moradores}
+        sairam = [c for c in antes.cidades[HUMANO].moradores if c.numero not in ficaram]
+        if not sairam:
+            return ""
+        nomes = [
+            f"{self.nome(Quem(HUMANO, c.numero))} ({self.regras.perfis[c.perfil].nome.lower()})"
+            for c in sairam[:2]
+        ]
+        lista = ", ".join(nomes) + (f" e mais {len(sairam) - 2}" if len(sairam) > 2 else "")
+        # Durante a tua jogada só sai quem perdeu a habitação; no fim do turno, quem vive mal.
+        motivo = "por ficar sem habitação" if antes.jogador == HUMANO else "por viver mal"
+        return f"{'Saiu' if len(sairam) == 1 else 'Saíram'} {motivo}: {lista}."
 
     def prever(self, casa: Casa) -> Previsao | None:
         """Custo ou motivo de recusa da escolha actual nesta casa."""
@@ -242,6 +339,7 @@ class Sessao:
     def alternar_pesquisa(self) -> None:
         """Mostra ou esconde a pesquisa da estrada. Não muda a partida."""
         self.ver_pesquisa = not self.ver_pesquisa
+        self.seguido = None
 
     def cancelar(self) -> None:
         self.escolha = None
@@ -249,6 +347,9 @@ class Sessao:
         self._previsoes = {}
 
     def clicar_casa(self, casa: Casa) -> None:
+        if self.escolha is None and (moradores := self.moradores_de(casa)):
+            self._seguir_na_habitacao(moradores)
+            return
         if not self.vez_do_humano:
             return
         if self.escolha is None:
@@ -279,6 +380,9 @@ class Sessao:
         texto, casa = self._descrever(antes, accao)
         self.jogadas.append(Jogada(antes.turno, antes.jogador, texto, casa, opcoes))
         self.cancelar()
+        if antes.jogador == HUMANO:
+            self.novidade = ""
+        self.novidade = self._quem_saiu(antes, depois) or self.novidade
         self._mudar(depois)
 
     def _descrever(self, estado: Estado, accao: Accao) -> tuple[str, Casa | None]:

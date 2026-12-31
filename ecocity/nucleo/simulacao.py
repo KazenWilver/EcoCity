@@ -2,16 +2,29 @@
 
 from dataclasses import replace
 
+from ecocity.agentes.cidadao import bairros
+from ecocity.agentes.populacao import povoar, viver_dia
 from ecocity.nucleo.ambiente import rio_seguinte
-from ecocity.nucleo.balanco import receita
 from ecocity.nucleo.estado import Cidade, Estado, Resultado
 from ecocity.nucleo.indicadores import ids
+
+
+def receita(estado: Estado, jogador: int) -> int:
+    """Moedas ganhas (ou perdidas) num turno: impostos menos manutenção."""
+    cidade = bairros(estado, jogador)
+    economia = estado.regras["economia"]
+    return (
+        economia["imposto_por_morador"] * cidade.contas.moradores
+        + economia["imposto_por_empregado"] * cidade.empregados
+        - cidade.contas.manutencao
+    )
 
 
 def _cobrar(estado: Estado, jogador: int) -> Cidade:
     cidade = estado.cidades[jogador]
     saldo = cidade.saldo + receita(estado, jogador)
-    return Cidade(saldo, cidade.turnos_negativos + 1 if saldo < 0 else 0)
+    negativos = cidade.turnos_negativos + 1 if saldo < 0 else 0
+    return replace(cidade, saldo=saldo, turnos_negativos=negativos)
 
 
 def _vencedor(a: float, b: float) -> int | None:
@@ -35,14 +48,17 @@ def verificar_fim(estado: Estado) -> Resultado | None:
 
 
 def viver_turno(estado: Estado) -> Estado:
-    """Cobra impostos, actualiza o rio e fecha o turno."""
+    """Os cidadãos vivem o dia, cobram-se impostos, o rio muda e o turno fecha."""
     vivido = replace(
         estado,
         cidades=(_cobrar(estado, 0), _cobrar(estado, 1)),
         rio=rio_seguinte(estado),
         jogador=0,
     )
+    for jogador in (0, 1):
+        vivido = viver_dia(vivido, jogador)
     resultado = verificar_fim(vivido)
     if resultado:
         return replace(vivido, resultado=resultado)
-    return replace(vivido, turno=estado.turno + 1)
+    novo = replace(vivido, turno=estado.turno + 1)
+    return povoar(povoar(novo, 0), 1)  # a procura cresceu

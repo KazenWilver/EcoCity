@@ -23,7 +23,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 6. [Parte 1: núcleo da simulação](#6-parte-1-núcleo-da-simulação)
 7. [Parte 2: interface mínima jogável](#7-parte-2-interface-mínima-jogável)
 8. [Parte 3: pesquisa de caminhos](#8-parte-3-pesquisa-de-caminhos)
-9. [Resumo para rever antes da defesa](#9-resumo-para-rever-antes-da-defesa)
+9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
+10. [Resumo para rever antes da defesa](#10-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -46,6 +47,10 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Expandir** | Tirar um nó da fronteira e ver os vizinhos |
 | **Candidata** | Uma jogada que o rival está a considerar |
 | **Modelo** | O que o computador aprendeu com dados |
+| **Perfil** | O tipo de cidadão: estudante, trabalhador, idoso ou família |
+| **Utilidade** | A nota que um cidadão dá a uma opção, de 0 a 100 |
+| **Satisfação** | A utilidade com memória dos turnos anteriores |
+| **Percepção** | O que um agente vê antes de decidir |
 | **Interface** | A janela do jogo: o que se vê e onde se clica |
 | **Sessão** | A partida em curso vista pela interface: estado, escolha e mensagem |
 
@@ -244,23 +249,24 @@ Modelos ─┘
 
 ## 4. As técnicas de IA, uma a uma
 
-### 4.1 Agentes: cidadãos com vontades diferentes 📝
+### 4.1 Agentes: cidadãos com vontades diferentes ✅
 
 **O que é.** Cada cidadão dá uma nota à sua vida. A nota depende do perfil: estudante, trabalhador, idoso ou família.
 
-**Porquê utilidade e não regras simples.** Um cidadão tem desejos em conflito: casa perto do trabalho *ou* ar limpo. A utilidade transforma tudo num número e permite comparar.
+**Porquê utilidade e não regras simples.** Um cidadão tem desejos em conflito: um destino importante *ou* um destino perto. A utilidade transforma tudo num número e permite comparar.
 
-**Exemplo.** O mesmo bairro, antes e depois de abrir uma clínica (os serviços sobem de 20 para 90):
+**Exemplo.** O mesmo bairro, com e sem clínica. Os valores são do jogo e um teste confirma a diferença:
 
-| Perfil | Peso dos serviços | Antes | Depois | Ganho |
+| Perfil | Peso dos serviços | Com clínica | Sem clínica | Perda |
 |---|:-:|:-:|:-:|:-:|
-| Idoso | 0,40 | 53 | 81 | **+28** |
-| Trabalhador | 0,10 | 70 | 77 | **+7** |
+| Idoso | 0,40 | 97,5 | 81,3 | **−16,2** |
+| Estudante | 0,35 | 92,5 | 80,8 | **−11,7** |
+| Família | 0,25 | 98,8 | 90,4 | **−8,3** |
+| Trabalhador | 0,10 | 97,5 | 94,2 | **−3,3** |
 
-Conta do idoso antes, com trajecto 80, ar 60, serviços 20, água e luz 90:
-`0,15×80 + 0,25×60 + 0,40×20 + 0,20×90 = 53`
+Conta do idoso: os serviços descem de 100 para 67, e perde `0,40 × 33,3 = 13,3`. Passa a ir ao parque, e a nota do trajecto desce de 83 para 64: perde mais `0,15 × 19 = 2,9`.
 
-**Pergunta provável.** *"Que tipo de agente é?"* Baseado em utilidade, com memória. Guarda a satisfação dos turnos anteriores. Se estiver mal durante 3 turnos, muda de casa.
+**Pergunta provável.** *"Que tipo de agente é?"* Baseado em utilidade, com memória. Guarda a satisfação dos turnos anteriores. Se estiver mal durante 3 turnos, muda de habitação ou sai. Os pormenores estão na [secção 9](#9-parte-4-cidadãos-autónomos).
 
 ### 4.2 Pesquisa de caminhos: A\* ✅
 
@@ -471,7 +477,7 @@ Para ver uma partida na consola: `python -m scripts.simular --semente 7`.
 **O que é.** A procura de habitação cresce todos os turnos:
 
 ```text
-procura = 4 + turno          moradores = o menor entre lugares e procura
+procura = 4 + turno          chegadas = o menor entre lugares livres e procura por satisfazer
 ```
 
 **Porquê.** Sem procura, bastava encher o distrito de casas no início. Assim, construir cedo demais deixa habitações vazias. No turno 20 a procura é 24, os lugares da cidade de referência.
@@ -481,11 +487,13 @@ procura = 4 + turno          moradores = o menor entre lugares e procura
 ### 6.5 A economia de um turno ✅
 
 ```text
-saldo += 3 × moradores + 6 × empregados − manutenção
+saldo += 3 × moradores + 10 × empregados − manutenção
 ```
 
 **Exemplo.** Turno 4, com 2 habitações e 1 comércio: 8 moradores e 4 empregos.
-`3×8 + 6×4 − (1+1+2) = 44` moedas.
+`3×8 + 10×4 − (1+1+2) = 60` moedas.
+
+**O que mudou na Parte 4.** Eram 6 moedas por empregado. Agora só metade dos moradores trabalha, por isso cada emprego paga mais.
 
 **Demolir** é grátis, mas gasta o turno e não devolve dinheiro. Se custasse, quem estivesse em dívida não podia livrar-se de um edifício caro. Se devolvesse, construir e demolir seria um truque.
 
@@ -523,11 +531,11 @@ saúde += 1 + mangais nas margens − 0,2 × poluição total das duas cidades
 | Indicador | Conta |
 |---|---|
 | Habitação | lugares ÷ procura |
-| Transportes | média por morador de `1 − trajecto ÷ 12`; com paragem a 4 casas ou menos, o trajecto conta metade; sem emprego vale 0 |
+| Transportes | média da nota do trajecto de todos os que vieram ([secção 9.2](#92-a-utilidade-junta-cinco-desejos-)); quem fica em casa ou saiu vale 0 |
 | Água | oferta ÷ procura |
 | Energia | oferta ÷ procura, vezes `0,8 + 0,2 × fracção renovável` |
 | Espaços verdes | 60 % ar + 40 % habitações com um parque a 3 casas ou menos |
-| Qualidade de vida | satisfação de um cidadão médio |
+| Qualidade de vida | utilidade média de todos os que vieram; quem saiu vale 0 |
 
 Todos ficam entre 0 e 100.
 
@@ -540,8 +548,8 @@ Todos ficam entre 0 e 100.
 | Na Parte 1 | Depois | Parte |
 |---|---|:-:|
 | Estrada por BFS | A\* com custos (já feito) | 3 |
-| Trajecto em linha, sem seguir ruas | Trajecto real pelas estradas | 4 |
-| Um cidadão médio (média dos 4 perfis) | Cidadãos individuais | 4 |
+| Trajecto em linha, sem seguir ruas | Trajecto real pelas estradas (já feito) | 4 |
+| Um cidadão médio (média dos 4 perfis) | Cidadãos individuais (já feito) | 4 |
 | Sem eventos ao acaso | Seca, avaria, festa | 10 |
 
 **Porquê.** O jogo já corre do início ao fim. Cada peça troca-se depois sem mexer nas outras.
@@ -572,18 +580,18 @@ Verifica-se depois de as duas cidades jogarem, por esta ordem:
 
 ### 6.13 O que medimos no fim da parte ✅
 
-Medido de novo na Parte 3, já com as estradas por A\*:
+Medido de novo na Parte 4, já com os cidadãos:
 
 | Medida | Resultado |
 |---|---|
-| Cidade de referência, por uma boa ordem | 20 edifícios em 20 turnos, IDS 93,4 |
+| Cidade de referência, por uma boa ordem | 20 edifícios em 20 turnos, IDS 92,8 |
 | 1000 partidas aleatórias | todas acabam sem erros |
-| Como acabam | 861 por falência, 138 no fim dos turnos, 1 com o rio morto |
-| Quem ganha | cidade 1: 485; cidade 2: 455; ninguém: 60 |
+| Como acabam | 840 por falência, 159 no fim dos turnos, 1 com o rio morto |
+| Quem ganha | cidade 1: 475; cidade 2: 462; ninguém: 63 |
 
-**O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se quase por igual. A diferença de 30 cabe no acaso, por isso nenhum lado tem vantagem visível.
+**O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se quase por igual. A diferença de 13 cabe no acaso, por isso nenhum lado tem vantagem visível.
 
-**O que falta calibrar.** Quem joga bem acaba com cerca de 1000 moedas por gastar. O fim da partida pode estar fácil demais. Fica para a Parte 10.
+**O que falta calibrar.** Quem joga bem acaba com cerca de 740 moedas por gastar. O fim da partida pode estar fácil demais. Fica para a Parte 10.
 
 ---
 
@@ -803,11 +811,182 @@ Se escreveres mal o nome do algoritmo, o jogo não abre e diz quais são os nome
 
 ---
 
-## 9. Resumo para rever antes da defesa
+## 9. Parte 4: cidadãos autónomos
+
+Até aqui a cidade tinha um "cidadão médio". Agora cada morador é um agente: percebe o seu bairro, escolhe para onde vai e decide se fica.
+
+| Ficheiro | O que faz |
+|---|---|
+| `config/jogo.toml`, `[perfis]` e `[cidadaos]` | Pesos e destinos de cada perfil; paciência e memória |
+| `ecocity/nucleo/trajectos.py` | O caminho de cada cidadão pelas ruas |
+| `ecocity/agentes/cidadao.py` | Percepção, utilidade e escolha do destino |
+| `ecocity/agentes/populacao.py` | Chegar, lembrar, mudar de habitação e sair |
+
+### 9.1 Cada morador é um agente ✅
+
+**O que é.** Uma habitação cheia tem 4 moradores, um de cada perfil. Cada um segue o ciclo da aula: **percebe, decide, age**.
+
+| PEAS | No cidadão |
+|---|---|
+| Desempenho | A sua própria satisfação |
+| Ambiente | A sua cidade |
+| Actuadores | Ir a um destino, ficar em casa, mudar de habitação, sair da cidade |
+| Sensores | Ar, parques e serviços perto de casa; água e luz; trajectos e vagas |
+
+**Porquê.** O enunciado pede cidadãos com necessidades diferentes. Com uma média, uma cidade sem clínica parecia razoável. Com pessoas, vê-se quem fica mal.
+
+**Percepção local.** O cidadão não vê o saldo, o IDS nem a cidade do rival. Só recebe uma ficha `Percepcao`, e a decisão usa apenas essa ficha.
+
+**Pergunta provável.** *"Que tipo de agente é?"* Baseado em utilidade, com estado interno. Não é reactivo, porque compara opções e guarda memória. Não é de aprendizagem, porque os pesos nunca mudam.
+
+### 9.2 A utilidade junta cinco desejos ✅
+
+**O que é.** Cada opção recebe uma nota de 0 a 100:
+
+```text
+utilidade = soma de peso do perfil × nota de cada desejo
+```
+
+| Desejo | Nota | Depende do destino? |
+|---|---|:-:|
+| Trajecto | valor do destino × (1 − custo ÷ 24) | sim |
+| Emprego | 1 se vai trabalhar, senão 0 | sim |
+| Ar e verde | 60 % ar + 40 % ter um parque perto | não |
+| Serviços | parte de escola, clínica e comércio que há perto | não |
+| Água e luz | média do que a cidade consegue fornecer | não |
+
+**O valor do destino** diz quanto ele interessa ao perfil. Para o trabalhador, o emprego vale 1 e o parque 0,3. Ficar em casa vale 0.
+
+**Porquê.** Sem este valor, ir ao parque do lado era sempre melhor do que ir à escola. Com ele, o cidadão pesa a distância e a importância.
+
+**Exemplo.** Trabalhador com ar 80, serviços 33, água e luz 100. O emprego fica a um custo de 10 e o parque a 4.
+
+| Opção | Trajecto | Emprego | Resto | Utilidade |
+|---|--:|--:|--:|--:|
+| Trabalhar | 0,30 × 58 = 17,5 | 35 | 26,3 | **79** |
+| Ir ao parque | 0,30 × 25 = 7,5 | 0 | 26,3 | **34** |
+| Ficar em casa | 0 | 0 | 26,3 | **26** |
+
+O resto é igual para todas: `0,10×80 + 0,10×33 + 0,15×100 = 26,3`.
+
+**Rejeitado.** Regras fixas, como "o estudante vai sempre à escola". Não explicam o que faz se a escola estiver longe demais.
+
+### 9.3 Quem chegou primeiro escolhe primeiro ✅
+
+**O que é.** Os empregos têm vagas. Os cidadãos escolhem um a um, por ordem de chegada. Quem vem depois vê só as vagas que sobram.
+
+**Porquê.** Cada cidadão decide por si, sem ninguém a mandar. E a mesma cidade dá sempre as mesmas escolhas.
+
+**Rejeitado.** Calcular a melhor distribuição para todos. Seria uma decisão central, e deixava de haver agentes autónomos.
+
+### 9.4 O trajecto segue as ruas, com A\* ✅
+
+**O que é.** O cidadão anda pelas ruas até à porta do destino. Um passo custa 2. Se a casa do mapa estiver servida por uma paragem, custa 1.
+
+**Porquê.** Antes, a distância era em linha e atravessava edifícios. Agora uma rua mal feita alonga o caminho de quem lá vive.
+
+**Heurística.** Distância de Manhattan × passo mais barato que existe. Sem paragens é 2; com paragens é 1. Nunca exagera, por isso o A\* é óptimo.
+
+**É a mesma função da Parte 3.** Só mudam os vizinhos e os custos. O algoritmo também vem de `ia.toml`: com DFS, os cidadãos dão voltas inúteis e os Transportes descem.
+
+**Rapidez.** O trajecto só depende das ruas e das paragens. Se não mudarem, reaproveita-se o caminho já calculado.
+
+### 9.5 A satisfação tem memória ✅
+
+**O que é.** A utilidade é a nota de hoje. A satisfação junta o passado:
+
+```text
+satisfação = 0,5 × satisfação anterior + 0,5 × utilidade de hoje
+```
+
+**Porquê.** Um dia mau não faz ninguém mudar de vida. Vários dias maus fazem.
+
+**Exemplo.** Um cidadão chega com 60 e a utilidade é sempre 20. A satisfação passa a 40, 30, 25, 22,5 e 21,3.
+
+### 9.6 Três turnos mal: muda ou sai ✅
+
+**O que é.** Abaixo de 30 de satisfação, o cidadão conta um turno mau. Ao terceiro seguido, decide:
+
+1. Calcula a utilidade de viver em cada habitação com lugar.
+2. Se a melhor for pelo menos 5 pontos acima da actual, muda-se.
+3. Se não, sai da cidade.
+
+**Exemplo.** O cidadão da secção 9.5 fica abaixo de 30 no terceiro turno. Muda ou sai no quinto.
+
+**Porquê os 5 pontos.** Sem eles, andava a trocar de habitação por uma diferença que não se sente.
+
+**Se a habitação for demolida,** os moradores procuram logo outra com lugar. Quem não encontra, sai.
+
+### 9.7 Quem sai continua a contar ✅
+
+**O que é.** A procura é o total de pessoas que quiseram viver na cidade até hoje. Quem saiu gastou a sua vez e não é substituído. Na Qualidade de vida e nos Transportes, conta zero:
+
+```text
+qualidade de vida = soma das utilidades ÷ (moradores + quem saiu)
+```
+
+**Porquê.** Com uma média simples, a nota **subia** quando os infelizes iam embora. O jogo ensinava a expulsar os idosos.
+
+**Exemplo.** Três moradores com 80 e um com 20: média 65. Se o último sair, a média simples dava 80. Assim dá `240 ÷ 4 = 60`.
+
+**O que mudou.** No início, a regra só valia para a Qualidade de vida. Medimos, e os Transportes **subiam** de 78 para 81 quando saíam 3 pessoas, porque eram as de pior trajecto. Isso anulava a perda. Agora a regra vale para os dois.
+
+### 9.8 A nota da cidade usa a utilidade de hoje ✅
+
+**O que é.** A Qualidade de vida usa a utilidade, não a satisfação com memória. A satisfação serve para decidir mudar ou sair.
+
+**Porquê.** O jogador constrói uma clínica e vê logo a nota subir. O rival também precisa de ver o efeito para comparar jogadas.
+
+**Os Transportes** passam a ser a média da nota do trajecto de todos os que vieram. Quem fica em casa e quem saiu contam zero.
+
+**Só paga imposto de emprego quem trabalha.** Estudantes e idosos não trabalham. Por isso, o imposto por empregado subiu de 6 para 10. Com 6, a cidade de referência já não se completava em 20 turnos.
+
+### 9.9 Ver os cidadãos no mapa ✅
+
+**O que é.** Cada cidadão anda no mapa entre a habitação e o destino escolhido, pelo caminho do A\*. Cada perfil tem a sua figura. Ao clicar numa figura ou numa habitação, abre-se a ficha: desejos, opções com a utilidade de cada uma, e a escolhida.
+
+**Porquê.** A animação é a decisão real, não um enfeite. A ficha é o Raio-X do cidadão.
+
+**Uma volta acaba sempre antes de começar outra.** Se a escolha mudar a meio do caminho, a figura não salta. Só recomeça logo se a habitação ou o destino desaparecerem.
+
+**O que a ficha não mostra.** Cabem 5 opções: as melhores e ficar em casa. O número total de opções comparadas aparece por baixo.
+
+**Para mostrar na defesa.**
+
+1. Clica numa habitação. Lê a ficha: "escolheu esta opção porque tem a maior utilidade".
+2. Clica outra vez para passar ao morador seguinte. A mesma habitação dá notas diferentes a perfis diferentes.
+3. Muda um peso em `[perfis]` de `config/jogo.toml` e abre o jogo outra vez. Se os pesos não somarem 1, o jogo não abre e diz porquê.
+
+### 9.10 O que medimos nesta parte ✅
+
+| Medida | Resultado |
+|---|---|
+| Um turno com 48 cidadãos, sem nenhum caminho guardado | 11 milésimos de segundo; o limite era 200 |
+| O mesmo, com os caminhos já guardados | 6 milésimos |
+| Imagens por segundo, com as duas cidades cheias | cerca de 380, sem limite |
+| Cidade de referência, por uma boa ordem | 24 moradores, ninguém sai, IDS 92,8 |
+| A mesma cidade, pela ordem da Parte 3 | 3 pessoas saem, IDS 85,0 |
+| A ordem da Parte 3, mas com o parque primeiro | ninguém sai, IDS 89,3 |
+
+**O que mostra.** A ordem de construção passou a contar. As três cidades acabam com os mesmos 20 edifícios. No início não há água, luz nem serviços, e os idosos e os estudantes são os que mais sofrem. Um parque logo no primeiro turno chega para os manter até vir o resto.
+
+**Partidas ao acaso.** Em 1000 partidas, 26 % das pessoas que chegaram saíram (1939 em 7525). Só houve 50 mudanças de habitação: num bairro mau, as outras habitações costumam ser más também.
+
+**O algoritmo nota-se.** Na cidade de referência no turno 19, trocar o A\* pelo DFS em `ia.toml` baixa os Transportes de 87 para 79. O BFS e a Gulosa dão o mesmo que o A\*: há poucas ruas e quase só um caminho possível.
+
+**Limitações a assumir.**
+
+- Os pesos e os valores dos destinos são escolhidos por nós. Não vêm de um inquérito.
+- Cada cidadão faz uma só saída por turno.
+- Escolas e clínicas não têm limite de pessoas.
+
+---
+
+## 10. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
-| Utilidade | Está bom viver aqui? | Junta desejos em conflito | Os pesos são escolhidos por nós |
+| Utilidade | Para onde vou? Vale a pena viver aqui? | Junta desejos em conflito | Os pesos são escolhidos por nós |
 | A\* | Por onde passa a estrada? | Óptimo e orientado | Guarda muitos pontos em memória |
 | Minimax | Que jogada resiste ao adversário? | Há dois lados opostos | Vê poucas jogadas à frente |
 | CSP | Onde é permitido construir? | 85 milhões de hipóteses | Pode não haver solução |

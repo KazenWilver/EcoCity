@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field, replace
 
+from ecocity.agentes.populacao import demolir_habitacao, povoar
 from ecocity.nucleo.estado import Edificio, Estado
 from ecocity.nucleo.estradas import casas_novas, contar_casas_novas, procurar_estrada
 from ecocity.nucleo.mapa import Casa, Zona
@@ -72,12 +73,14 @@ def _construir(estado: Estado, accao: Construir) -> Estado:
     cidades = list(estado.cidades)
     cidade = cidades[estado.jogador]
     cidades[estado.jogador] = replace(cidade, saldo=cidade.saldo - obra.custo)
-    return replace(
+    novo = replace(
         estado,
         cidades=tuple(cidades),
         edificios={**estado.edificios, accao.casa: Edificio(accao.tipo, estado.jogador)},
         estradas=estado.estradas.union(obra.estrada),
     )
+    # Uma habitação nova enche-se logo, se houver procura.
+    return povoar(novo, estado.jogador) if estado.regras.edificios[accao.tipo].moradores else novo
 
 
 def _demolir(estado: Estado, accao: Demolir) -> Estado:
@@ -86,6 +89,8 @@ def _demolir(estado: Estado, accao: Demolir) -> Estado:
         raise AccaoIlegal("Não há nenhum edifício nessa casa")
     if edificio.dono != estado.jogador:
         raise AccaoIlegal("Esse edifício é do adversário")
+    if estado.regras.edificios[edificio.tipo].moradores:
+        return demolir_habitacao(estado, estado.jogador, accao.casa)
     return replace(estado, edificios={c: e for c, e in estado.edificios.items() if c != accao.casa})
 
 

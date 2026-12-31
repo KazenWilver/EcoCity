@@ -2,8 +2,9 @@ from dataclasses import astuple, replace
 
 import pytest
 
+from ecocity.agentes.cidadao import bairros
 from ecocity.nucleo.indicadores import Indicadores, combinar, ids, indicadores
-from testes.fabrica import REGRAS, espelhar, montar
+from testes.fabrica import REGRAS, espelhar, habitada, montar
 
 BAIRRO = [
     ("habitacao", (6, 5)),
@@ -30,47 +31,68 @@ def test_cidade_sem_moradores_vale_zero():
 
 def test_habitacao_compara_lugares_com_procura():
     # Turno 4: 4 lugares para 8 pessoas.
-    assert indicadores(montar([("habitacao", (6, 5))], turno=4), 0).habitacao == 50
+    assert indicadores(habitada([("habitacao", (6, 5))], turno=4), 0).habitacao == 50
 
 
-def test_trajecto_curto_e_paragem_ajudam():
-    casa = ("habitacao", (6, 5))
-    longe = indicadores(montar([casa, ("comercio", (0, 5))]), 0).transportes
-    perto = indicadores(montar([casa, ("comercio", (3, 5))]), 0).transportes
-    assert (longe, perto) == (50, 75)
-    # A paragem dá 1 emprego a 1 casa: 3 pessoas fazem metade de 6 e uma metade de 1.
-    com_paragem = montar([casa, ("comercio", (0, 5)), ("paragem", (6, 4))])
-    esperado = 100 * (3 * (1 - 3 / 12) + (1 - 0.5 / 12)) / 4
-    assert indicadores(com_paragem, 0).transportes == pytest.approx(esperado)
+def test_transportes_e_a_media_da_nota_do_trajecto():
+    # Só o trabalhador e a família saem. Os outros dois ficam em casa e contam zero.
+    estado = habitada([("habitacao", (6, 5)), ("industria", (6, 7))])
+    trajecto = 1 - 4 / 24  # dois passos de custo 2, pela rua
+    assert indicadores(estado, 0).transportes == pytest.approx(100 * 2 * trajecto / 4)
+
+
+def test_paragem_melhora_os_transportes():
+    cidade = [("habitacao", (6, 5)), ("industria", (0, 5))]
+    sem = indicadores(habitada(cidade), 0).transportes
+    com = indicadores(habitada([*cidade, ("paragem", (4, 7))]), 0).transportes
+    assert com > sem
 
 
 def test_sem_emprego_nao_ha_trajecto():
-    assert indicadores(montar([("habitacao", (6, 5))]), 0).transportes == 0
+    assert indicadores(habitada([("habitacao", (6, 5))]), 0).transportes == 0
 
 
 def test_exemplo_da_energia_em_decisoes():
     # Consumo pequeno, para sobrar energia: só conta a fracção renovável, 20/36.
     cidade = [("habitacao", (6, 5)), ("central_gasoleo", (0, 0))]
     cidade += [("parque_solar", (0, 1)), ("parque_solar", (0, 2))]
-    assert indicadores(montar(cidade), 0).energia == pytest.approx(91.1, abs=0.05)
+    assert indicadores(habitada(cidade), 0).energia == pytest.approx(91.1, abs=0.05)
 
 
 def test_clinica_so_conta_perto():
-    base = indicadores(montar(BAIRRO), 0).qualidade_vida
-    perto = indicadores(montar([*BAIRRO, ("clinica", (5, 4))]), 0).qualidade_vida
-    longe = indicadores(montar([*BAIRRO, ("clinica", (0, 0))]), 0).qualidade_vida
+    base = indicadores(habitada(BAIRRO), 0).qualidade_vida
+    perto = indicadores(habitada([*BAIRRO, ("clinica", (5, 4))]), 0).qualidade_vida
+    longe = indicadores(habitada([*BAIRRO, ("clinica", (0, 0))]), 0).qualidade_vida
     assert perto > base
     assert perto > longe
 
 
 def test_mapa_e_justo_para_os_dois_lados():
-    estado = montar(BAIRRO, espelhar(BAIRRO), turno=4)
+    estado = habitada(BAIRRO, espelhar(BAIRRO), turno=4)
     assert ids(estado, 0) > 0
     assert astuple(indicadores(estado, 0)) == pytest.approx(astuple(indicadores(estado, 1)))
 
 
 def test_rio_degradado_baixa_a_agua():
-    estado = montar([("habitacao", (6, 5)), ("eta", (7, 7))])
+    estado = habitada([("habitacao", (6, 5)), ("eta", (7, 7))])
     assert indicadores(estado, 0).agua == 100
     # A ETA dá 14 × 5/50 = 1,4 para uma procura de 2.
     assert indicadores(replace(estado, rio=5), 0).agua == pytest.approx(70)
+
+
+def test_a_saida_de_um_descontente_nunca_sobe_as_notas():
+    estado = habitada(BAIRRO)
+    cidade = estado.cidades[0]
+    pior = min(cidade.moradores, key=lambda c: utilidades(estado)[c.numero])
+    ficam = tuple(c for c in cidade.moradores if c != pior)
+    sem_ele = replace(cidade, moradores=ficam, sairam=1)
+    depois = replace(estado, cidades=(sem_ele, estado.cidades[1]))
+    antes, agora = indicadores(estado, 0), indicadores(depois, 0)
+    assert agora.qualidade_vida < antes.qualidade_vida
+    assert agora.transportes <= antes.transportes
+
+
+def utilidades(estado):
+    escolhas = bairros(estado, 0).decisoes
+    pares = zip(estado.cidades[0].moradores, escolhas, strict=True)
+    return {c.numero: d.escolhida.utilidade for c, d in pares}

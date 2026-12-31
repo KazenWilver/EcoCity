@@ -5,6 +5,7 @@ import pygame
 from ecocity.interface import icones, tema
 from ecocity.interface.disposicao import MENSAGEM, Disposicao
 from ecocity.interface.sessao import DEMOLIR, POUPAR, Sessao
+from ecocity.nucleo.mapa import Casa
 
 
 def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
@@ -40,7 +41,11 @@ def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato)
 
 
 def mensagem(ecra: pygame.Surface, sessao: Sessao) -> None:
-    cor = tema.RECUSA if sessao.aviso else tema.TEXTO
+    cor = tema.TEXTO
+    if sessao.aviso:
+        cor = tema.RECUSA
+    elif sessao.novidade and sessao.novidade in sessao.mensagem:
+        cor = tema.DESTAQUE
     posicao = (MENSAGEM.x, MENSAGEM.centery)
     tema.escrever(ecra, sessao.mensagem, posicao, 17, cor, True, "midleft")
 
@@ -68,6 +73,16 @@ def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
         linhas.append(f"Serve habitações até {alcance} casas")
     if escolha == "parque":
         linhas.append("Numa margem, também limpa o rio")
+    return linhas
+
+
+def dica_no_mapa(sessao: Sessao, casa: Casa) -> list[str]:
+    """Como no menu. Numa habitação, diz também quantas pessoas lá vivem."""
+    linhas = dica_edificio(sessao, sessao.estado.edificios[casa].tipo)
+    if moradores := sessao.moradores_de(casa):
+        linhas.append(f"Vivem aqui {len(moradores)}. Clica para ver a ficha")
+    elif sessao.regras.edificios[sessao.estado.edificios[casa].tipo].moradores:
+        linhas.append("Ainda ninguém vive aqui")
     return linhas
 
 

@@ -3,9 +3,9 @@ from dataclasses import replace
 
 import pytest
 
-from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, RIVAL, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, RIVAL, Quem, Sessao
 from ecocity.nucleo.estado import Cidade, Resultado
-from testes.fabrica import REGRAS, montar
+from testes.fabrica import REGRAS, espelhar, habitada, montar
 
 ATRASO = 700
 
@@ -138,3 +138,60 @@ def test_comparar_algoritmos_usa_a_estrada_da_jogada(sessao):
     assert em_uso.casas_novas == len(previsao.estrada)
     assert sessao.comparar_algoritmos((15, 3)) == []  # distrito do rival
     assert sessao.comparar_algoritmos((6, 6)) == []  # já é rua
+
+
+HABITACAO = [("habitacao", (6, 5))]
+
+
+def test_cada_clique_na_habitacao_mostra_o_morador_seguinte(sessao):
+    sessao._mudar(habitada(HABITACAO, espelhar(HABITACAO)))
+    vistos = []
+    for _ in range(5):
+        sessao.clicar_casa((6, 5))
+        vistos.append(sessao.seguido.numero)
+    assert vistos == [1, 2, 3, 4, 1]
+    sessao.clicar_casa(REGRAS.mapa.espelho((6, 5)))  # também se vê a cidade do rival
+    assert sessao.seguido == Quem(RIVAL, 1)
+    sessao.seguir(None)
+    assert sessao.ficha() is None
+
+
+def test_ficha_mostra_todas_as_opcoes_e_a_escolhida(sessao):
+    sessao._mudar(habitada([*HABITACAO, ("industria", (6, 7)), ("parque", (7, 5))]))
+    sessao.clicar_casa((6, 5))
+    ficha = sessao.ficha()
+    assert ficha.perfil.id == "trabalhador"
+    opcoes = {o.destino and o.destino.actividade: o.utilidade for o in ficha.decisao.opcoes}
+    assert set(opcoes) == {None, "emprego", "parque"}
+    assert ficha.decisao.escolhida.utilidade == max(opcoes.values())
+
+
+def test_com_um_edificio_escolhido_o_clique_constroi(sessao):
+    sessao._mudar(habitada(HABITACAO))
+    sessao.escolher("parque")
+    sessao.clicar_casa((6, 5))
+    assert sessao.seguido is None
+    assert "ocupada" in sessao.mensagem
+
+
+def test_avisa_quem_saiu_e_fecha_a_ficha(sessao):
+    estado = habitada(HABITACAO)
+    cidade = estado.cidades[HUMANO]
+    moradores = tuple(replace(c, satisfacao=0.0, turnos_mal=2) for c in cidade.moradores)
+    sessao._mudar(
+        replace(estado, cidades=(replace(cidade, moradores=moradores), estado.cidades[RIVAL]))
+    )
+    sessao.clicar_casa((6, 5))
+    sessao.escolher(POUPAR)
+    sessao.passar_tempo(ATRASO)
+    assert "por viver mal: Kiala (trabalhador), Nzinga (família) e mais 2" in sessao.mensagem
+    assert sessao.seguido is None
+    sessao.escolher(POUPAR)
+    assert not sessao.novidade
+
+
+def test_demolir_a_unica_habitacao_diz_que_ficaram_sem_tecto(sessao):
+    sessao._mudar(habitada(HABITACAO))
+    sessao.escolher(DEMOLIR)
+    sessao.clicar_casa((6, 5))
+    assert "Saíram por ficar sem habitação" in sessao.novidade

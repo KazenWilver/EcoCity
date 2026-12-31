@@ -1,8 +1,10 @@
+from collections import Counter
 from dataclasses import astuple
 
 import pytest
 
 from ecocity.agentes.aleatorio import Aleatorio
+from ecocity.agentes.cidadao import bairros
 from ecocity.nucleo.accoes import Construir, Poupar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.indicadores import ids, indicadores
@@ -23,6 +25,20 @@ def _alcancadas(estado: Estado) -> set[Casa]:
             vistas.add(casa)
             por_ver += [v for v in REGRAS.mapa.vizinhas(casa) if v in estado.estradas]
     return vistas
+
+
+def _verificar_moradores(estado: Estado, jogador: int) -> None:
+    cidade, bairro = estado.cidades[jogador], bairros(estado, jogador)
+    por_habitacao = Counter(c.habitacao for c in cidade.moradores)
+    assert all(n <= bairro.lugares[casa] for casa, n in por_habitacao.items())
+    numeros = [c.numero for c in cidade.moradores]
+    assert numeros == sorted(set(numeros))
+    assert len(numeros) + cidade.sairam <= bairro.contas.procura_habitacao
+    assert all(0 <= c.satisfacao <= 1 for c in cidade.moradores)
+    assert min(bairro.vagas.values(), default=0) >= 0
+    for decisao in bairro.decisoes:
+        assert 0 <= decisao.escolhida.utilidade <= 1
+        assert all(o.utilidade <= decisao.escolhida.utilidade for o in decisao.opcoes)
 
 
 @pytest.mark.parametrize("inicio", [0, 250, 500, 750])
@@ -47,6 +63,7 @@ def test_em_cada_momento_a_cidade_e_coerente(semente):
             assert any(v in estado.estradas for v in REGRAS.mapa.vizinhas(casa))
         for jogador in (0, 1):
             assert all(0 <= n <= 100 for n in astuple(indicadores(estado, jogador)))
+            _verificar_moradores(estado, jogador)
 
 
 def test_a_mesma_semente_da_a_mesma_partida():
@@ -54,13 +71,14 @@ def test_a_mesma_semente_da_a_mesma_partida():
     assert _partida(7)[-1] != _partida(8)[-1]
 
 
-# Uma boa ordem para a cidade de referência da secção 3.3 do plano.
+# Uma boa ordem para a cidade de referência da secção 3.3 do plano: ninguém chega a sair.
 ORDEM = [
-    ("habitacao", (5, 7)), ("industria", (0, 6)), ("habitacao", (4, 5)), ("habitacao", (6, 5)),
-    ("eta", (8, 5)), ("parque_solar", (1, 7)), ("parque", (4, 4)), ("habitacao", (4, 7)),
-    ("comercio", (7, 5)), ("parque", (4, 8)), ("central_gasoleo", (0, 7)), ("habitacao", (3, 5)),
-    ("eta", (8, 7)), ("habitacao", (6, 7)), ("parque_solar", (1, 5)), ("comercio", (7, 7)),
-    ("clinica", (6, 8)), ("reciclagem", (2, 5)), ("escola", (6, 4)), ("paragem", (4, 3)),
+    ("parque", (4, 4)), ("habitacao", (4, 5)), ("habitacao", (5, 7)), ("industria", (0, 6)),
+    ("parque_solar", (1, 7)), ("habitacao", (6, 5)), ("central_gasoleo", (0, 7)),
+    ("habitacao", (3, 5)), ("comercio", (7, 5)), ("habitacao", (4, 7)), ("comercio", (7, 7)),
+    ("eta", (8, 7)), ("parque", (4, 8)), ("habitacao", (6, 7)), ("clinica", (6, 8)),
+    ("reciclagem", (2, 5)), ("paragem", (4, 3)), ("eta", (8, 5)), ("escola", (6, 4)),
+    ("parque_solar", (1, 5)),
 ]  # fmt: skip
 
 
@@ -81,4 +99,5 @@ def test_cidade_de_referencia_completa_se_em_20_turnos():
     *_, final = jogar(REGRAS, (_SegueOrdem(), _Poupa()))
     assert len(final.edificios) == 20
     assert (final.resultado.motivo, final.resultado.vencedor) == ("Fim dos turnos", 0)
-    assert ids(final, 0) == pytest.approx(93.4, abs=0.05)
+    assert (len(final.cidades[0].moradores), final.cidades[0].sairam) == (24, 0)
+    assert ids(final, 0) == pytest.approx(92.8, abs=0.05)

@@ -1,0 +1,183 @@
+"""O cidadão: percebe o seu bairro, dá uma utilidade a cada opção e escolhe a melhor."""
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import cached_property
+
+from ecocity.nucleo.ambiente import qualidade_ar
+from ecocity.nucleo.balanco import balanco
+from ecocity.nucleo.estado import Cidadao, Estado
+from ecocity.nucleo.mapa import Casa, distancia
+from ecocity.nucleo.regras import DESEJOS, EMPREGO, Perfil
+from ecocity.nucleo.trajectos import rede_de
+
+SERVICOS = ("escola", "clinica", "comercio")
+
+Vagas = dict[Casa, int]  # empregos ainda livres em cada edifício
+
+
+@dataclass(frozen=True)
+class Destino:
+    """Um sítio aonde o cidadão pode ir."""
+
+    actividade: str  # EMPREGO ou o tipo do edifício
+    casa: Casa
+    caminho: tuple[Casa, ...]
+    custo: float
+    proximidade: float  # 1 à porta de casa, 0 longe demais
+
+
+@dataclass(frozen=True)
+class Percepcao:
+    """Tudo o que o cidadão sabe quando decide. As notas vão de 0 a 1."""
+
+    ar_verde: float
+    servicos: float
+    agua_luz: float
+    destinos: tuple[Destino, ...]
+
+
+@dataclass(frozen=True)
+class Opcao:
+    """``destino`` é ``None`` se ficar em casa."""
+
+    destino: Destino | None
+    notas: dict[str, float]  # uma por desejo
+    utilidade: float
+
+    @property
+    def trabalha(self) -> bool:
+        return self.destino is not None and self.destino.actividade == EMPREGO
+
+
+@dataclass(frozen=True)
+class Decisao:
+    percepcao: Percepcao
+    opcoes: tuple[Opcao, ...]
+    escolhida: Opcao
+
+
+def _avaliar(perfil: Perfil, percepcao: Percepcao, destino: Destino | None) -> Opcao:
+    notas = {
+        "trajecto": destino.proximidade * perfil.destinos[destino.actividade] if destino else 0.0,
+        "emprego": float(destino is not None and destino.actividade == EMPREGO),
+        "ar_verde": percepcao.ar_verde,
+        "servicos": percepcao.servicos,
+        "agua_luz": percepcao.agua_luz,
+    }
+    return Opcao(destino, notas, sum(perfil.pesos[d] * notas[d] for d in DESEJOS))
+
+
+def decidir(perfil: Perfil, percepcao: Percepcao) -> Decisao:
+    """A função do agente: só usa a percepção. Em caso de empate, fica a primeira opção."""
+    opcoes = tuple(_avaliar(perfil, percepcao, d) for d in (None, *percepcao.destinos))
+    return Decisao(percepcao, opcoes, max(opcoes, key=lambda o: o.utilidade))
+
+
+class Bairros:
+    """O que se percebe em cada habitação de uma cidade. É o que liga o agente ao estado."""
+
+    def __init__(self, estado: Estado, jogador: int):
+        self.estado = estado
+        self.moradores = estado.cidades[jogador].moradores
+        self.contas = balanco(estado, jogador)
+        self.rede = rede_de(estado, jogador)
+        catalogo = estado.regras.edificios
+        # A ordem do mapa desempata por igual dos dois lados do rio.
+        self.edificios = sorted(
+            estado.do_jogador(jogador), key=lambda par: estado.regras.mapa.ordem(par[0])
+        )
+        self.lugares = {
+            c: catalogo[t].moradores for c, t in self.edificios if catalogo[t].moradores
+        }
+        self._empregos = {
+            c: catalogo[t].empregos for c, t in self.edificios if catalogo[t].empregos
+        }
+        self._locais: dict[Casa, tuple[float, float]] = {}
+
+    def _ha_perto(self, habitacao: Casa, tipo: str, limite: str) -> bool:
+        maximo = self.estado.regras["distancias"][limite]
+        return any(t == tipo and distancia(habitacao, c) <= maximo for c, t in self.edificios)
+
+    def _local(self, habitacao: Casa) -> tuple[float, float]:
+        if habitacao not in self._locais:
+            peso_ar = self.estado.regras["indicadores"]["peso_ar"]
+            ar = qualidade_ar(self.estado, habitacao) / 100
+            parque = self._ha_perto(habitacao, "parque", "verde")
+            servicos = sum(self._ha_perto(habitacao, s, s) for s in SERVICOS) / len(SERVICOS)
+            self._locais[habitacao] = peso_ar * ar + (1 - peso_ar) * parque, servicos
+        return self._locais[habitacao]
+
+    def ar_verde(self, habitacao: Casa) -> float:
+        return self._local(habitacao)[0]
+
+    def _destinos(self, perfil: Perfil, habitacao: Casa, vagas: Vagas) -> Iterator[Destino]:
+        maximo = self.estado.regras["trajectos"]["maximo"]
+        for casa, tipo in self.edificios:
+            actividades = [tipo] if tipo in perfil.destinos else []
+            if perfil.procura_emprego and vagas.get(casa, 0) > 0:
+                actividades.append(EMPREGO)
+            if not actividades or casa == habitacao:
+                continue
+            trajecto = self.rede.trajecto(habitacao, casa)
+            if trajecto:
+                proximidade = max(0.0, 1 - trajecto.custo / maximo)
+                for a in actividades:
+                    yield Destino(a, casa, trajecto.caminho, trajecto.custo, proximidade)
+
+    def perceber(self, perfil: Perfil, habitacao: Casa, vagas: Vagas) -> Percepcao:
+        """Os sensores de quem vive nesta habitação."""
+        ar_verde, servicos = self._local(habitacao)
+        return Percepcao(
+            ar_verde=ar_verde,
+            servicos=servicos,
+            agua_luz=(self.contas.cobertura_agua + self.contas.cobertura_energia) / 2,
+            destinos=tuple(self._destinos(perfil, habitacao, vagas)),
+        )
+
+    def decidir(self, cidadao: Cidadao, habitacao: Casa, vagas: Vagas) -> Decisao:
+        """O que o cidadão faria se vivesse nesta habitação."""
+        perfil = self.estado.regras.perfis[cidadao.perfil]
+        return decidir(perfil, self.perceber(perfil, habitacao, vagas))
+
+    @cached_property
+    def _dia(self) -> tuple[tuple[Decisao, ...], Vagas]:
+        """Quem chegou primeiro escolhe primeiro; os outros vêem as vagas que sobram."""
+        vagas, escolhas = dict(self._empregos), []
+        for cidadao in self.moradores:
+            decisao = self.decidir(cidadao, cidadao.habitacao, vagas)
+            ocupar(vagas, decisao)
+            escolhas.append(decisao)
+        return tuple(escolhas), vagas
+
+    @property
+    def decisoes(self) -> tuple[Decisao, ...]:
+        """Uma por morador, pela mesma ordem."""
+        return self._dia[0]
+
+    @property
+    def vagas(self) -> Vagas:
+        """Cópia dos empregos que ninguém ocupou."""
+        return dict(self._dia[1])
+
+    @property
+    def empregados(self) -> int:
+        return sum(d.escolhida.trabalha for d in self.decisoes)
+
+    @property
+    def procuram_emprego(self) -> int:
+        perfis = self.estado.regras.perfis
+        return sum(perfis[c.perfil].procura_emprego for c in self.moradores)
+
+
+def ocupar(vagas: Vagas, decisao: Decisao, quantas: int = 1) -> None:
+    """Retira a vaga de quem vai trabalhar, ou devolve-a com ``quantas=-1``."""
+    if decisao.escolhida.trabalha:
+        vagas[decisao.escolhida.destino.casa] -= quantas
+
+
+def bairros(estado: Estado, jogador: int) -> Bairros:
+    """As contas fazem-se uma vez por estado, porque um estado nunca muda."""
+    if jogador not in estado.memo:
+        estado.memo[jogador] = Bairros(estado, jogador)
+    return estado.memo[jogador]
