@@ -37,17 +37,30 @@ def poluicao_total(estado: Estado) -> int:
     return max(0, sum(tipos[e.tipo].poluicao for e in estado.edificios.values()))
 
 
-def rio_seguinte(estado: Estado) -> float:
-    """Saúde do rio depois de mais um turno."""
+def _ritmo_do_rio(estado: Estado) -> float:
+    """Pontos que o rio ganha ou perde por turno com os edifícios que há, sem contar eventos."""
     regras, mapa = estado.regras["rio"], estado.regras.mapa
     mangais = sum(
         e.tipo == "parque" and mapa.zona(casa) is Zona.MARGEM
         for casa, e in estado.edificios.items()
     )
-    variacao = (
+    return (
         regras["recuperacao"]
         + regras["recuperacao_mangal"] * mangais
         - regras["dano_poluicao"] * poluicao_total(estado)
-        + sum(evento.rio for evento in activos(estado))
     )
+
+
+def rio_seguinte(estado: Estado) -> float:
+    """Saúde do rio depois de mais um turno."""
+    variacao = _ritmo_do_rio(estado) + sum(evento.rio for evento in activos(estado))
     return min(100.0, max(0.0, estado.rio + variacao))
+
+
+def rio_no_fim(estado: Estado) -> float:
+    """Onde o rio chega no fim da partida, se ninguém construir mais nada.
+
+    Pode dar menos do que zero: assim ainda se distingue um rio perdido de um rio quase salvo.
+    """
+    faltam = 0 if estado.resultado else estado.regras.turnos - estado.turno + 1
+    return min(100.0, estado.rio + faltam * _ritmo_do_rio(estado))

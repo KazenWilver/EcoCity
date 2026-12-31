@@ -111,6 +111,9 @@ def gerar_mundo(regras: Regras, nivel: Nivel, estilo: str, base: Base, semente: 
         if resposta.solucao is None:
             continue
         casas = [resposta.solucao[i] for i in range(len(plano.tipos))]
+        # Um parque pode ficar na outra margem, mas não onde calha o reflexo de outro edifício.
+        if {regras.mapa.espelho(c) for c in casas[: len(herda)]}.intersection(casas):
+            continue
         comeco = _espelhar(vazio, herda, casas[: len(herda)], ruas)
         fim, solucao = _jogar_solucao(
             comeco, list(zip(falta, casas[len(herda) :], strict=True)), base
@@ -118,3 +121,15 @@ def gerar_mundo(regras: Regras, nivel: Nivel, estilo: str, base: Base, semente: 
         if nivel.cumprido(fim, 0):
             return Mundo(estilo, comeco, solucao, tentativa, nos)
     raise SemMundo(f"Nenhum mundo para {estilo} em {MAX_TENTATIVAS} tentativas")
+
+
+def comecar(
+    regras: Regras, nivel: Nivel, estilo: str, base: Base, semente: int, desafio: float
+) -> tuple[Estado, Mundo | None]:
+    """O começo de uma partida deste nível, com a agenda de eventos já marcada."""
+    regras, mundo = nivel.preparar(regras), None
+    estado = estado_inicial(regras)
+    if nivel.mundos:
+        mundo = gerar_mundo(regras, nivel, estilo, base, semente)
+        estado = mundo.estado
+    return replace(estado, eventos=nivel.agenda(regras, semente, desafio)), mundo

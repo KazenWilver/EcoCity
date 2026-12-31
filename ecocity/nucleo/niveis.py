@@ -7,11 +7,14 @@ from ecocity.configuracao import ErroConfiguracao, carregar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import Evento, marcar
 from ecocity.nucleo.indicadores import combinar, indicadores
-from ecocity.nucleo.regras import INDICADORES, Regras
+from ecocity.nucleo.regras import INDICADORES, Regras, validar_desafio
 from ecocity.nucleo.simulacao import FALENCIA, FIM_DOS_TURNOS
 
 RIO, IDS, PIOR = "rio", "ids", "pior"
-SECCOES_DO_NIVEL = ("partida", "economia", "procura", "rio", "ar", "distancias", "trajectos")
+SECCOES_DO_NIVEL = (
+    *("partida", "economia", "procura", "rio", "ar", "distancias", "trajectos"),
+    *("desafio", "forcas"),  # quem começa com uma cidade feita tem outra curva normal
+)
 
 
 @dataclass(frozen=True)
@@ -103,8 +106,22 @@ def _validar(nivel: Nivel, regras: Regras, rivais: Iterable[str]) -> None:
         if seccao not in SECCOES_DO_NIVEL or estranhos:
             nome = min(estranhos) if estranhos else seccao
             raise ErroConfiguracao(f"{onde}: as regras não têm {nome!r}")
-    if nivel.forca is not None and set(nivel.forca) != {"profundidade", "folga"}:
-        raise ErroConfiguracao(f"{onde}: a força tem profundidade e folga")
+    if nivel.forca is not None:
+        certa = set(nivel.forca) == {"profundidade", "folga"} and all(
+            type(v) in (int, float) and v >= 0 for v in nivel.forca.values()
+        )
+        if (
+            not certa
+            or type(nivel.forca["profundidade"]) is not int
+            or not nivel.forca["profundidade"]
+        ):
+            raise ErroConfiguracao(
+                f"{onde}: a força tem profundidade (inteiro, 1 ou mais) e folga (0 ou mais)"
+            )
+    try:
+        validar_desafio(nivel.preparar(regras))
+    except ErroConfiguracao as erro:
+        raise ErroConfiguracao(f"{onde}: {erro}") from erro
     if nivel.mundos and set(nivel.mundos) != set(regras["estilos"]):
         raise ErroConfiguracao(f"{onde}: tem de haver um mundo para cada estilo")
     for estilo, mundo in nivel.mundos.items():

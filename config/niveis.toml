@@ -11,7 +11,7 @@ ensina = "Casas, energia e água"
 descricao = "Um bairro vazio e um rival que ainda está a aprender. Um guia acompanha as primeiras jogadas."
 licao = "Uma casa só serve se tiver luz e água. Cada edifício novo gasta das duas: constrói-se a contar com o seguinte."
 turnos = 10
-rival = "reactivo"
+rival = "aleatorio"
 objectivo = { habitacao = 60, energia = 60, agua = 60 }
 guia = true
 
@@ -22,8 +22,8 @@ descricao = "Aqui os trajectos longos pesam mais. Junta casas e empregos, e põe
 licao = "O trajecto mais curto é o que não se faz: casas perto do emprego valem mais do que muitas paragens."
 turnos = 15
 rival = "utilidade"
-forca = { profundidade = 1, folga = 12 }
-objectivo = { transportes = 60 }
+forca = { profundidade = 1, folga = 14 }
+objectivo = { transportes = 55 }
 
 [hora_de_ponta.regras.trajectos]
 maximo = 18
@@ -35,8 +35,8 @@ descricao = "O rio já vem fraco e recupera devagar. O que uma cidade polui, as 
 licao = "Ninguém é dono do rio, por isso é fácil estragá-lo e difícil salvá-lo. É o problema do bem comum."
 turnos = 20
 rival = "minimax"
-forca = { profundidade = 2, folga = 10 }
-objectivo = { rio = 70 }
+forca = { profundidade = 2, folga = 12 }
+objectivo = { rio = 65 }
 
 [rio_partilhado.regras.rio]
 saude_inicial = 55
@@ -49,7 +49,7 @@ descricao = "É a época seca. Secas, avarias e festas chegam com um turno de av
 licao = "Quem produz só o que gasta fica sem nada na primeira avaria. Uma sobra pequena é um seguro barato."
 turnos = 20
 rival = "minimax"
-forca = { profundidade = 2, folga = 5 }
+forca = { profundidade = 2, folga = 7 }
 objectivo = { agua = 70, energia = 70 }
 eventos = { tipos = ["seca", "avaria", "festa"], quantos = [2, 4] }
 
@@ -76,6 +76,16 @@ equipa = true
 [salvar_o_rio.regras.rio]
 saude_inicial = 30
 recuperacao = -1.0
+
+# Aqui começa-se com uma cidade feita: o normal é outro. Sai de medir_niveis --curva.
+[cidade_equilibrada.regras.desafio]
+curva = [52, 59, 64, 65, 67, 69, 70, 70, 71, 71, 72, 71, 71, 70, 70, 69, 68, 69, 69, 70]
+
+# E as três forças do rival erram mais: sem folga, ganhava sempre a quem joga bem.
+[cidade_equilibrada.regras.forcas]
+calmo = { nome = "Calmo", profundidade = 2, folga = 14 }
+normal = { nome = "Normal", profundidade = 2, folga = 10, sobe = 0.40, desce = 0.25 }
+forte = { nome = "Forte", profundidade = 3, folga = 7, sobe = 0.70, desce = 0.55 }
 
 # O mundo do nível personalizado, para cada estilo. "herda" são os edifícios que já existem,
 # iguais nas duas cidades. "falta" é o que o gerador garante que cabe, com o dinheiro que há.

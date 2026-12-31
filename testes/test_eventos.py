@@ -1,0 +1,75 @@
+"""Os eventos: a agenda, o aviso e o que mudam na cidade."""
+
+from dataclasses import replace
+
+import pytest
+
+from ecocity.agentes.presidentes import criar
+from ecocity.logica.conhecimento import carregar_base
+from ecocity.nucleo.accoes import Poupar, aplicar_accao
+from ecocity.nucleo.balanco import balanco
+from ecocity.nucleo.eventos import PRIMEIRO, Evento, anunciados, conhecidos, marcar
+from ecocity.nucleo.simulacao import receita
+from testes.fabrica import INICIAL, REGRAS, habitada
+
+TIPOS = list(REGRAS.eventos)
+
+
+@pytest.mark.parametrize("quantos", range(6))
+def test_a_agenda_cabe_na_partida_e_nunca_junta_dois(quantos):
+    for semente in range(30):
+        agenda = marcar(REGRAS, TIPOS, quantos, semente)
+        assert len(agenda) == quantos
+        assert agenda == marcar(REGRAS, TIPOS, quantos, semente)
+        dias = [t for e in agenda for t in range(e.inicio, e.fim + 1)]
+        assert len(dias) == len(set(dias))
+        assert all(PRIMEIRO <= t <= REGRAS.turnos for t in dias)
+        assert all(e.inicio <= e.fim for e in agenda)
+
+
+def test_tres_eventos_sao_dos_tres_tipos():
+    assert {e.tipo for e in marcar(REGRAS, TIPOS, 3, 5)} == set(TIPOS)
+
+
+def test_um_evento_so_se_conhece_com_um_turno_de_aviso():
+    estado = replace(INICIAL, eventos=(Evento("seca", 6, 8),))
+    assert [bool(conhecidos(replace(estado, turno=t))) for t in (4, 5, 6)] == [False, True, True]
+    assert [bool(anunciados(replace(estado, turno=t))) for t in (4, 5, 6)] == [False, True, False]
+
+
+def test_a_seca_corta_a_agua_e_fere_o_rio_so_enquanto_dura():
+    normal = habitada([("habitacao", (6, 5)), ("eta", (7, 4))], turno=6, rio=80.0)
+    seca = replace(normal, eventos=(Evento("seca", 6, 6),))
+    assert balanco(seca, 0).agua_oferta == balanco(normal, 0).agua_oferta * 0.5
+
+    def fim_do_dia(estado):
+        return aplicar_accao(aplicar_accao(estado, Poupar()), Poupar())
+
+    assert fim_do_dia(seca).rio == fim_do_dia(normal).rio - 3
+    # No dia seguinte já acabou.
+    amanha = fim_do_dia(seca)
+    assert balanco(amanha, 0).agua_oferta == balanco(normal, 0).agua_oferta
+
+
+def test_a_avaria_corta_a_energia():
+    normal = habitada([("parque_solar", (6, 5))], turno=6)
+    avaria = replace(normal, eventos=(Evento("avaria", 6, 7),))
+    assert balanco(avaria, 0).energia_oferta == pytest.approx(6)
+
+
+def test_a_festa_rende_por_parque_e_por_comercio():
+    normal = habitada([("parque", (6, 5)), ("comercio", (6, 4))], turno=6)
+    festa = replace(normal, eventos=(Evento("festa", 6, 7),))
+    assert receita(festa, 0) - receita(normal, 0) == 30
+    assert receita(festa, 1) == receita(normal, 1)
+
+
+def test_a_ia_nao_espreita_a_agenda():
+    """Um evento que ainda não foi anunciado não pode mudar a jogada."""
+    base = carregar_base(REGRAS)
+    estado = habitada([("habitacao", (6, 5)), ("comercio", (6, 4))], turno=6, rio=60.0)
+    com_segredo = replace(estado, eventos=(Evento("seca", 9, 11),))
+    for agente in ("utilidade", "minimax"):
+        a, b = (criar(agente, base, 1).decidir(e) for e in (estado, com_segredo))
+        assert a.accao == b.accao
+        assert a.analise == b.analise

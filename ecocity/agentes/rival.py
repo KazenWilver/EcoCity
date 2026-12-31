@@ -17,6 +17,7 @@ from ecocity.aprendizagem.modelo import EstiloPrevisto, Modelo
 from ecocity.logica.conhecimento import Base
 from ecocity.logica.conselheira import aconselhar
 from ecocity.nucleo.accoes import Accao, Poupar, aplicar_accao
+from ecocity.nucleo.ambiente import rio_no_fim
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.eventos import conhecidos
 from ecocity.nucleo.indicadores import ids
@@ -43,13 +44,17 @@ def vantagem(estado: Estado, eu: int) -> float:
 
 
 def bem_comum(estado: Estado, eu: int) -> float:
-    """O valor de uma equipa: a cidade mais fraca, mais o rio. É igual para os dois."""
+    """O valor de uma equipa: a cidade mais fraca, mais o rio. É igual para os dois.
+
+    Conta o rio do fim da partida, e não o de hoje. Um mangal rende um ponto por turno:
+    a duas jogadas de distância quase não se via, e o parceiro deixava-o para depois.
+    """
     limite = estado.regras["economia"]["turnos_falencia"]
     if estado.rio <= 0 or any(c.turnos_negativos >= limite for c in estado.cidades):
         return -DERROTA
     notas, opcoes = [ids(estado, j) for j in (0, 1)], estado.regras["equipa"]
     multas = opcoes["multa_saldo"] * sum(c.saldo < 0 for c in estado.cidades)
-    return min(notas) + DESEMPATE * sum(notas) + opcoes["peso_rio"] * estado.rio - multas
+    return min(notas) + DESEMPATE * sum(notas) + opcoes["peso_rio"] * rio_no_fim(estado) - multas
 
 
 @contextmanager

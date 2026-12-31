@@ -200,7 +200,7 @@ def _numero(valor: object, minimo: float, maximo: float) -> bool:
     return type(valor) in (int, float) and minimo <= valor <= maximo
 
 
-def _validar_desafio(regras: Regras) -> None:
+def validar_desafio(regras: Regras) -> None:
     desafio = regras["desafio"]
     for nome, maximo in (("inicio", 1), ("passo", 1), ("margem", 100)):
         if not _numero(desafio.get(nome), 0, maximo):
@@ -325,7 +325,7 @@ def carregar_regras() -> Regras:
         _validar_eventos(regras)
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)
-        _validar_desafio(regras)
+        validar_desafio(regras)
         _validar_missoes(regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
