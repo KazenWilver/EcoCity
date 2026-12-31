@@ -503,11 +503,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. II, partes 1 e 2.
 
 **Validação:**
-- [ ] O exemplo Arad → Bucareste dos slides dá **450** com a Gulosa e **418** com o A\*
-- [ ] O exemplo UCS dos slides dá S → B → G com custo **10**
-- [ ] Em 500 mapas aleatórios, A\*, UCS e NetworkX dão sempre o mesmo custo
-- [ ] Sem caminho possível, devolve "sem solução" e não bloqueia
-- [ ] Mudar `w` em `ia.toml` altera visivelmente os nós explorados
+- [x] O exemplo Arad → Bucareste dos slides dá **450** com a Gulosa e **418** com o A\*
+- [x] O exemplo UCS dos slides dá S → B → G com custo **10**
+- [x] Em 500 mapas aleatórios, A\*, UCS e NetworkX dão sempre o mesmo custo
+- [x] Sem caminho possível, devolve "sem solução" e não bloqueia
+- [x] Mudar `w` em `ia.toml` altera visivelmente os nós explorados
 
 **Commits previstos:** `feat(pesquisa): adiciona BFS e DFS` · `feat(pesquisa): adiciona UCS` · `feat(pesquisa): adiciona gulosa e A*` · `test(pesquisa): valida exemplo Arad-Bucareste` · `feat(nucleo): liga edifícios à estrada com A*`
 

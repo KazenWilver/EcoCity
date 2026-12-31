@@ -262,7 +262,7 @@ Conta do idoso antes, com trajecto 80, ar 60, serviços 20, água e luz 90:
 
 **Pergunta provável.** *"Que tipo de agente é?"* Baseado em utilidade, com memória. Guarda a satisfação dos turnos anteriores. Se estiver mal durante 3 turnos, muda de casa.
 
-### 4.2 Pesquisa de caminhos: A\* 📝
+### 4.2 Pesquisa de caminhos: A\* ✅
 
 **O que é.** O A\* procura o caminho mais barato. Escolhe sempre o ponto com menor `f`:
 
@@ -281,9 +281,9 @@ g = o que já gastei     h = o que estimo que falta     w = confiança na estima
 | 1 | 7 | 8 | A | A\* |
 | 5 | 19 | 32 | A | Quase Gulosa: rápida, mas pode errar |
 
-Este `w` é o parâmetro a mudar ao vivo na defesa.
+Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-medimos-nesta-parte-) mostra o efeito em estradas reais do jogo.
 
-**Pergunta provável.** *"Porque é que o resultado é óptimo?"* Porque a estimativa nunca exagera. Usamos a distância em casas vezes o custo mínimo de um passo. O custo real é sempre igual ou maior.
+**Pergunta provável.** *"Porque é que o resultado é óptimo?"* Porque a estimativa nunca exagera (é admissível) e nunca desce mais do que o custo do passo (é consistente). Usamos a distância em casas vezes o custo mínimo de um passo. O custo real é sempre igual ou maior.
 
 ### 4.3 Decisão com adversário: Minimax 📝
 
@@ -680,7 +680,7 @@ A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edi
 | `ecocity/nucleo/estradas.py` | Traduz o mapa para um problema de pesquisa |
 | `scripts/comparar_caminhos.py` | Mede os algoritmos em cidades aleatórias |
 
-### 8.1 Uma só função para os cinco algoritmos 📝
+### 8.1 Uma só função para os cinco algoritmos ✅
 
 **O que é.** Todos os algoritmos fazem o mesmo ciclo: tiram um nó da fronteira, vêem se é o objectivo e juntam os vizinhos. Só muda **que nó sai primeiro**.
 
@@ -698,7 +698,7 @@ A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edi
 
 **Pergunta provável.** *"O BFS não usa uma fila simples?"* Usa uma fila FIFO. Uma fila de prioridade ordenada pela chegada dá exactamente a mesma ordem. É um pouco mais lenta, mas o número de nós é igual.
 
-### 8.2 O objectivo testa-se ao expandir 📝
+### 8.2 O objectivo testa-se ao expandir ✅
 
 **O que é.** A pesquisa só acaba quando o objectivo **sai** da fronteira. Não acaba quando ele aparece lá.
 
@@ -706,7 +706,7 @@ A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edi
 
 **Exemplo dos slides.** Arestas S–A 1, S–B 5, S–C 15, A–G 10, B–G 5, C–G 5. O UCS vê G primeiro por A, com custo 11. Continua, e G sai com custo **10**, por B.
 
-### 8.3 Um nó expandido não volta a ser aberto 📝
+### 8.3 Um nó expandido não volta a ser aberto ✅
 
 **O que é.** É a versão "em grafo" dos slides. Cada nó expande-se uma vez no máximo.
 
@@ -716,7 +716,7 @@ A pesquisa responde a uma pergunta do jogo: **por onde passa a estrada de um edi
 
 **Exemplo dos slides.** h(A)=8, h(B)=7, h(C)=0; arestas A–B 1, A–C 3, B–C 1, C–G 6. A heurística nunca exagera, mas não é consistente. O A\* devolve A-C-G com custo 9, e o melhor é A-B-C-G com 8. Um teste nosso repete este caso.
 
-### 8.4 A estrada procura-se até à ponte 📝
+### 8.4 A estrada procura-se até à ponte ✅
 
 **O que é.** A pesquisa parte da casa do edifício e vai até à entrada da ponte do próprio lado.
 
@@ -741,7 +741,7 @@ O jogador paga 5 moedas por cada casa nova. Estes custos servem só para escolhe
 
 **Pergunta provável.** *"E se o custo da rua baixar para 0,5?"* A heurística passa a usar 0,5, porque lê o custo mínimo da configuração. Se ficasse em 1, podia exagerar e o A\* deixava de ser óptimo.
 
-### 8.5 O algoritmo muda-se em `ia.toml` 📝
+### 8.5 O algoritmo muda-se em `ia.toml` ✅
 
 **O que é.** `algoritmo` e `peso_heuristica` decidem a estrada **real** do jogo, não só o desenho.
 
@@ -751,11 +751,55 @@ O jogador paga 5 moedas por cada casa nova. Estes custos servem só para escolhe
 
 **Desempate.** Cada casa nova custa mais um milésimo. Se dois caminhos custarem o mesmo, ganha o que constrói menos. Assim o preço é sempre único.
 
-### 8.6 Ver a pesquisa no mapa 📝
+### 8.6 Ver a pesquisa no mapa ✅
 
 **O que é.** A tecla F2 mostra as casas exploradas pela ordem em que saíram da fronteira. O painel do Raio-X compara os cinco algoritmos para a casa por baixo do rato.
 
-**Porquê.** Vê-se a diferença sem ler código: o UCS espalha-se e o A\* vai na direcção da ponte. Está desligado por defeito, porque quem joga não precisa disto.
+**Porquê.** Vê-se a diferença sem ler código: o UCS espalha-se e o A\* inclina-se para o lado da ponte. Está desligado por defeito, porque quem joga não precisa disto.
+
+**Para mostrar na defesa.**
+
+1. Abre o jogo, carrega em F2 e põe o rato na casa (3, 2): quarta coluna, terceira linha.
+2. Fecha o jogo, muda `peso_heuristica` de `1.0` para `5` em `config/ia.toml` e abre-o outra vez.
+3. Na mesma casa, o A\* passa de 37 para 10 nós. A estrada passa de 25 para 40 moedas.
+
+Se escreveres mal o nome do algoritmo, o jogo não abre e diz quais são os nomes válidos.
+
+### 8.7 O que medimos nesta parte ✅
+
+**Uma casa.** Casa (3, 2) no início da partida. Um teste confirma os números do A\*.
+
+| Algoritmo | Nós | Custo | Rua nova | Moedas |
+|---|--:|--:|--:|--:|
+| BFS | 79 | 25 | 8 | 40 |
+| DFS | 55 | 127 | 42 | 210 |
+| UCS (= A\* com w = 0) | 62 | 19 | 5 | 25 |
+| Gulosa | 10 | 25 | 8 | 40 |
+| **A\*, w = 1** | **37** | **19** | **5** | **25** |
+| A\*, w = 2 | 25 | 19 | 5 | 25 |
+| A\*, w = 5 | 10 | 25 | 8 | 40 |
+
+**Muitas casas.** 1000 estradas em 100 cidades aleatórias, com `python -m scripts.comparar_caminhos`. Os valores são médias; "óptimas" é a percentagem de estradas com o menor custo.
+
+| Algoritmo | Nós | Custo a mais | Óptimas |
+|---|--:|--:|--:|
+| BFS | 50,4 | 42 % | 27 % |
+| DFS | 39,0 | 507 % | 11 % |
+| UCS | 31,4 | 0 % | 100 % |
+| Gulosa | 8,6 | 44 % | 26 % |
+| **A\*, w = 1** | **15,6** | **0 %** | **100 %** |
+| A\*, w = 2 | 12,5 | 1 % | 95 % |
+| A\*, w = 5 | 8,6 | 23 % | 54 % |
+
+**O que mostra.** O A\* dá o mesmo custo do UCS com metade dos nós. A Gulosa é a que visita menos, mas paga mais em 3 de cada 4 estradas. Com w = 2, o A\* quase não perde qualidade. Com w = 5, comporta-se quase como a Gulosa.
+
+**Porque é que w = 5 estraga tanto.** Cada passo na direcção da ponte baixa a estimativa em 5. Construir uma casa só custa 3. A pesquisa avança sempre para a ponte e ignora as ruas feitas.
+
+**Tempo.** Todos demoram menos de 1 milésimo de segundo por estrada, em mediana. Num mapa tão pequeno o tempo varia muito, por isso comparamos os **nós**, que são sempre iguais.
+
+**Confirmação.** Em 500 mapas aleatórios, o UCS e o A\* dão o mesmo custo que o NetworkX. Os exemplos dos slides dão 450 (Gulosa), 418 (A\*) e 10 (UCS), com a mesma ordem de visita.
+
+**Pergunta provável.** *"Porque não usar w = 2, se é mais rápido?"* A poupança é de 3 nós, que não se sente. Em troca perdia-se a garantia de óptimo.
 
 ---
 
