@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-PT"><head><meta charset="utf-8"><title>EcoCity: relatório do projecto de Inteligência Artificial</title>
+<style>
+@page{size:A4;margin:22mm 20mm 20mm;@bottom-center{content:counter(page);font:9pt Georgia,serif;color:#555}}
+@page:first{@bottom-center{content:""}}
+*{box-sizing:border-box}
+body{font:10.6pt/1.5 Georgia,"Times New Roman",serif;color:#1c2430;margin:0;hyphens:auto}
+h1,h2,h3{font-family:"Segoe UI",Arial,sans-serif;color:#17324f;line-height:1.25;break-after:avoid;hyphens:none}
+h1{font-size:17pt;margin:0 0 10pt;padding-bottom:4pt;border-bottom:1.5pt solid #e2a93b}
+h2{font-size:12.5pt;margin:16pt 0 5pt}
+h3{font-size:10.8pt;margin:11pt 0 3pt}
+section{break-before:page} section.segue{break-before:auto;margin-top:22pt}
+p{margin:0 0 7pt;text-align:justify;orphans:3;widows:3} ul,ol{margin:0 0 8pt;padding-left:18pt} li{margin-bottom:2.5pt}
+table{border-collapse:collapse;width:100%;margin:6pt 0 11pt;font:9pt/1.35 "Segoe UI",Arial,sans-serif;hyphens:none;break-inside:avoid}
+th{background:#17324f;color:#fff;text-align:left;padding:4pt 6pt;font-weight:600}
+td{padding:3.6pt 6pt;border-bottom:.6pt solid #ccd4dd;vertical-align:top} td.n,th.n{text-align:right;white-space:nowrap}
+tr.sim td{background:#fdf3dd}
+figure{margin:8pt 0 12pt;break-inside:avoid;text-align:center} figure img{max-width:100%;border:.5pt solid #ccd4dd}
+figcaption,caption{font:8.8pt/1.35 "Segoe UI",Arial,sans-serif;color:#44505e;margin-top:3pt;text-align:center}
+caption{caption-side:top;text-align:left;margin-bottom:3pt;font-weight:600}
+pre{font:8.6pt/1.45 Consolas,monospace;background:#f3f5f8;border-left:2.5pt solid #e2a93b;padding:6pt 9pt;margin:5pt 0 10pt;white-space:pre-wrap;break-inside:avoid}
+code{font:9.2pt Consolas,monospace}
+.capa{height:250mm;display:flex;flex-direction:column;text-align:center;font-family:"Segoe UI",Arial,sans-serif}
+.capa .inst{font-size:13pt;font-weight:600;color:#17324f;margin-top:6mm}.capa .disc{font-size:11.5pt;color:#44505e;margin-top:2mm}
+.capa h1{border:0;font-size:40pt;margin:20mm 0 2mm}.capa .sub{font-size:14pt;color:#44505e;margin-bottom:10mm}
+.capa img{width:100%;border-radius:4pt}.capa table{width:auto;margin:12mm auto 0;font-size:11pt}.capa td{border:0;text-align:left;padding:2pt 8pt}.capa td:first-child{color:#44505e}
+.capa .data{margin-top:auto;color:#44505e}
+.indice{list-style:none;padding:0;font-family:"Segoe UI",Arial,sans-serif;font-size:10.8pt}.indice li{padding:4pt 0;border-bottom:.5pt solid #dde3ea}.indice a{color:#17324f;text-decoration:none}
+</style></head><body>
+
+<div class="capa">
+<div class="inst">ISPTEC</div><div class="disc">Disciplina de Inteligência Artificial</div>
+<h1>EcoCity</h1><div class="sub">Constrói uma cidade sustentável &middot; Tema n.º 16<br>Relatório do projecto</div>
+<img src="figuras/jogador.png" alt="Uma partida do EcoCity">
+<table><tr><td>Estudante</td><td><b>Willfredy Vieira Dias</b></td></tr><tr><td>Número de estudante</td><td><b>20200204</b></td></tr><tr><td>Professor</td><td><b>Bongo Cahisso</b></td></tr><tr><td>Repositório</td><td>github.com/KazenWilver/EcoCity</td></tr></table>
+<div class="data">31 de Dezembro de 2026</div></div>
+
+<section><h1>Resumo</h1>
+<p>O EcoCity é um jogo de estratégia educativo em que duas cidades partilham o mesmo rio. Ganha quem construir a cidade mais equilibrada. Se o rio morrer, perdem as duas. O jogador defronta um rival controlado pelo computador, ou observa dois agentes a jogarem entre si.</p>
+<p>O projecto aplica os cinco domínios da disciplina: agentes, pesquisa, satisfação de restrições, lógica e aprendizagem automática. Cada técnica responde a uma pergunta diferente da mesma jogada, e um painel, o Raio-X da IA, mostra o que cada uma fez. Os algoritmos avaliados são código próprio. As bibliotecas servem para treinar os modelos e para confirmar os resultados.</p>
+<p>Sete experiências medem o sistema. O A* encontra sempre a estrada mais barata com metade dos nós do UCS. Os cortes alfa-beta poupam 59 % dos estados a três jogadas sem mudar a decisão. O classificador de estilo faz um F1 macro de 0,82 com uma família de jogadores que o treino nunca viu. Num torneio de 2000 partidas, o Minimax venceu 87,1 % das suas. A limitação principal é que todos os jogadores medidos são simulados: o teste com pessoas está preparado, mas ainda não foi feito.</p>
+<h2>Índice</h2>
+<ol class="indice">
+<li><a href="#s1">1. Introdução e objectivo educativo</a></li><li><a href="#s2">2. O jogo</a></li><li><a href="#s3">3. Como as técnicas se ligam numa jogada</a></li><li><a href="#s4">4. Agentes inteligentes</a></li><li><a href="#s5">5. Algoritmos de pesquisa</a></li><li><a href="#s6">6. Satisfação de restrições</a></li><li><a href="#s7">7. Agente lógico e inferência</a></li><li><a href="#s8">8. Aprendizagem automática e adaptação</a></li><li><a href="#s9">9. Arquitectura e tecnologias</a></li><li><a href="#s10">10. Testes e resultados</a></li><li><a href="#s11">11. Limitações</a></li><li><a href="#s12">12. Conclusão</a></li><li><a href="#s13">Anexo A. Prova de cada requisito</a></li><li><a href="#s14">Anexo B. Instalar, jogar e repetir as medições</a></li><li><a href="#s15">Referências</a></li></ol></section>
+
+<section id="s1"><h1>1. Introdução e objectivo educativo</h1>
+<p>O enunciado pede um jogo digital em que a Inteligência Artificial controle adversários, tome decisões, resolva problemas ou aprenda. Pede também que se demonstre <b>onde, como e por que razão</b> cada técnica é usada. O EcoCity responde ao tema 16, «Constrói uma Cidade Sustentável», e segue a leitura mais exigente do enunciado: os cinco domínios estão presentes.</p>
+<p>O jogo ensina três ideias:</p>
+<ul><li><b>Equilíbrio.</b> Uma cidade excelente em cinco áreas e má numa vale menos do que uma cidade boa em todas.</li><li><b>Bem comum.</b> O rio é de todos. O que uma cidade polui, as duas bebem.</li><li><b>Causa e efeito.</b> O conselheiro explica cada problema até ao número que o causou.</li></ul>
+<p>Não há violência nem perguntas de escolha múltipla. Aprende-se a decidir, a ver a consequência e a corrigir. O contexto é angolano: há candongueiros nas ruas, mangais nas margens e um nível passado no cacimbo.</p>
+</section>
+
+<section class="segue" id="s2"><h1>2. O jogo</h1>
+<h2>2.1 Regras</h2>
+<p>O mapa tem 20 × 12 casas. Cada cidade tem um distrito de 96 casas, separado do outro pelo rio, por duas margens e por uma ponte. Em cada turno, cada jogador faz <b>uma</b> acção: construir, melhorar, demolir ou poupar. Construir inclui a estrada até à rede viária, e é o jogo que calcula a ligação mais barata. Depois a cidade vive: os cidadãos deslocam-se, consomem-se água e energia, a poluição espalha-se e cobram-se impostos.</p>
+<p>Há 11 edifícios. Cada um resolve um problema e cria outro. A indústria dá 10 empregos e 70 moedas por turno, mas polui 6. O parque solar não polui, mas custa quase o dobro da central a gasóleo. Cada edifício pode ser melhorado uma vez.</p>
+<h2>2.2 Pontuação</h2>
+<p>Seis indicadores, de 0 a 100, medem habitação, transportes, água, energia, espaços verdes e qualidade de vida. O Índice de Desenvolvimento Sustentável (IDS) junta-os e castiga o desequilíbrio:</p>
+<pre>IDS = 0,7 × média dos indicadores + 0,3 × pior indicador</pre>
+<p>Cinco áreas a 90 e uma a 20 dão 60,8. As seis a 75 dão 75. Vence o maior IDS no fim, com o objectivo do nível cumprido. Três turnos seguidos com saldo negativo dão falência. Se a saúde do rio chegar a zero, perdem os dois.</p>
+<h2>2.3 Modos e níveis</h2>
+<table><tr><th>Modo</th><th>Quem joga</th><th>Para quê</th></tr>
+<tr><td>Jogador</td><td>Pessoa contra a IA, em níveis ou em jogo livre</td><td>Jogar e aprender</td></tr>
+<tr><td>Demonstração</td><td>Dois agentes à escolha, entre cinco</td><td>Observar e analisar decisões</td></tr>
+<tr><td>Salvar o Rio</td><td>Pessoa e IA na mesma equipa</td><td>Mostrar que o comportamento muda com o objectivo</td></tr></table>
+<table><tr><th>Nível</th><th>O que ensina</th><th>Turnos</th><th>Rival</th></tr>
+<tr><td>1. Bairro Novo</td><td>Casas, energia e água, com guia</td><td>10</td><td>Aleatório</td></tr>
+<tr><td>2. Hora de Ponta</td><td>Transportes e distância ao trabalho</td><td>15</td><td>Utilidade</td></tr>
+<tr><td>3. Rio Partilhado</td><td>Poluição e bem comum</td><td>20</td><td>Minimax</td></tr>
+<tr><td>4. Cacimbo</td><td>Escassez de água e imprevistos</td><td>20</td><td>Minimax</td></tr>
+<tr><td>5. Cidade Equilibrada</td><td>Tudo, num mundo gerado conforme o estilo do jogador</td><td>20</td><td>Minimax adaptativo</td></tr></table>
+<figure><img src="figuras/menu.png" style="width:78%" alt="Menu inicial"><figcaption>Figura 1. Menu inicial, com os cinco níveis, o modo de equipa, o jogo livre e a demonstração.</figcaption></figure></section>
+
+<section id="s3"><h1>3. Como as técnicas se ligam numa jogada</h1>
+<p>Escolher uma jogada é responder a seis perguntas. Cada técnica responde à que sabe resolver melhor, e reduz o trabalho da seguinte.</p>
+<table><tr><th>Pergunta</th><th>Técnica</th><th>Porquê esta</th></tr>
+<tr><td>O que está mal, e porquê?</td><td>Lógica</td><td>Dá uma razão que se pode explicar, e não só um número</td></tr>
+<tr><td>Que área rende a longo prazo?</td><td>Q-learning</td><td>O efeito de uma escolha só aparece muitos turnos depois</td></tr>
+<tr><td>Onde é permitido construir?</td><td>CSP</td><td>Quatro edifícios em 96 casas dão quase 85 milhões de combinações</td></tr>
+<tr><td>Como joga este adversário?</td><td>Classificador</td><td>O estilo não se vê directamente: infere-se das jogadas</td></tr>
+<tr><td>Que jogada resiste à resposta dele?</td><td>Minimax</td><td>Há dois lados com interesses opostos</td></tr>
+<tr><td>Por onde passa a estrada?</td><td>A*</td><td>Dá o menor custo, com garantia</td></tr></table>
+<p>O rival Minimax compara todas as áreas e por isso não usa a tabela do Q-learning, que pertence a outro rival. A previsão do estilo só se faz quando o adversário é uma pessoa.</p>
+<h2>3.1 O Raio-X da IA</h2>
+<p>Cada decisão cria uma ficha, o <code>RegistoDecisao</code>. Cada técnica escreve nela o que fez, no momento em que o faz. O painel só lê a ficha. A explicação sai do próprio cálculo e não é um texto escrito depois. Um teste confirma que a jogada da ficha é a que foi feita no mapa.</p>
+<figure><img src="figuras/raio_x.png" alt="Raio-X da IA"><figcaption>Figura 2. Modo demonstração, semente 7. O painel da direita mostra o problema, os sítios, a comparação das jogadas e a estrada. «Até» indica uma jogada cortada: só se provou o máximo que podia valer.</figcaption></figure></section>
+
+<section id="s4"><h1>4. Agentes inteligentes</h1>
+<p>O ambiente é observável quanto às cidades, estocástico (há eventos), sequencial, estático durante a decisão, discreto e multiagente. O estilo do adversário não é observável.</p>
+<table><caption>Modelação PEAS</caption><tr><th></th><th>Cidadão</th><th>Presidente rival</th></tr>
+<tr><td><b>Desempenho</b></td><td>A sua própria satisfação</td><td>IDS próprio menos IDS adversário, com o rio vivo</td></tr>
+<tr><td><b>Ambiente</b></td><td>Bairro, estradas e serviços</td><td>Mapa inteiro e finanças</td></tr>
+<tr><td><b>Actuadores</b></td><td>Ir a um local, ficar, mudar de casa, sair da cidade</td><td>Construir, melhorar, demolir, poupar</td></tr>
+<tr><td><b>Sensores</b></td><td>Trajecto, ar, água, luz e serviços perto</td><td>Estado completo e histórico de jogadas</td></tr>
+<tr><td><b>Tipo</b></td><td>Baseado em utilidade, com memória</td><td>Utilidade com pesquisa; outra versão com aprendizagem</td></tr></table>
+<h2>4.1 Cidadãos com necessidades diferentes</h2>
+<p>Este é o extra pedido pelo tema. Cada morador dá uma nota à sua vida, conforme o perfil. A utilidade é uma soma ponderada, o que permite comparar desejos em conflito.</p>
+<table><tr><th>Perfil</th><th class="n">Trajecto</th><th class="n">Ar e verde</th><th class="n">Serviços</th><th class="n">Emprego</th><th class="n">Água e luz</th></tr>
+<tr><td>Estudante</td><td class="n">0,30</td><td class="n">0,15</td><td class="n">0,35</td><td class="n">0,00</td><td class="n">0,20</td></tr><tr><td>Trabalhador</td><td class="n">0,30</td><td class="n">0,10</td><td class="n">0,10</td><td class="n">0,35</td><td class="n">0,15</td></tr><tr><td>Idoso</td><td class="n">0,15</td><td class="n">0,25</td><td class="n">0,40</td><td class="n">0,00</td><td class="n">0,20</td></tr><tr><td>Família</td><td class="n">0,15</td><td class="n">0,25</td><td class="n">0,25</td><td class="n">0,15</td><td class="n">0,20</td></tr></table>
+<p>No mesmo bairro, tirar a clínica custa 16,2 pontos a um idoso e só 3,3 a um trabalhador. Quem passa três turnos mal muda de habitação ou sai da cidade, e a cidade perde pontos por isso.</p>
+<h2>4.2 Cinco presidentes</h2>
+<table><tr><th>Agente</th><th>Como decide</th></tr>
+<tr><td>Aleatório</td><td>Sorteia uma jogada válida. Serve de referência</td></tr><tr><td>Reactivo</td><td>Faz o primeiro conselho da lógica que consegue pagar</td></tr><tr><td>Utilidade</td><td>Experimenta as candidatas e fica com a de maior IDS, uma jogada à frente</td></tr><tr><td>Minimax</td><td>Compara jogadas até três à frente, a contar com a resposta do adversário</td></tr><tr><td>Q-learning</td><td>Escolhe a área prioritária com uma tabela aprendida</td></tr></table></section>
+
+<section id="s5"><h1>5. Algoritmos de pesquisa</h1>
+<h2>5.1 Caminhos: BFS, DFS, UCS, Gulosa e A*</h2>
+<p><b>Onde.</b> Na ligação de cada edifício novo à rede viária e no trajecto diário dos cidadãos. <b>Como.</b> Uma só função serve os cinco algoritmos: muda apenas a ordem por que se abrem os nós. O A* usa:</p>
+<pre>f(n) = g(n) + w · h(n)
+g = custo já gasto     h = distância de Manhattan × custo mínimo de um passo     w = 1</pre>
+<p><b>Porquê.</b> A heurística nunca exagera (é admissível) e nunca desce mais do que o custo de um passo (é consistente). Por isso o A* é óptimo, como o UCS, mas abre menos nós. O algoritmo e o peso <code>w</code> mudam-se em <code>config/ia.toml</code>, sem tocar no código. Com <code>w = 0</code> o A* é o UCS. Acima de 1 perde a garantia.</p>
+<h2>5.2 Decisão com adversário: Minimax com cortes alfa-beta</h2>
+<p><b>Onde.</b> Na escolha da jogada do rival. <b>Como.</b> O rival imagina a sua jogada, a melhor resposta do adversário e outra jogada sua. Aprofunda aos poucos: primeiro uma, depois duas, depois três. O valor de um estado é:</p>
+<pre>valor = IDS próprio − IDS do adversário + 0,1 × saúde do rio − multa por saldo negativo</pre>
+<p><b>Porquê.</b> Escolher a jogada mais vistosa ignora a resposta do outro. O Minimax fica com o melhor dos piores casos.</p>
+<p>Há três simplificações, assumidas para a jogada caber no tempo:</p>
+<ul><li>Em cada nível só se comparam as 8 melhores candidatas, no máximo 8³ = 512 finais.</li><li>Durante a pesquisa, o trajecto dos cidadãos é estimado por distância, sem A*. Os eventos só contam depois de anunciados.</li><li>Há um limite de 250 estados. Se acabar a meio, usa-se a última profundidade completa. O limite é em estados, e não em segundos, para a decisão ser igual em qualquer computador. No jogo ao vivo há ainda um prazo de 1,2 segundos, como rede de segurança.</li></ul>
+<p>No modo de equipa a pesquisa é a mesma, mas os dois lados maximizam o objectivo comum. É a prova mais simples de que o comportamento de um agente vem da medida de desempenho.</p></section>
+
+<section class="segue" id="s6"><h1>6. Satisfação de restrições</h1>
+<p><b>Onde.</b> Em três sítios: no plano do rival, na ajuda «Onde construir?» e na criação do mundo do nível 5. <b>Como.</b> O problema é colocar os próximos edifícios:</p>
+<ul><li><b>Variáveis:</b> até 4 edifícios, com o tipo já escolhido.</li><li><b>Domínios:</b> as casas livres do distrito e das margens.</li></ul>
+<table><tr><th>Restrição</th><th>Tipo</th></tr>
+<tr><td>Dois edifícios não ocupam a mesma casa, nem a rua um do outro</td><td>Binária</td></tr><tr><td>Indústria e central a 3 casas ou mais de habitações e escolas</td><td>Unária e binária</td></tr><tr><td>Escola a 5 casas ou menos de uma habitação; clínica a 6 ou menos</td><td>Unária ou binária</td></tr><tr><td>Estação de água a 2 casas ou menos do rio</td><td>Unária</td></tr><tr><td>Cada edifício consegue ligar-se à estrada</td><td>Unária</td></tr><tr><td>O custo total cabe no orçamento previsto</td><td>Global</td></tr></table>
+<p>O resolvedor é próprio: <i>backtracking</i> com três ajudas, cada uma ligável em separado.</p>
+<ul><li><b>MRV:</b> trata primeiro o edifício com menos casas possíveis. Se vai falhar, falha cedo.</li><li><b><i>Forward checking</i>:</b> ao colocar um edifício, risca as casas que ficaram proibidas para os outros.</li><li><b>AC-3:</b> compara também entre si os edifícios que faltam.</li></ul>
+<p><b>Porquê.</b> Experimentar tudo seria impossível. Além disso, o CSP sabe provar que <b>não</b> há solução, e nesse caso o jogo diz ao jogador que regra o impede. O OR-Tools funciona como árbitro: resolve os mesmos problemas nos testes e confirma as respostas.</p>
+<p>No nível 5, o CSP coloca de uma vez os edifícios herdados e os que faltam. Depois o jogo joga essa solução até ao fim. O mundo só é aceite se o objectivo se cumprir, por isso é sempre possível passá-lo.</p></section>
+
+<section id="s7"><h1>7. Agente lógico e inferência</h1>
+<p><b>Onde.</b> No conselheiro Willfredy, que fala com o jogador, e no rival, que usa as mesmas conclusões para escolher os edifícios do seu plano. <b>Como.</b> A percepção transforma números em factos. Um motor próprio aplica 38 regras por encadeamento para a frente, com variáveis e unificação, até não haver nada de novo. Cada conclusão guarda as premissas que a provaram.</p>
+<pre>R1   ArFraco(h) e Perto(h, f) e Poluente(f)   ⇒  ArPoluido(h)
+R2   ArPoluido(h) e Falta(parque, h)          ⇒  RiscoSaude(h)
+R3   RiscoSaude(h) e Falta(clinica, h)        ⇒  Urgente(clinica, h)</pre>
+<p>O botão «Porquê?» percorre as premissas ao contrário e mostra a prova:</p>
+<pre>É urgente construir uma clínica para a habitação            (R3)
+ ├─ porque há risco de saúde na habitação                   (R2)
+ │   ├─ porque o ar da habitação é poluído                  (R1)
+ │   │   └─ porque uma indústria a 2 casas emite 6 por turno
+ │   └─ e não há um parque a 3 casas ou menos
+ └─ e não há uma clínica a 6 casas ou menos</pre>
+<p><b>Porquê.</b> Um número diz quanto; a lógica diz porquê. Com simples <code>if</code>, o conhecimento ficava preso no código. Aqui as regras estão em <code>config/conhecimento.toml</code> e acrescenta-se uma sem mexer no motor. O motor prova os exemplos clássicos das aulas e, em 300 bases de regras sorteadas, dá o mesmo que a força bruta.</p>
+<figure><img src="figuras/conselheiro.png" style="width:88%" alt="O conselheiro"><figcaption>Figura 3. O conselheiro ordena os conselhos por urgência. Cada um tem o seu «Porquê?».</figcaption></figure></section>
+
+<section id="s8"><h1>8. Aprendizagem automática e adaptação</h1>
+<h2>8.1 Classificador do estilo do jogador</h2>
+<p><b>Onde.</b> Observa as jogadas de uma pessoa e diz se é Industrialista, Ecologista, Social ou Equilibrada. A previsão ajuda o Minimax a imaginar as respostas dela, escolhe as missões e define o mundo do nível 5.</p>
+<p><b>Como.</b> Cada exemplo tem 21 números: fracções das jogadas por categoria, construções feitas por gosto, saldo e poluição médios, e fracção dos turnos em que cada indicador foi o pior. O resultado final fica de fora, porque só se conhece no fim: usá-lo seria fuga de informação.</p>
+<table><tr><th>Conjunto</th><th class="n">Partidas</th><th>Famílias de jogadores</th><th>Para que serve</th></tr>
+<tr><td>Treino</td><td class="n">2736</td><td>Gosto, Meta e Alarme</td><td>Ajustar os modelos</td></tr><tr><td>Validação</td><td class="n">456</td><td>Gosto, Meta e Alarme</td><td>Conferir a escolha</td></tr><tr><td>Teste</td><td class="n">456</td><td>Gosto, Meta e Alarme</td><td>Medir no fim</td></tr><tr><td>Teste novo</td><td class="n">480</td><td>Objectivo, nunca vista no treino</td><td>Medir com jogadores desconhecidos</td></tr></table>
+<p><b>Rigor.</b> A divisão é por partida, nunca por registo, e o escalador ajusta-se só com o treino. Os parâmetros escolhem-se a prever uma família deixada de fora. Compararam-se a árvore de decisão, a regressão logística e uma rede neuronal pequena (MLP). Em caso de empate fica o modelo mais simples, regra escrita antes de ver os resultados. Ficou a regressão logística. Se a certeza for menor do que 45 %, responde Equilibrado.</p>
+<h2>8.2 Rival com Q-learning</h2>
+<p><b>Como.</b> A cidade resume-se em seis perguntas (dinheiro, energia, água, poluição, habitação e fase da partida), o que dá 216 situações. As acções são 7 prioridades. São 1512 notas, numa tabela que se pode abrir e ler:</p>
+<pre>nota ← nota + α · (recompensa + γ · melhor nota seguinte − nota)       γ = 0,95</pre>
+<p>A recompensa é a variação da vantagem de IDS em cada turno, com um castigo de 100 pontos por falência ou morte do rio. O treino tem 2400 partidas contra o Reactivo, com exploração a descer de 1 para 0,5. A lógica diz em que áreas falta algo, e a tabela escolhe qual vem primeiro. <b>Porquê uma tabela.</b> O problema resumido cabe nela, e cada nota pode ser explicada, o que não acontece com uma rede.</p>
+<figure><img src="../figuras/e6_torneio_curva_q.png" style="width:80%" alt="Curva do Q-learning"><figcaption>Figura 4. O treino levou o Q-learning de 28 % para 61 % de vitórias contra o Reactivo, em 100 partidas sem exploração.</figcaption></figure>
+<h2>8.3 Adaptação</h2>
+<p>O desafio <i>D</i>, de 0 a 1, sobe quando o jogador está mais de 5 pontos à frente do rival e desce quando está mais de 5 atrás. Escolhe uma de três forças do rival, que diferem na profundidade e na folga, ou seja, nos pontos que ele aceita perder. A passagem usa histerese: sobe para Normal a 0,40 e só desce abaixo de 0,25. Assim a dificuldade não anda aos saltos. <i>D</i> define também o alvo das missões. Isto é uma <b>regra</b>, e não aprendizagem.</p></section>
+
+<section id="s9"><h1>9. Arquitectura e tecnologias</h1>
+<p>O código segue os cinco módulos da arquitectura de referência do enunciado. São cerca de 13 100 linhas de Python no jogo e 6 500 nos testes.</p>
+<table><tr><th>Módulo do enunciado</th><th>Pacote</th><th>Conteúdo</th></tr>
+<tr><td>1. Interface e ambiente</td><td><code>interface/</code></td><td>Mapa isométrico, painéis, Raio-X, som</td></tr><tr><td>2. Estados e regras</td><td><code>nucleo/</code></td><td>Estado, simulação, indicadores, eventos, níveis</td></tr><tr><td>3. Agentes</td><td><code>agentes/</code></td><td>Cidadãos, presidentes, registo das decisões</td></tr><tr><td>4. Pesquisa, lógica e CSP</td><td><code>pesquisa/</code>, <code>logica/</code>, <code>csp/</code></td><td>Algoritmos próprios</td></tr><tr><td>5. Aprendizagem e avaliação</td><td><code>aprendizagem/</code></td><td>Dados, treino, modelos, adaptação</td></tr></table>
+<p>Quatro regras mantêm o sistema testável:</p>
+<ul><li>Só a interface importa o Pygame. O resto corre sem janela, e um teste verifica-o.</li><li>O estado nunca é alterado: cada acção devolve um estado novo. O Minimax precisa disto para imaginar futuros.</li><li>Todo o acaso vem de uma semente. A mesma semente e as mesmas acções dão a mesma partida.</li><li>Os parâmetros estão em ficheiros <code>config/*.toml</code> e podem mudar-se durante a defesa.</li></ul>
+<table><tr><th>Ferramenta</th><th>Uso</th><th>Vai no executável?</th></tr>
+<tr><td>Python 3.12 e Pygame 2.6</td><td>Linguagem, janela e som</td><td>Sim</td></tr><tr><td>scikit-learn e Gymnasium</td><td>Treinar o classificador e o Q-learning; os modelos guardam-se em JSON</td><td>Não</td></tr><tr><td>NetworkX e OR-Tools</td><td>Confirmar o A* e o CSP</td><td>Não</td></tr><tr><td>pandas e matplotlib</td><td>Experiências e gráficos</td><td>Não</td></tr><tr><td>pytest e Ruff</td><td>Testes e estilo do código</td><td>Não</td></tr><tr><td>PyInstaller e Git</td><td>Executável e histórico</td><td>–</td></tr></table>
+<p>As imagens partem de modelos 3D de Kenney, em domínio público, e a letra é a Fredoka, de licença livre. Os sons foram criados por um programa do projecto. A lista completa está em <code>CREDITOS.md</code>.</p></section>
+
+<section id="s10"><h1>10. Testes e resultados</h1>
+<p>Os testes automáticos cobrem todos os módulos: são 1100 e passam todos. As sete experiências correm com um só comando. Todos os concorrentes resolvem os mesmos problemas, com as mesmas sementes, e cada ± é uma margem de erro a 95 %.</p>
+<h2>E1. Que algoritmo de caminho é melhor?</h2>
+<table><caption>1000 estradas em 100 cidades</caption><tr><th>Algoritmo</th><th class="n">Nós</th><th class="n">Custo a mais</th><th class="n">Estradas óptimas</th></tr>
+<tr><td>BFS</td><td class="n">50,7 ± 1,4</td><td class="n">39,7 %</td><td class="n">28,4 %</td></tr><tr><td>DFS</td><td class="n">38,4 ± 1,6</td><td class="n">495,3 %</td><td class="n">11,0 %</td></tr><tr><td>UCS</td><td class="n">31,8 ± 1,0</td><td class="n">0,0 %</td><td class="n">100 %</td></tr><tr><td>Gulosa</td><td class="n">8,6 ± 0,2</td><td class="n">41,6 %</td><td class="n">28,1 %</td></tr><tr class="sim"><td><b>A*</b></td><td class="n">16,2 ± 0,9</td><td class="n">0,0 %</td><td class="n">100 %</td></tr></table>
+<p>O A* dá sempre o menor custo, com metade dos nós do UCS. A Gulosa é mais rápida, mas a estrada sai 42 % mais cara. Como o mapa é pequeno, todos demoram menos de um milésimo de segundo: a diferença de tempo não se sente a jogar.</p>
+<h2>E2. Que efeito tem o peso da heurística?</h2>
+<p>De <code>w = 0</code> para <code>w = 1</code>, os nós descem de 31,8 para 16,2 e o custo fica igual. Com <code>w = 2</code> falham-se 4 % das estradas óptimas, e com <code>w = 5</code> falham-se 41 %. Até 1 só se poupa trabalho; acima de 1 paga-se em qualidade.</p>
+<figure><img src="../figuras/e2_peso.png" style="width:84%" alt="Efeito do peso"><figcaption>Figura 5. Nós e custo do A* conforme o peso da heurística.</figcaption></figure>
+<h2>E3. Quanto poupam os cortes alfa-beta?</h2>
+<table><caption>200 cidades a meio de uma partida</caption><tr><th>Jogadas à frente</th><th class="n">Nós sem cortes</th><th class="n">Nós com cortes</th><th class="n">Poupança por cidade</th><th class="n">Mesmo valor</th></tr>
+<tr><td>1</td><td class="n">7</td><td class="n">7</td><td class="n">0 %</td><td class="n">200 de 200</td></tr><tr><td>2</td><td class="n">64 ± 4</td><td class="n">30 ± 2</td><td class="n">45 ± 3 %</td><td class="n">200 de 200</td></tr><tr class="sim"><td>3</td><td class="n">492 ± 33</td><td class="n">154 ± 11</td><td class="n">59 ± 3 %</td><td class="n">200 de 200</td></tr></table>
+<p>Os cortes nunca mudaram o valor da jogada. A média esconde casos maus: em 16 das 200 cidades não se poupou nada, porque com pouco dinheiro há poucas jogadas para comparar. Em 11 % das cidades, três jogadas à frente passam o limite de 250 estados, e o rival fica com a resposta de duas.</p>
+<h2>E4. Que técnica de CSP mais ajuda?</h2>
+<table><caption>200 planos: 110 com solução e 90 sem solução, segundo o OR-Tools</caption><tr><th>Técnica</th><th class="n">Nós, com solução</th><th class="n">Nós, sem solução</th><th class="n">Impossíveis provados</th></tr>
+<tr><td>Simples</td><td class="n">8,9</td><td class="n">2581,5</td><td class="n">83 de 90</td></tr><tr class="sim"><td>+ MRV</td><td class="n">9,1</td><td class="n">22,1</td><td class="n">90 de 90</td></tr><tr><td>+ <i>Forward checking</i></td><td class="n">4,0</td><td class="n">65,0</td><td class="n">90 de 90</td></tr><tr><td>+ AC-3</td><td class="n">4,0</td><td class="n">31,4</td><td class="n">90 de 90</td></tr><tr><td>Todas</td><td class="n">4,0</td><td class="n">22,1</td><td class="n">90 de 90</td></tr><tr><td>Conflitos mínimos</td><td class="n">2,2</td><td class="n">68,9</td><td class="n">0 de 90</td></tr></table>
+<p>A ajuda decisiva é o MRV, e só quando não há solução. O AC-3 não compensa neste problema: com as outras duas ligadas, os nós ficam iguais e o tempo sobe de 0,8 para 3,4 milésimos de segundo. Os conflitos mínimos resolvem todos os planos possíveis, mas nunca provam que um é impossível.</p>
+<h2>E5. Que modelo classifica melhor o estilo?</h2>
+<table><caption>F1 macro no turno 10, com o intervalo a 95 %</caption><tr><th>Modelo</th><th class="n">Família nova</th><th class="n">Famílias conhecidas</th></tr>
+<tr class="sim"><td><b>Regressão logística</b></td><td class="n">0,82 (0,79 a 0,85)</td><td class="n">0,71 (0,67 a 0,75)</td></tr><tr><td>MLP</td><td class="n">0,82 (0,78 a 0,86)</td><td class="n">0,71 (0,67 a 0,75)</td></tr><tr><td>Árvore de decisão</td><td class="n">0,66 (0,62 a 0,69)</td><td class="n">0,62 (0,58 a 0,66)</td></tr><tr><td>Referência</td><td class="n">0,10</td><td class="n">0,10</td></tr></table>
+<p>A regressão logística e o MLP empatam, e ambos vencem a árvore. A meta de 0,80 foi atingida, mas por pouco: o intervalo começa em 0,79. O estilo Equilibrado é o mais difícil, com 60 reconhecidos em 117.</p>
+<figure><img src="../figuras/e5_classificador.png" style="width:88%" alt="Classificador"><figcaption>Figura 6. F1 por turno e matriz de confusão do modelo escolhido.</figcaption></figure>
+<h2>E6. Que agente joga melhor?</h2>
+<table><caption>Torneio de 2000 partidas, 200 por par, com os lados trocados</caption><tr><th>Agente</th><th class="n">Vence, no total</th><th class="n">IDS médio</th><th class="n">ms por jogada</th></tr>
+<tr class="sim"><td><b>Minimax</b></td><td class="n">87,1 %</td><td class="n">89,1 ± 0,7</td><td class="n">720,8</td></tr><tr><td>Utilidade</td><td class="n">73,4 %</td><td class="n">85,7 ± 1,7</td><td class="n">51,8</td></tr><tr><td>Q-learning</td><td class="n">48,8 %</td><td class="n">77,0 ± 4,7</td><td class="n">4,2</td></tr><tr><td>Reactivo</td><td class="n">35,8 %</td><td class="n">75,3 ± 4,5</td><td class="n">4,8</td></tr><tr><td>Aleatório</td><td class="n">2,2 %</td><td class="n">25,2 ± 4,7</td><td class="n">não medido</td></tr></table>
+<p>Cada agente vence todos os que estão abaixo dele. Pensar mais dá mais vitórias, mas a vantagem em pontos é pequena: o Minimax vence o Utilidade em 71 % das partidas, por 3,8 pontos de IDS. O Q-learning vence o Reactivo em 61 % e decide no mesmo tempo, porque já pensou durante o treino. Os tempos foram medidos com vários processos ao mesmo tempo e servem para comparar.</p>
+<figure><img src="../figuras/e6_torneio.png" style="width:84%" alt="Torneio"><figcaption>Figura 7. Vitórias e margem de IDS em cada par de agentes.</figcaption></figure>
+<h2>E7. A adaptação ao jogador funciona?</h2>
+<table><caption>600 partidas contra o Minimax. A margem é o IDS do jogador menos o do rival</caption><tr><th>Jogador simulado</th><th class="n">Margem sem</th><th class="n">Margem com</th><th class="n">Diferença</th><th class="n">Vence sem</th><th class="n">Vence com</th></tr>
+<tr><td>Fraco</td><td class="n">−31,0</td><td class="n">−18,0</td><td class="n">+13,0 ± 1,6</td><td class="n">5 %</td><td class="n">23 %</td></tr><tr><td>Médio</td><td class="n">−18,7</td><td class="n">−8,6</td><td class="n">+10,1 ± 2,1</td><td class="n">14 %</td><td class="n">32 %</td></tr><tr><td>Forte</td><td class="n">−13,0</td><td class="n">−6,9</td><td class="n">+6,1 ± 2,3</td><td class="n">3 %</td><td class="n">31 %</td></tr></table>
+<p>A adaptação aproxima os três jogadores do rival, e ajuda mais quem joga pior. Dois jogadores diferentes recebem, por isso, experiências diferentes. O rival ainda ganha mais vezes, e as missões cumprem-se pouco (18, 15 e 3 %).</p></section>
+
+<section class="segue" id="s11"><h1>11. Limitações</h1>
+<ul><li><b>Falta o teste com pessoas.</b> O guião está pronto em <code>docs/TESTE_COM_PESSOAS.md</code>. Até lá, não se pode afirmar que o jogo ensina, nem que uma pessoa sente a adaptação.</li>
+<li><b>Os dados de treino são simulados.</b> Os resultados do classificador valem para jogadores simulados. O jogo já sabe gravar partidas de pessoas, com consentimento.</li>
+<li><b>A dificuldade dos níveis não está provada.</b> O nível 1 é o mais fácil. Do 2 ao 5, as margens de erro tocam-se.</li>
+<li><b>Alguns edifícios quase não aparecem.</b> Quem vence raramente constrói a central a gasóleo ou o centro de reciclagem, e a indústria surge em 20 % das cidades vencedoras do Minimax. A meta era 25 %.</li>
+<li><b>O Minimax vê pouco.</b> Compara 8 candidatas e chega a três jogadas à frente, com trajectos estimados.</li>
+<li><b>A lógica não tem graus.</b> Um ar de 69 é fraco e um de 70 não é. Os limiares, as regras e os pesos dos cidadãos foram escolhidos no projecto e não vêm de um inquérito.</li>
+<li><b>O Q-learning depende da lógica.</b> Sem ela repetia paragens, porque o resumo da cidade não diz o que já foi construído. Pode ainda falir em cerca de 8 % dos começos.</li>
+<li><b>O executável não foi testado noutro computador.</b> Joga três partidas sozinho, fora do código do projecto, mas só na máquina onde foi criado.</li></ul></section>
+<section class="segue" id="s12"><h1>12. Conclusão</h1>
+<p>O EcoCity é um jogo completo e os cinco domínios da disciplina trabalham juntos na mesma jogada. Cada técnica está no sítio onde faz falta: a lógica explica, o CSP diz o que é permitido, o Minimax compara, o A* liga, e os modelos aprendem com partidas.</p>
+<p>A lição principal foi medir antes de afirmar. O AC-3 parecia uma boa ideia e não compensou. Deixar o rival pensar na vez do jogador foi experimentado, não o tornou mais forte e saiu do código. A árvore de decisão, mais fácil de explicar, perdeu para a regressão logística. Estes resultados ficaram no relatório porque também são resultados.</p>
+<p>O próximo passo é o teste com pessoas. É ele que pode dizer se o jogo ensina o que quer ensinar.</p></section>
+
+<section id="s13"><h1>Anexo A. Prova de cada requisito</h1>
+<table><tr><th>Requisito do enunciado</th><th>Onde está</th><th>Secção</th></tr>
+<tr><td>Jogo digital funcional e interactivo</td><td><code>ecocity/</code>, executável para Windows</td><td>2</td></tr><tr><td>Desafios progressivos, níveis e pontuação</td><td><code>config/niveis.toml</code>, IDS e estrelas</td><td>2.2, 2.3</td></tr><tr><td>Objectivo educativo</td><td>Lição de cada nível e conselheiro</td><td>1, 7</td></tr><tr><td>Agentes inteligentes</td><td><code>ecocity/agentes/</code></td><td>4</td></tr><tr><td>Algoritmo de pesquisa</td><td><code>ecocity/pesquisa/</code></td><td>5, E1 a E3</td></tr><tr><td>CSP com variáveis, domínios e restrições</td><td><code>ecocity/csp/</code></td><td>6, E4</td></tr><tr><td>Regras, factos e inferência</td><td><code>ecocity/logica/</code>, <code>config/conhecimento.toml</code></td><td>7</td></tr><tr><td>Modelo que aprende</td><td><code>ecocity/aprendizagem/</code>, <code>modelos/</code></td><td>8, E5, E6</td></tr><tr><td>Adaptação aos resultados</td><td>Desafio D, missões e mundo do nível 5</td><td>8.3, E7</td></tr><tr><td>Modo jogador</td><td>Níveis e jogo livre</td><td>2.3</td></tr><tr><td>Modo demonstração</td><td>«Ver a IA jogar»</td><td>2.3, 3.1</td></tr><tr><td>Mostrar onde, como e porquê</td><td>Raio-X da IA</td><td>3</td></tr><tr><td>Extra do tema: cidadãos com necessidades diferentes</td><td><code>ecocity/agentes/cidadao.py</code></td><td>4.1</td></tr><tr><td>Sem violência; não só perguntas e respostas</td><td>Competição por qualidade urbana</td><td>1</td></tr><tr><td>Jogo cooperativo com IA</td><td>Salvar o Rio</td><td>2.3, 5.2</td></tr><tr><td>Mundo educativo personalizado</td><td><code>ecocity/csp/gerador.py</code></td><td>6</td></tr></table></section>
+<section class="segue" id="s14"><h1>Anexo B. Instalar, jogar e repetir as medições</h1>
+<p><b>Sem Python.</b> Abrir <code>EcoCity.exe</code>, na pasta <code>executavel/EcoCity</code> da entrega. O Windows pode avisar que não conhece o programa, porque não está assinado.</p>
+<p><b>Com Python 3.12,</b> na pasta do código:</p>
+<pre>py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+.venv\Scripts\python -m ecocity                  (jogar)
+.venv\Scripts\python -m pytest                   (testes)
+.venv\Scripts\python -m scripts.experiencias     (as sete experiências, cerca de uma hora)</pre>
+<p>As tabelas completas estão em <code>docs/resultados/RESULTADOS.md</code> e o porquê de cada escolha em <code>docs/DECISOES.md</code>.</p></section>
+<section class="segue" id="s15"><h1>Referências</h1>
+<ul><li>Cahisso, B. Materiais da disciplina de Inteligência Artificial: agentes, pesquisa, satisfação de restrições, representação do conhecimento e redes neuronais. ISPTEC.</li>
+<li>Hart, P., Nilsson, N. e Raphael, B. (1968). A Formal Basis for the Heuristic Determination of Minimum Cost Paths. <i>IEEE Transactions on Systems Science and Cybernetics</i>, 4(2), 100–107.</li>
+<li>Knuth, D. e Moore, R. (1975). An Analysis of Alpha-Beta Pruning. <i>Artificial Intelligence</i>, 6(4), 293–326.</li>
+<li>Mackworth, A. (1977). Consistency in Networks of Relations. <i>Artificial Intelligence</i>, 8(1), 99–118.</li>
+<li>Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. <i>Journal of Machine Learning Research</i>, 12, 2825–2830.</li>
+<li>Russell, S. e Norvig, P. (2021). <i>Artificial Intelligence: A Modern Approach</i> (4.ª ed.). Pearson.</li>
+<li>Watkins, C. e Dayan, P. (1992). Q-learning. <i>Machine Learning</i>, 8, 279–292.</li>
+<li>Documentação de Pygame, scikit-learn, Gymnasium, NetworkX e OR-Tools.</li></ul></section>
+</body></html>
