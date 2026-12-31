@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 4 de 12: cidadãos autónomos. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, e cada morador decide para onde vai e se fica na cidade. O rival ainda joga ao acaso.
+Parte 5 de 12: CSP, plano urbano. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O rival ainda joga ao acaso.
 
 ## Instalar e testar
 
@@ -24,7 +24,7 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
 
 Para ver uma partida na consola, sem janela:
 
@@ -36,6 +36,12 @@ Para comparar os cinco algoritmos de caminho:
 
 ```powershell
 .venv\Scripts\python -m scripts.comparar_caminhos
+```
+
+Para medir as técnicas de satisfação de restrições:
+
+```powershell
+.venv\Scripts\python -m scripts.comparar_csp
 ```
 
 Para só jogar, basta instalar `requirements.txt`.

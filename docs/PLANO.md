@@ -267,7 +267,7 @@ flowchart LR
 
 | Restrição | Tipo |
 |---|---|
-| Duas construções não ocupam a mesma casa | Binária |
+| Duas construções não ocupam a mesma casa, nem a rua uma da outra | Binária |
 | Indústria e central a pelo menos 3 casas de habitação e escola | Binária e unária |
 | Escola a 5 casas ou menos de alguma habitação | Unária ou binária |
 | Clínica a 6 casas ou menos de alguma habitação | Unária ou binária |
@@ -537,11 +537,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Cap. III.
 
 **Validação:**
-- [ ] Resolve o mapa da Austrália com 3 cores e prova que com 2 é impossível
-- [ ] Encontra solução exactamente quando a força bruta (instâncias pequenas) e o OR-Tools (instâncias reais) encontram
-- [ ] Todas as soluções passam num verificador independente do resolvedor
-- [ ] MRV com *forward checking* expande menos nós do que o *backtracking* simples, em média
-- [ ] Sem solução, informa e indica que restrição relaxar
+- [x] Resolve o mapa da Austrália com 3 cores e prova que com 2 é impossível
+- [x] Encontra solução exactamente quando a força bruta (instâncias pequenas) e o OR-Tools (instâncias reais) encontram
+- [x] Todas as soluções passam num verificador independente do resolvedor
+- [x] MRV com *forward checking* expande menos nós do que o *backtracking* simples, em média
+- [x] Sem solução, informa e indica que restrição relaxar
 
 **Commits previstos:** `feat(csp): adiciona backtracking` · `feat(csp): adiciona MRV e forward checking` · `feat(csp): adiciona AC-3` · `feat(csp): modela plano urbano` · `test(csp): compara com força bruta`
 
