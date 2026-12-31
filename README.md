@@ -19,7 +19,7 @@ Versão 1.0. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, 
 ## Entrega
 
 - **Relatório:** [Relatorio_EcoCity.pdf](docs/relatorio/Relatorio_EcoCity.pdf)
-- **Jogar sem instalar nada:** descarrega [EcoCity_Windows.zip](entrega/EcoCity_Windows.zip), extrai a pasta e abre o `EcoCity.exe`
+- **Jogar sem instalar nada:** descarrega [EcoCity_Windows.zip](entregavel/EcoCity_Windows.zip), extrai a pasta e abre o `EcoCity.exe`
 
 ## Instalar e testar
 
@@ -151,7 +151,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
 | `ferramentas/` | A receita das imagens do jogo; não é precisa para jogar |
-| `entrega/` | O jogo pronto para Windows |
+| `entregavel/` | O relatório e o jogo pronto para Windows |
 | `docs/` | Relatório, plano, decisões, resultados das experiências e figuras |
 
 ## Inteligência Artificial
