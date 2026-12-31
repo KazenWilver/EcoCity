@@ -4,6 +4,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from ecocity.agentes.aleatorio import Aleatorio
+from ecocity.agentes.cidadao import bairros
 from ecocity.nucleo.accoes import (
     Accao,
     AccaoIlegal,
@@ -14,12 +15,13 @@ from ecocity.nucleo.accoes import (
     aplicar_accao,
     planear_obra,
 )
-from ecocity.nucleo.balanco import Balanco, balanco, receita
+from ecocity.nucleo.balanco import Balanco
 from ecocity.nucleo.estado import Estado, estado_inicial
 from ecocity.nucleo.estradas import casas_novas, procurar_estrada
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import Regras
+from ecocity.nucleo.simulacao import receita
 from ecocity.pesquisa.caminhos import PRIORIDADES, Pesquisa
 
 HUMANO, RIVAL = 0, 1
@@ -34,6 +36,9 @@ class Resumo:
     indicadores: Indicadores
     ids: float
     balanco: Balanco
+    empregados: int
+    procuram_emprego: int
+    sairam: int
     receita: int
 
 
@@ -73,11 +78,14 @@ class Desfecho:
 
 
 def _resumir(estado: Estado, jogador: int) -> Resumo:
-    notas = indicadores(estado, jogador)
+    notas, cidade = indicadores(estado, jogador), bairros(estado, jogador)
     return Resumo(
         indicadores=notas,
         ids=combinar(notas, **estado.regras["ids"]),
-        balanco=balanco(estado, jogador),
+        balanco=cidade.contas,
+        empregados=cidade.empregados,
+        procuram_emprego=cidade.procuram_emprego,
+        sairam=estado.cidades[jogador].sairam,
         receita=receita(estado, jogador),
     )
 

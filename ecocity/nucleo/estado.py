@@ -13,9 +13,22 @@ class Edificio:
 
 
 @dataclass(frozen=True)
+class Cidadao:
+    """O que um morador guarda de um turno para o outro. A decisão está em ``agentes``."""
+
+    numero: int  # ordem de chegada à cidade
+    perfil: str
+    habitacao: Casa | None  # só é ``None`` enquanto procura a primeira
+    satisfacao: float  # de 0 a 1
+    turnos_mal: int = 0
+
+
+@dataclass(frozen=True)
 class Cidade:
     saldo: int
     turnos_negativos: int = 0
+    moradores: tuple[Cidadao, ...] = ()  # por ordem de chegada
+    sairam: int = 0
 
 
 @dataclass(frozen=True)
@@ -36,6 +49,8 @@ class Estado:
     estradas: frozenset[Casa]
     rio: float
     resultado: Resultado | None = None
+    # Contas já feitas sobre este estado. Um estado novo começa sempre sem nenhuma.
+    memo: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
     def do_jogador(self, jogador: int) -> list[tuple[Casa, str]]:
         """Edifícios de um jogador como pares ``(casa, tipo)``."""

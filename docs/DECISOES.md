@@ -486,11 +486,13 @@ procura = 4 + turno          moradores = o menor entre lugares e procura
 ### 6.5 A economia de um turno ✅
 
 ```text
-saldo += 3 × moradores + 6 × empregados − manutenção
+saldo += 3 × moradores + 10 × empregados − manutenção
 ```
 
 **Exemplo.** Turno 4, com 2 habitações e 1 comércio: 8 moradores e 4 empregos.
-`3×8 + 6×4 − (1+1+2) = 44` moedas.
+`3×8 + 10×4 − (1+1+2) = 60` moedas.
+
+**O que mudou na Parte 4.** Eram 6 moedas por empregado. Agora só metade dos moradores trabalha, por isso cada emprego paga mais.
 
 **Demolir** é grátis, mas gasta o turno e não devolve dinheiro. Se custasse, quem estivesse em dívida não podia livrar-se de um edifício caro. Se devolvesse, construir e demolir seria um truque.
 
@@ -934,7 +936,7 @@ qualidade de vida = soma das utilidades ÷ (moradores + quem saiu)
 
 **Os Transportes** passam a ser a média da nota do trajecto dos moradores. Quem fica em casa conta zero.
 
-**Só paga imposto de emprego quem trabalha.** Estudantes e idosos não trabalham.
+**Só paga imposto de emprego quem trabalha.** Estudantes e idosos não trabalham. Por isso, o imposto por empregado subiu de 6 para 10. Com 6, a cidade de referência já não se completava em 20 turnos.
 
 ### 9.9 Ver os cidadãos no mapa 📝
 

@@ -76,17 +76,18 @@ def topo(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
 
 def _contas(sessao: Sessao) -> tuple[str, ...]:
     """O porquê de cada nota da tua cidade, em poucas palavras."""
-    b = sessao.resumos[HUMANO].balanco
+    resumo = sessao.resumos[HUMANO]
+    b = resumo.balanco
     if not b.moradores:
         return ("sem moradores ainda",) + ("",) * 5
     limpa = 100 * b.energia_renovavel / b.energia_oferta if b.energia_oferta else 0
     return (
         f"{b.lugares} lugares para {b.procura_habitacao}",
-        f"{b.empregados} de {b.moradores} com emprego",
+        f"{resumo.empregados} de {resumo.procuram_emprego} com emprego",
         f"produz {b.agua_oferta:.0f}, gasta {b.agua_procura}",
         f"produz {b.energia_oferta}, gasta {b.energia_procura}, {limpa:.0f} % limpa",
         "ar limpo e parques perto",
-        "satisfação dos moradores",
+        f"{b.moradores} moradores, {resumo.sairam} já saíram",
     )
 
 

@@ -1,19 +1,20 @@
 import pytest
 
-from ecocity.nucleo.balanco import balanco, receita
-from testes.fabrica import montar
+from ecocity.nucleo.balanco import balanco
+from ecocity.nucleo.simulacao import receita
+from testes.fabrica import habitada, montar
 
 DUAS_HABITACOES = [("habitacao", (6, 5)), ("habitacao", (5, 5))]
 
 
 def test_exemplo_da_economia_em_decisoes():
-    estado = montar([*DUAS_HABITACOES, ("comercio", (7, 5))], turno=4)
-    assert receita(estado, 0) == 44
+    estado = habitada([*DUAS_HABITACOES, ("comercio", (7, 5))], turno=4)
+    assert receita(estado, 0) == 60
     assert receita(estado, 1) == 0
 
 
 def test_lugares_a_mais_ficam_vazios():
-    estado = montar([*DUAS_HABITACOES, ("habitacao", (7, 5))], turno=4)
+    estado = habitada([*DUAS_HABITACOES, ("habitacao", (7, 5))], turno=4)
     contas = balanco(estado, 0)
     assert (contas.lugares, contas.moradores) == (12, 8)
 

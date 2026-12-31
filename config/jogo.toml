@@ -15,7 +15,7 @@ avenida = 3               # casas de rua já feitas em cada distrito
 [economia]
 saldo_inicial = 600
 imposto_por_morador = 3
-imposto_por_empregado = 6
+imposto_por_empregado = 10
 custo_estrada = 5
 turnos_falencia = 3       # turnos seguidos com saldo negativo
 
@@ -51,16 +51,8 @@ rua_servida = 1           # com uma paragem a [distancias] paragem ou menos
 maximo = 24               # um trajecto com este custo já vale 0
 
 [indicadores]
-trajecto_maximo = 12      # trajecto que vale 0 em Transportes
 bonus_renovavel = 0.2     # parte da nota de Energia que exige fontes limpas
 peso_ar = 0.6             # em Espaços verdes; o resto é cobertura verde
-
-[cidadao_medio]           # média dos 4 perfis; soma 1
-trajecto = 0.225
-ar_verde = 0.1875
-servicos = 0.275
-emprego = 0.125
-agua_luz = 0.1875
 
 [cidadaos]                # satisfação e utilidade vão de 0 a 1
 chegada = ["trabalhador", "familia", "estudante", "idoso"]  # ordem, que se repete

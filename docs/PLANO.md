@@ -142,7 +142,7 @@ Uma ponte já construída liga as margens. As margens são disputadas: um mangal
 | Paragem | 40 | 2 | −1 | 0 | 0 | 1 | 0 |
 | Centro de reciclagem | 100 | 3 | −2 | −1 | 0 | 3 | −5 |
 
-Economia inicial: **600 moedas**; por turno, **+3 por morador** e **+6 por morador empregado**; estrada a 5 por casa.
+Economia inicial: **600 moedas**; por turno, **+3 por morador** e **+10 por morador empregado** (era +6; mudou na Parte 4, porque só trabalhadores e famílias procuram emprego); estrada a 5 por casa.
 
 **Verificação já feita.** Uma cidade completa de 20 edifícios (6 habitações, 2 comércios, 1 indústria, 1 central, 2 solares, 2 ETA, 2 parques e 1 de cada um dos restantes) custa 1710 moedas e fecha com saldo positivo: energia +5, água +6, 24 moradores, 31 empregos. Numa simulação simplificada (sem mapa, 10 moedas de estrada por edifício, 4000 partidas), uma boa ordem de construção completa os 20, e construir ao acaso fica em média nos 6,5. Ou seja, é possível mas exige decidir bem. A calibração final é na Parte 10, já com o simulador real.
 
