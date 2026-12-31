@@ -89,6 +89,9 @@ def main(argumentos: Iterable[str] | None = None) -> None:
     if estranhas := set(opcoes.quais) - set(EXPERIENCIAS):
         leitor.error(f"não existe {estranhas.pop()!r}. Usa: {', '.join(EXPERIENCIAS)}")
     resultados, figuras, ate_as_figuras = _pastas(opcoes.rapido)
+    # Carrega tudo já: um erro no código aparece agora, e não ao fim de meia hora a medir.
+    for id_ in EXPERIENCIAS:
+        _modulo(id_)
     if not opcoes.desenhar:
         for id_ in opcoes.quais or EXPERIENCIAS:
             _medir(id_, resultados, opcoes.rapido, opcoes.processos)
