@@ -78,19 +78,14 @@ def _caixa(
     ecra: pygame.Surface, titulo: str, botoes: dict[str, pygame.Rect], rato, rotulos=ROTULOS
 ) -> None:
     veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
-    veu.fill((8, 18, 21, 170))
+    veu.fill((6, 12, 24, 176))
     ecra.blit(veu, (0, 0))
-    tinta.rect(ecra, tema.PAINEL, CAIXA, border_radius=14)
-    tinta.rect(ecra, tema.CONTORNO, CAIXA, 1, border_radius=14)
+    tema.janela(ecra, CAIXA)
     posicao = (CAIXA.centerx, CAIXA.y + 24)
     tema.escrever(ecra, titulo, posicao, 28, tema.DESTAQUE, True, "midtop")
     for i, (nome, rect) in enumerate(botoes.items()):
         principal = i == 0
-        cor = tema.DESTAQUE if principal else tema.PAINEL_CLARO
-        if rect.collidepoint(rato):
-            cor = tema.misturar(cor, (255, 255, 255), 0.25)
-        tinta.rect(ecra, cor, rect, border_radius=8)
-        letra = tema.FUNDO if principal else tema.TEXTO
+        letra = tema.botao(ecra, rect, rect.collidepoint(rato), principal, 10)
         tema.escrever(ecra, rotulos[nome], rect.center, 18, letra, True, "center")
 
 
@@ -162,7 +157,7 @@ def espera(ecra: pygame.Surface) -> None:
     """Enquanto se cria o mundo do nível 5: demora um ou dois segundos."""
     caixa = pygame.Rect(0, 0, 420, 90)
     caixa.center = CAIXA.center
-    tinta.rect(ecra, tema.PAINEL, caixa, border_radius=14)
+    tema.janela(ecra, caixa)
     tinta.rect(ecra, tema.DESTAQUE, caixa, 2, border_radius=14)
     tema.escrever(ecra, "A preparar a tua cidade…", caixa.center, 20, negrito=True, ancora="center")
 

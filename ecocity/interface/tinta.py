@@ -78,6 +78,31 @@ def vidro(ecra, cor: tuple, medidas, raio: int = 0, borda: tuple | None = None) 
     ecra.blit(_vidro(real.size, cor, px(raio), borda), real)
 
 
+@lru_cache(maxsize=256)
+def _degrade(tamanho, cima: tuple, baixo: tuple, raio: int, borda: tuple | None):
+    largura, altura = tamanho
+    faixa = pygame.Surface((1, 2), pygame.SRCALPHA)
+    faixa.set_at((0, 0), cima)
+    faixa.set_at((0, 1), baixo)
+    # Só se estica a parte do meio: nas pontas, a ampliação repetia a cor.
+    cores = pygame.transform.smoothscale(faixa, (1, max(2, altura * 2)))
+    cores = cores.subsurface((0, altura // 2, 1, max(1, altura)))
+    imagem = pygame.transform.scale(cores, (max(1, largura), max(1, altura)))
+    molde = pygame.Surface(imagem.get_size(), pygame.SRCALPHA)
+    pygame.draw.rect(molde, (255,) * 4, molde.get_rect(), border_radius=raio)
+    imagem.blit(molde, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    if borda:
+        pygame.draw.rect(imagem, borda, imagem.get_rect(), 1, border_radius=raio)
+    return imagem
+
+
+def degrade(ecra, cima: tuple, baixo: tuple, medidas, raio: int = 0, borda=None) -> None:
+    """Uma caixa de cantos redondos, mais clara em cima. As cores levam a opacidade no fim."""
+    real = caixa(medidas)
+    if real.w > 0 and real.h > 0:
+        ecra.blit(_degrade(real.size, cima, baixo, px(raio), borda), real)
+
+
 def blit(ecra, imagem: pygame.Surface, premultiplicada: bool = False, **ancora) -> pygame.Rect:
     """Cola uma imagem já feita em pontos do ecrã: ``blit(ecra, i, center=(10, 20))``."""
     ((nome, posicao),) = ancora.items()

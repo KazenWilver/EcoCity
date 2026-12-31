@@ -86,6 +86,18 @@ G = "mini-characters"
 faz("pessoa", G, PELE)
 faz("idoso", G, PELE | {(0, 2): BRANCA, (3, 3): BRANCA})
 faz("conselheiro", G, PELE | {(0, 2): (40, 30, 28)})
+faz(
+    "estefania",
+    G,
+    PELE
+    | {
+        (1, 3): (40, 30, 28),
+        (2, 3): (54, 40, 36),
+        (6, 2): (246, 200, 80),
+        (7, 2): (240, 176, 60),
+        (0, 1): (200, 62, 92),
+    },
+)
 faz("reciclagem", FABRICA, {(5, 1): (90, 170, 90)})
 im = Image.open(A / "tex/reciclagem.png")
 liso(im, (5, 2), (96, 164, 92))

@@ -97,8 +97,7 @@ def marcar(escolhas: Escolhas, botao: tuple) -> None:
 
 
 def _seta(ecra: pygame.Surface, rect: pygame.Rect, sentido: int, rato) -> None:
-    cor = tema.CONTORNO if rect.collidepoint(rato) else tema.PAINEL_CLARO
-    tinta.rect(ecra, cor, rect, border_radius=6)
+    tema.botao(ecra, rect, rect.collidepoint(rato))
     x, y = rect.center
     pontos = [(x + 6 * sentido, y), (x - 5 * sentido, y - 7), (x - 5 * sentido, y + 7)]
     tinta.polygon(ecra, tema.TEXTO, pontos)
@@ -106,11 +105,7 @@ def _seta(ecra: pygame.Surface, rect: pygame.Rect, sentido: int, rato) -> None:
 
 def _botao(ecra: pygame.Surface, nome: str, texto: str, principal: bool, rato) -> None:
     rect = BOTOES[(nome,)]
-    cor = tema.DESTAQUE if principal else tema.PAINEL_CLARO
-    if rect.collidepoint(rato):
-        cor = tema.misturar(cor, (255, 255, 255), 0.25)
-    tinta.rect(ecra, cor, rect, border_radius=8)
-    letra = tema.FUNDO if principal else tema.TEXTO
+    letra = tema.botao(ecra, rect, rect.collidepoint(rato), principal, 10)
     tema.escrever(ecra, texto, rect.center, 18 if principal else 15, letra, True, "center")
 
 
@@ -128,8 +123,9 @@ def _niveis(ecra: pygame.Surface, sessao: Sessao, escolhas: Escolhas, rato) -> N
     niveis = list(sessao.niveis.values())
     for i, nivel in enumerate(niveis[:MAX_NIVEIS]):
         rect, marcado = BOTOES["nivel", i], i == escolhas.nivel
-        fundo = tema.PAINEL_CLARO if marcado or rect.collidepoint(rato) else tema.PAINEL
-        tinta.rect(ecra, fundo, rect, border_radius=8)
+        tema.painel(ecra, rect, 10)
+        if marcado or rect.collidepoint(rato):
+            tema.botao(ecra, rect, raio=10)
         if marcado:
             tinta.rect(ecra, tema.DESTAQUE, rect, 2, border_radius=8)
         imagem = sprites.icone(ICONES[i], tinta.px(38))
@@ -218,7 +214,7 @@ def _perfil(ecra: pygame.Surface, sessao: Sessao) -> None:
 
 
 def desenhar(ecra: pygame.Surface, escolhas: Escolhas, rato, sessao: Sessao) -> None:
-    tinta.vidro(ecra, (*tema.PAINEL, 238), CAIXA, 16, tema.BORDA)
+    tema.painel(ecra, CAIXA, 20)
     x, y = CORPO.x, CAIXA.y + 14
     tema.escrever(ecra, "EcoCity", (x, y), 44, tema.DESTAQUE, True)
     texto = "Duas cidades e um rio. Ganha a mais equilibrada."
@@ -250,5 +246,5 @@ def legenda(ecra: pygame.Surface, montra: Sessao) -> None:
     caixa = LEGENDA.copy()
     caixa.w = tema.medir(texto, 14) + 28
     caixa.right = LEGENDA.right
-    tinta.vidro(ecra, tema.VIDRO, caixa, 10, tema.BORDA)
+    tema.painel(ecra, caixa, 10)
     tema.escrever(ecra, texto, caixa.center, 14, ancora="center")

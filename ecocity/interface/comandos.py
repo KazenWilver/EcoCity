@@ -81,9 +81,9 @@ def desenhar(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         activo = not sessao.acabou or nome == REPETIR
         escolhido = nome == demo.velocidade or (nome == PAUSA and demo.em_pausa and activo)
         realce = escolhido or (activo and rect.collidepoint(rato))
-        tinta.vidro(ecra, tema.VIDRO_CLARO if realce else tema.VIDRO, rect, 8)
-        contorno = tema.DESTAQUE if escolhido else tema.CONTORNO
-        tinta.rect(ecra, contorno, rect, 3 if escolhido else 1, border_radius=8)
+        tema.botao(ecra, rect, realce, raio=10)
+        if escolhido:
+            tinta.rect(ecra, tema.DESTAQUE, rect, 3, border_radius=10)
         cor = tema.TEXTO if activo else tema.TEXTO_FRACO
         if nome in VELOCIDADES:
             tema.escrever(ecra, VELOCIDADES[nome], rect.center, 15, cor, True, "center")

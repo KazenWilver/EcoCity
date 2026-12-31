@@ -28,6 +28,22 @@ def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
     return tipo.nome, f"{tipo.custo}"
 
 
+def _ficha(ecra: pygame.Surface, rect, activo: bool, realce: bool, escolhido: bool) -> None:
+    """O fundo de um botão do menu: céu por trás do edifício e o nome por baixo."""
+    raio = 12
+    if escolhido:
+        tinta.degrade(
+            ecra, (*tema.DESTAQUE, 255), (*tema.DESTAQUE_FUNDO, 255), rect.inflate(6, 6), raio + 2
+        )
+    cima = (*tema.CONTORNO, 250) if realce else (*tema.PAINEL_CLARO, 246)
+    tinta.degrade(ecra, cima, (*tema.PAINEL, 250), rect, raio, tema.BORDA)
+    ceu = tema.CEU if activo else tema.CEU_APAGADO
+    if realce:
+        ceu = tuple(tema.misturar(cor, (255, 255, 255), 0.22) for cor in ceu)
+    montra = pygame.Rect(rect.x + 4, rect.y + 4, rect.w - 8, 50)
+    tinta.degrade(ecra, (*ceu[0], 255), (*ceu[1], 255), montra, raio - 3)
+
+
 def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato) -> None:
     for escolha, rect in disposicao.botoes.items():
         activo = sessao.disponivel(escolha)
@@ -36,26 +52,27 @@ def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato)
         escolhido = sessao.escolha == escolha or bool(aberto)
         pedido = activo and sessao.guia_a_vista and sessao.guia.passo.botao == escolha
         realce = escolhido or (activo and rect.collidepoint(rato))
-        tinta.vidro(ecra, tema.VIDRO_CLARO if realce else tema.VIDRO, rect, 10)
-        contorno = tema.DESTAQUE if escolhido else tema.CONTORNO
-        tinta.rect(ecra, contorno, rect, 3 if escolhido else 1, border_radius=10)
+        _ficha(ecra, rect, activo, realce, escolhido)
 
         if pedido:  # o guia diz para carregar aqui
             tinta.rect(ecra, tema.DESTAQUE, rect.inflate(6, 6), 3, border_radius=10)
             x, y = rect.midtop
             tinta.polygon(ecra, tema.DESTAQUE, [(x - 7, y - 10), (x + 7, y - 10), (x, y - 3)])
-        imagem = sprites.icone(escolha, tinta.px(56), 255 if activo else 80)
-        tinta.blit(ecra, imagem, True, midtop=(rect.centerx, rect.y - 4))
+        imagem = sprites.icone(escolha, tinta.px(62 if realce else 56), 255 if activo else 90)
+        tinta.blit(ecra, imagem, True, midbottom=(rect.centerx, rect.y + 53))
         nome, custo = _rotulo(sessao, escolha)
         cor = tema.TEXTO if activo else tema.TEXTO_FRACO
         linhas = tema.partir(nome, rect.w - 6, 13)
-        y = rect.y + (49 if len(linhas) > 1 else 57)
+        y = rect.y + (55 if len(linhas) > 1 else 62)
         for linha in linhas:
-            tema.escrever(ecra, linha, (rect.centerx, y), 13, cor, ancora="midtop")
-            y += 16
+            tema.escrever(ecra, linha, (rect.centerx, y), 13, cor, realce, "midtop")
+            y += 14
         cor = tema.DESTAQUE if activo else tema.TEXTO_FRACO
-        base = (rect.centerx, rect.bottom - 6)
-        tema.escrever(ecra, custo, base, 14, cor, True, "midbottom")
+        base = (rect.centerx, rect.bottom - 14)
+        if custo.isdigit():
+            tema.preco(ecra, custo, base, cor)
+        else:
+            tema.escrever(ecra, custo, base, 13, cor, True, "center")
         if escolha == CONSELHEIRO and sessao.parecer.urgentes:
             centro = (rect.right - 14, rect.y + 14)
             tinta.circle(ecra, tema.RECUSA, centro, 10)
@@ -73,7 +90,7 @@ def mensagem(ecra: pygame.Surface, sessao: Sessao) -> None:
         cor = tema.DESTAQUE
     largura = tema.medir(sessao.mensagem, 17, True) + 28
     fundo = pygame.Rect(MENSAGEM.x, MENSAGEM.y, largura, MENSAGEM.h)
-    tinta.vidro(ecra, tema.VIDRO, fundo, 10, tema.BORDA)
+    tema.painel(ecra, fundo, 12)
     posicao = (MENSAGEM.x + 14, MENSAGEM.centery)
     tema.escrever(ecra, sessao.mensagem, posicao, 17, cor, True, "midleft")
 
@@ -159,7 +176,7 @@ def dica(
     if por_cima_de:
         caixa.midbottom = (por_cima_de.centerx, por_cima_de.y - 6)
     caixa.clamp_ip(janela.inflate(-8, -8))
-    tinta.rect(ecra, tema.FUNDO, caixa, border_radius=6)
+    tema.painel(ecra, caixa, 8)
     tinta.rect(ecra, tema.RECUSA if recusa else tema.CONTORNO, caixa, 1, border_radius=6)
     for i, linha in enumerate(linhas):
         cor = tema.TEXTO if i == 0 else tema.TEXTO_FRACO

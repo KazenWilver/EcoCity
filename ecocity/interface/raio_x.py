@@ -208,8 +208,7 @@ def _titulo(sessao: Sessao) -> str:
 
 
 def _botao(ecra: pygame.Surface, rect: pygame.Rect, texto: str, activo: bool, rato) -> None:
-    cor = tema.CONTORNO if activo and rect.collidepoint(rato) else tema.PAINEL_CLARO
-    tinta.rect(ecra, cor, rect, border_radius=5)
+    tema.botao(ecra, rect, activo and rect.collidepoint(rato), raio=6)
     letra = tema.TEXTO if activo else tema.CONTORNO
     tema.escrever(ecra, texto, rect.center, 13, letra, True, "center")
 

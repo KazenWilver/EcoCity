@@ -9,6 +9,8 @@ peso_heuristica = 1.0     # f(n) = g(n) + w * h(n); 0 equivale a UCS
 profundidade = 3          # jogadas à frente: a minha, a tua e outra vez a minha
 max_candidatas = 8        # jogadas que compara em cada nível
 cortes_alfa_beta = true   # saltar ramos que já não podem ganhar
+nos_a_antecipar = 1000    # os que o rival pode ver enquanto é a tua vez
+ideias = 3                # quantas dessas jogadas compara quando chega a dele
 max_nos_minimax = 250     # estados visitados até ficar com a resposta que já tem
 prazo_ms = 1200           # no jogo ao vivo, rede de segurança se o computador estiver lento
 max_melhorias = 2         # das candidatas, quantas podem ser melhorias

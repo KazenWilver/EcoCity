@@ -14,14 +14,17 @@ from math import sqrt
 from multiprocessing import Pool, cpu_count
 from statistics import mean, stdev
 
-from ecocity.agentes.presidentes import AGENTES, SEM_TREINO, criar
+from ecocity.agentes.presidentes import AGENTES, ANTECIPA, SEM_TREINO, criar
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo.accoes import aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.indicadores import ids
 from ecocity.nucleo.regras import carregar_regras
 
-NOMES = {id_: nome for id_, (nome, _) in AGENTES.items()} | {SEM_TREINO: "Q-learning sem treino"}
+NOMES = {id_: nome for id_, (nome, _) in AGENTES.items()} | {
+    SEM_TREINO: "Q-learning sem treino",
+    ANTECIPA: "Minimax que antecipa",
+}
 
 
 @dataclass(frozen=True)
@@ -44,12 +47,16 @@ def _jogo():
 
 def jogar(tarefa: tuple[str, str, int, int]) -> Encontro:
     primeiro, segundo, semente, lado = tarefa
+    antecipa = primeiro == ANTECIPA
+    primeiro = "minimax" if antecipa else primeiro
     regras, base = _jogo()
     presidentes = [criar(primeiro, base, f"{semente}-a"), criar(segundo, base, f"{semente}-b")]
     if lado:
         presidentes.reverse()
     estado, tempos = cenario_sorteado(regras, semente), []
     while estado.resultado is None:
+        if antecipa and estado.jogador != lado:
+            presidentes[lado].ideias = presidentes[lado].antecipar(estado)
         registo = presidentes[estado.jogador].decidir(estado)
         if estado.jogador == lado:
             tempos.append(registo.tempo_ms)

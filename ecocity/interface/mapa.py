@@ -400,7 +400,7 @@ def _letreiros(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
         caixa.center = (x, y)
         if caixa.collidelist(disposicao.tapa) >= 0:
             continue  # via-se através do painel
-        tinta.vidro(ecra, tema.VIDRO, caixa, 8, tema.BORDA)
+        tema.painel(ecra, caixa, 9)
         cor = tema.JOGADORES[jogador]
         tema.escrever(ecra, nome, caixa.center, 14, cor, True, "center")
 
@@ -409,7 +409,7 @@ def _eventos(ecra, avisos: list[str]) -> None:
     """Uma faixa por baixo da barra do topo."""
     texto = "  ·  ".join(avisos)
     faixa = pygame.Rect(EVENTO.x, EVENTO.y, tema.medir(texto, 13, True) + 42, EVENTO.h)
-    tinta.rect(ecra, tema.DESTAQUE, faixa, border_radius=6)
+    tema.botao(ecra, faixa, principal=True, raio=12)
     centro = (faixa.x + 14, faixa.centery)
     tinta.circle(ecra, tema.FUNDO, centro, 8)
     tema.escrever(ecra, "!", centro, 13, tema.DESTAQUE, True, "center")
@@ -439,7 +439,7 @@ def do_mini(mapa: Mapa, posicao: tuple[int, int]) -> tuple[float, float]:
 def minimapa(ecra, disposicao: Disposicao, sessao: Sessao) -> None:
     """As duas cidades em ponto pequeno e o pedaço que se está a ver."""
     mapa, estado = disposicao.mapa, sessao.estado_visto
-    tinta.vidro(ecra, tema.VIDRO, MINIMAPA, 10, tema.BORDA)
+    tema.painel(ecra, MINIMAPA, 12)
 
     def zona(x0, y0, x1, y1, cor) -> None:
         cantos = ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
