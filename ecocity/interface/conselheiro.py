@@ -1,4 +1,4 @@
-"""O painel da Kianda: a lista de conselhos e a árvore do "Porquê?"."""
+"""O painel do Willfredy: a lista de conselhos e a árvore do "Porquê?"."""
 
 from dataclasses import dataclass
 
@@ -8,7 +8,7 @@ from ecocity.interface import tema, tinta
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.disposicao import RAIO_X, SEGUINTE, linha_do_conselho
 from ecocity.interface.sessao import Sessao
-from ecocity.logica.conselheira import Conselho, Parecer, Porque
+from ecocity.logica.conselheiro import Conselho, Parecer, Porque
 from ecocity.logica.termos import Atomo
 
 GRAUS = {"Urgente": "Urgente", "Evita": "Evita", "Recomenda": "Convém"} | {
@@ -29,9 +29,9 @@ def _para_quem(parecer: Parecer, conselho: Conselho) -> str:
 
 
 def conselhos(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
-    """A lista da Kianda: o que fazer, por ordem de importância."""
+    """A lista do Willfredy: o que fazer, por ordem de importância."""
     area, parecer = RAIO_X, sessao.conversa.parecer
-    titulo = "A lógica desta jogada" if sessao.conversa.do_rival else "Kianda, a conselheira"
+    titulo = "A lógica desta jogada" if sessao.conversa.do_rival else "Willfredy, o conselheiro"
     tema.moldura(ecra, area, titulo)
     x = area.x + 14
     if not parecer.conselhos:
@@ -110,7 +110,7 @@ def linhas_do_porque(conversa: Conversa) -> list[LinhaPorque]:
 def porque(ecra: pygame.Surface, conversa: Conversa, rato) -> None:
     """A árvore: cada linha é verdade porque são verdade as que estão mais à direita."""
     area = RAIO_X
-    titulo = "Porquê esta jogada?" if conversa.do_rival else "Kianda: porquê?"
+    titulo = "Porquê esta jogada?" if conversa.do_rival else "Willfredy: porquê?"
     tema.moldura(ecra, area, titulo)
     linhas = linhas_do_porque(conversa)
     for linha in linhas:

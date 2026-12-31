@@ -25,7 +25,7 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 8. [Parte 3: pesquisa de caminhos](#8-parte-3-pesquisa-de-caminhos)
 9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
 10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
-11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
+11. [Parte 6: lógica, o conselheiro Willfredy](#11-parte-6-lógica-o-conselheiro-willfredy)
 12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
 13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
 14. [Parte 9: Q-learning](#14-parte-9-q-learning)
@@ -370,7 +370,7 @@ Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-m
 
 Os pormenores e as medições estão na [secção 10](#10-parte-5-csp-plano-urbano).
 
-### 4.5 Lógica: a conselheira Kianda ✅
+### 4.5 Lógica: o conselheiro Willfredy ✅
 
 **O que é.** Um conjunto de factos e regras. O motor aplica as regras até não haver nada de novo. Chama-se **encadeamento para a frente**.
 
@@ -389,7 +389,7 @@ Os pormenores e as medições estão na [secção 10](#10-parte-5-csp-plano-urba
 
 **Pergunta provável.** *"Porque não usar simples `if`?"* Com `if`, o conhecimento fica preso no código. Aqui as regras estão num ficheiro à parte: acrescenta-se uma sem mexer no motor. E o motor guarda o caminho, por isso sabe explicar-se.
 
-Os pormenores e as medições estão na [secção 11](#11-parte-6-lógica-a-conselheira-kianda).
+Os pormenores e as medições estão na [secção 11](#11-parte-6-lógica-o-conselheiro-willfredy).
 
 ### 4.6 Aprendizagem 1: reconhecer o estilo do jogador ✅
 
@@ -1200,7 +1200,7 @@ Um teste confirma os números dos passos 1, 3 e 4.
 
 ---
 
-## 11. Parte 6: lógica, a conselheira Kianda
+## 11. Parte 6: lógica, o conselheiro Willfredy
 
 A lógica responde a uma pergunta do jogo: **o que está mal na cidade, porquê, e que edifício ajuda?** O motor é código nosso.
 
@@ -1211,9 +1211,9 @@ A lógica responde a uma pergunta do jogo: **o que está mal na cidade, porquê,
 | `ecocity/logica/motor.py` | Encadeamento para a frente, com a prova de cada facto. Não conhece o jogo |
 | `ecocity/logica/conhecimento.py` | Lê o ficheiro de regras e apanha os enganos |
 | `ecocity/logica/percepcao.py` | Transforma os números da cidade em factos |
-| `ecocity/logica/conselheira.py` | A Kianda: junta tudo, dá conselhos e monta o "Porquê?" |
+| `ecocity/logica/conselheiro.py` | O Willfredy: junta tudo, dá conselhos e monta o "Porquê?" |
 | `ecocity/interface/conversa.py` | O que está aberto no painel: a lista ou uma explicação |
-| `ecocity/interface/kianda.py` | Desenha o painel |
+| `ecocity/interface/conselheiro.py` | Desenha o painel |
 
 É o **agente lógico** do Capítulo IV, com as mesmas quatro peças:
 
@@ -1222,7 +1222,7 @@ A lógica responde a uma pergunta do jogo: **o que está mal na cidade, porquê,
 | Percepção | `percepcao.py` |
 | Base de conhecimento | `conhecimento.toml` mais os factos do turno |
 | Motor de inferência | `motor.py` |
-| Acção | O conselho que a Kianda dá |
+| Acção | O conselho que o Willfredy dá |
 
 ### 11.1 Uma regra é uma linha de texto ✅
 
@@ -1263,7 +1263,7 @@ R3 = "RiscoSaude(h) e Falta(clinica, h) => Urgente(clinica, h)"
 | 3 | R3 | `Urgente(clinica, h1)` |
 | 4 | nenhuma | pára |
 
-**Porquê para a frente e não para trás.** Para trás parte de uma pergunta: "é urgente uma clínica?". A Kianda não sabe que pergunta fazer. Quer saber **tudo** o que está mal, por isso parte dos factos.
+**Porquê para a frente e não para trás.** Para trás parte de uma pergunta: "é urgente uma clínica?". O Willfredy não sabe que pergunta fazer. Quer saber **tudo** o que está mal, por isso parte dos factos.
 
 ### 11.4 O motor pára sempre ✅
 
@@ -1286,7 +1286,7 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 
 **Porquê guardar a medida.** O "Porquê?" acaba sempre em números que se vêem no ecrã. Quem duvida pode confirmar.
 
-**Os limiares estão em `ia.toml`, em `[logica]`.** As distâncias são as de `jogo.toml`: a Kianda usa as mesmas que os cidadãos.
+**Os limiares estão em `ia.toml`, em `[logica]`.** As distâncias são as de `jogo.toml`: o Willfredy usa as mesmas que os cidadãos.
 
 **Também percebe o catálogo.** `Produz(eta, agua)`, `Emite(industria)` e `Precisa(idoso, clinica)` são verdade em qualquer partida. É a pequena **ontologia** do jogo: o que existe e como se relaciona. Graças a ela, a R12 serve para a energia, a água, o alojamento e o emprego.
 
@@ -1309,11 +1309,11 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 
 **A ordem da lista.** Primeiro os urgentes, depois o que evitar, o que convém e para que poupar. Em cada grupo, vem primeiro o que afecta a cidade toda; depois, o que serve mais habitações.
 
-**A Kianda não se contradiz.** Nunca diz "constrói" e "evita" para o mesmo edifício. As regras que o recomendam exigem `PoluicaoBaixa`; as que o evitam exigem `PoluicaoAlta`. Um teste confirma-o em 12 partidas ao acaso.
+**O Willfredy não se contradiz.** Nunca diz "constrói" e "evita" para o mesmo edifício. As regras que o recomendam exigem `PoluicaoBaixa`; as que o evitam exigem `PoluicaoAlta`. Um teste confirma-o em 12 partidas ao acaso.
 
 ### 11.8 Mudou em relação ao plano ✅
 
-- **R1 ganhou uma premissa, `ArFraco(h)`.** O plano dizia que uma indústria perto chega para o ar ser poluído. No jogo, um parque ou uma reciclagem ao lado podem limpar esse ar. Sem a medida, a Kianda podia dizer uma coisa falsa.
+- **R1 ganhou uma premissa, `ArFraco(h)`.** O plano dizia que uma indústria perto chega para o ar ser poluído. No jogo, um parque ou uma reciclagem ao lado podem limpar esse ar. Sem a medida, o Willfredy podia dizer uma coisa falsa.
 - **`SemVerde(h)` e `SemClinica(h)` passaram a `Falta(parque, h)` e `Falta(clinica, h)`.** Assim, uma só regra com uma variável serve para todos os serviços.
 - **`mangal` passou a `parque`,** o nome do edifício no catálogo. O conselho diz se é para o rio.
 
@@ -1327,9 +1327,9 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 
 **Apagar uma regra não é um engano.** Sem a R1 ninguém conclui `ArPoluido`, mas o nome tem uma frase no ficheiro, por isso é conhecido. O jogo abre, e as regras que dependiam dela não disparam.
 
-### 11.10 O painel da Kianda ✅
+### 11.10 O painel do Willfredy ✅
 
-**O que é.** O botão "Kianda" (F4) abre a lista de conselhos. Um clique num conselho mostra o "Porquê?". O mapa realça as casas de que a explicação fala. O número no botão diz quantos edifícios são urgentes.
+**O que é.** O botão "Willfredy" (F4) abre a lista de conselhos. Um clique num conselho mostra o "Porquê?". O mapa realça as casas de que a explicação fala. O número no botão diz quantos edifícios são urgentes.
 
 **Como se lê o "Porquê?".** Cada linha é verdade porque são verdade as que tem por baixo. À direita está a regra. As linhas apagadas são o que a percepção viu, com a medida. Se a explicação não couber, os ramos de baixo dobram-se em "[…]" e abrem-se com um clique.
 
@@ -1353,7 +1353,7 @@ As casas contam-se a partir de 0, e o "Porquê?" mostra-as assim. Um teste repet
 
 | Quem joga | IDS médio | Vitórias |
 |---|--:|--:|
-| Reactivo: segue a Kianda | **80,5** | 100 de 100 |
+| Reactivo: segue o Willfredy | **80,5** | 100 de 100 |
 | Aleatório | 11,9 | 49 de 100 |
 
 **O adversário é fraco.** Isto mostra que os conselhos fazem sentido, não que ganhem a um bom jogador.
@@ -1609,9 +1609,9 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 | Família | Como decide | Onde entra |
 |---|---|---|
-| Gosto | Em parte das jogadas constrói algo de que gosta; nas outras segue a Kianda | Treino e teste |
+| Gosto | Em parte das jogadas constrói algo de que gosta; nas outras segue o Willfredy | Treino e teste |
 | Meta | Tem em mente uma cidade ideal e constrói o que mais falta para lá chegar | Treino e teste |
-| Alarme | Acode ao indicador que vê pior, sem ouvir a Kianda; a vontade de construir o que gosta compete com isso | Treino e teste |
+| Alarme | Acode ao indicador que vê pior, sem ouvir o Willfredy; a vontade de construir o que gosta compete com isso | Treino e teste |
 | Objectivo | Experimenta as jogadas e fica com a que mais sobe aquilo que valoriza | **Só no teste** |
 
 **Porquê.** Se o teste usasse os mesmos agentes do treino, o modelo podia aprender os tiques do programa e não o estilo. A família Objectivo nem sequer usa a lista de edifícios preferidos. É a prova mais difícil, e é a que conta.
@@ -1621,7 +1621,7 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 ### 13.3 Vinte e um números por exemplo ✅
 
 - **10 fracções das jogadas:** habitação, comércio, poluentes, energia limpa, água, verde, serviços, mobilidade, poupar e demolir.
-- **3 fracções por gosto:** construções de economia, ambiente e pessoas que a Kianda **não** pedia.
+- **3 fracções por gosto:** construções de economia, ambiente e pessoas que o Willfredy **não** pedia.
 - **2 médias:** saldo e poluição emitida.
 - **6 fracções dos turnos:** em quantos é que cada indicador foi o pior.
 
@@ -1851,7 +1851,7 @@ O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares 
 
 1. A **lógica** diz as áreas em que falta algo.
 2. A **tabela** escolhe uma. Por exemplo, energia.
-3. A **lógica** diz o edifício dentro da área: primeiro o que a Kianda pede, nunca o que ela manda evitar.
+3. A **lógica** diz o edifício dentro da área: primeiro o que o Willfredy pede, nunca o que ele manda evitar.
 4. As **regras do CSP** e os pontos de cada casa dizem onde. Também não se tranca (secção 12.8).
 5. O **A\*** faz a estrada.
 
@@ -2020,7 +2020,7 @@ O sistema passa a ser um jogo: cinco níveis, um modo de equipa, eventos, som e 
 
 **O que mudou em relação ao plano.** O plano dava o Reactivo ao nível 1. Medimos: a pessoa simulada passava o nível 1 em 42 % das vezes e o nível 2 em 58 %. O primeiro nível era mais difícil do que o segundo. Agora o rival é o Aleatório.
 
-**Pergunta provável.** *"Como sabem que a dificuldade sobe?"* O mesmo jogador simulado joga os cinco níveis. Segue os conselhos da Kianda e engana-se em 5 % a 30 % das jogadas. Os resultados estão na secção 15.13.
+**Pergunta provável.** *"Como sabem que a dificuldade sobe?"* O mesmo jogador simulado joga os cinco níveis. Segue os conselhos do Willfredy e engana-se em 5 % a 30 % das jogadas. Os resultados estão na secção 15.13.
 
 ### 15.2 Um nível só muda números ✅
 
@@ -2044,14 +2044,14 @@ O sistema passa a ser um jogo: cinco níveis, um modo de equipa, eventos, som e 
 
 **A IA não faz batota.** Quando o Minimax imagina o futuro, só vê os eventos já anunciados. Um teste esconde uma seca na agenda e confirma que a jogada não muda.
 
-**A Kianda também avisa.** Tem duas regras novas:
+**O Willfredy também avisa.** Tem duas regras novas:
 
 ```text
 R31:  Vem(seca) ∧ SemFolga(agua, d) → Recomenda(eta, d)
 R32:  Vem(avaria) ∧ SemFolga(energia, d) → Recomenda(parque_solar, d)
 ```
 
-**Exemplo.** A cidade produz 14 de água e gasta 9. Hoje chega. Com a seca produz 7, e já não chega. A Kianda pede uma estação um turno antes.
+**Exemplo.** A cidade produz 14 de água e gasta 9. Hoje chega. Com a seca produz 7, e já não chega. O Willfredy pede uma estação um turno antes.
 
 **Pergunta provável.** *"O Minimax não devia ter nós de sorte?"* Um Expectimax pesava todas as secas possíveis. Aqui não faz falta: os dois sabem do evento um turno antes, e ele atinge os dois da mesma maneira.
 
@@ -2122,7 +2122,7 @@ Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 ×
 
 ### 15.8 O tutorial faz-se a jogar ✅
 
-**O que é.** No nível 1 aparece um guia no lugar do Raio-X. Pede uma coisa de cada vez e realça o botão certo: uma habitação, energia, água, comércio e a Kianda.
+**O que é.** No nível 1 aparece um guia no lugar do Raio-X. Pede uma coisa de cada vez e realça o botão certo: uma habitação, energia, água, comércio e o Willfredy.
 
 **Porquê.** Na Parte 2, uma pessoa fechou as instruções em 6 segundos e foi à falência sem construir uma casa. As pessoas não lêem antes; aprendem quando precisam.
 
@@ -2149,7 +2149,7 @@ Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 ×
 | De quem é um edifício | Azul ou laranja | A bandeira: quadrada na cidade 1, triangular na 2 |
 | Casa riscada pelo CSP | Uma por família | A letra da família |
 | Objectivo cumprido | Verde | Um visto; por cumprir, um círculo vazio |
-| Edifício que polui, na Kianda | Vermelho | A letra P |
+| Edifício que polui, no Willfredy | Vermelho | A letra P |
 
 **Contraste.** Um teste calcula o contraste de cada letra com o fundo, pela fórmula da norma WCAG. O mínimo é 4,5.
 
@@ -2216,8 +2216,8 @@ A meta era ficar até 55 %, e os dois valores cumprem-na. Mas a margem de erro p
 
 ### 15.14 Para mostrar na defesa ✅
 
-1. **Nível 3.** Constrói indústria e vê o rio descer. Abre a Kianda: a R14 pede para evitar o que polui.
-2. **Nível 4.** Espera por "No próximo turno: Seca". Abre a Kianda e vê a R31.
+1. **Nível 3.** Constrói indústria e vê o rio descer. Abre o Willfredy: a R14 pede para evitar o que polui.
+2. **Nível 4.** Espera por "No próximo turno: Seca". Abre o Willfredy e vê a R31.
 3. **Nível 5.** Joga duas partidas com estilos diferentes e compara o mapa do começo.
 4. **Salvar o Rio.** No Raio-X, a coluna diz "Equipa" em vez de "Valor". Joga sem plantar mangais: o parceiro planta-os por ti. Depois muda `peso_rio` de `[equipa]` para 0 em `ia.toml` e repete. Agora ninguém cuida do rio. Numa partida com o Utilidade no teu lugar, o rio acabou a 90 com o peso e a 20 sem ele.
 5. Fecha o jogo a meio, abre outra vez e carrega em **Continuar**.
@@ -2421,7 +2421,7 @@ Antes do relatório, o jogo inteiro foi revisto contra a grelha de avaliação. 
 
 | Critério da grelha | O que já estava bem | O que faltava |
 |---|---|---|
-| Criatividade e valor educativo | Rio partilhado, equipa, Kianda | A cidade não parecia uma cidade: a causa e o efeito só se liam em números |
+| Criatividade e valor educativo | Rio partilhado, equipa, Willfredy | A cidade não parecia uma cidade: a causa e o efeito só se liam em números |
 | Agentes | PEAS, fichas, torneio | As pessoas deslizavam como peças; não se via quem eram |
 | Pesquisa | Cinco algoritmos medidos | Nada em falta |
 | CSP | Medido e confrontado com o OR-Tools | Nada em falta |
@@ -2605,7 +2605,7 @@ Esta parte melhora o que já existia em seis frentes: gráficos, movimento, regr
 
 **A neve em Luanda é fictícia.** Está no jogo livre, com aviso, porque ensina a mesma coisa de forma mais forte.
 
-**Ligação à IA.** O campo `solar` multiplica só a energia renovável. A Kianda percebe-o pelo aviso, e o rival também, um turno antes.
+**Ligação à IA.** O campo `solar` multiplica só a energia renovável. O Willfredy percebe-o pelo aviso, e o rival também, um turno antes.
 
 ### 18.5 O desafio compara-te com o rival 📝
 
@@ -2629,7 +2629,7 @@ Esta parte melhora o que já existia em seis frentes: gráficos, movimento, regr
 
 ### 18.8 Dificuldade e estrelas 📝
 
-**O que é.** No jogo livre escolhes Fácil, Normal, Difícil ou Adaptativo. Em cada nível ganhas até três estrelas: passar, passar com 10 pontos de folga em todas as metas, e passar sem abrir a Kianda.
+**O que é.** No jogo livre escolhes Fácil, Normal, Difícil ou Adaptativo. Em cada nível ganhas até três estrelas: passar, passar com 10 pontos de folga em todas as metas, e passar sem abrir o Willfredy.
 
 **Porquê.** Passar um nível deixava de haver razão para o repetir. A terceira estrela pede que uses o que aprendeste.
 

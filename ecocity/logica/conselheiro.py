@@ -1,4 +1,4 @@
-"""A Kianda: percebe a cidade, deduz o que está mal e explica cada conselho."""
+"""O Willfredy: percebe a cidade, deduz o que está mal e explica cada conselho."""
 
 import re
 from collections import defaultdict
@@ -50,7 +50,7 @@ def _contrair(frase: str) -> str:
 
 @dataclass(frozen=True)
 class Parecer:
-    """O que a Kianda pensa de uma cidade num momento."""
+    """O que o Willfredy pensa de uma cidade num momento."""
 
     estado: Estado
     jogador: int

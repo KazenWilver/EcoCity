@@ -35,7 +35,7 @@ RESTRICOES = {
     "orcamento": (150, 108, 10),
 }
 
-# Conselhos da Kianda.
+# Conselhos do Willfredy.
 GRAUS = {
     "Urgente": RECUSA,
     "Evita": (214, 160, 255),

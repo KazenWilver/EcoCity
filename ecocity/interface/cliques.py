@@ -2,9 +2,9 @@
 
 from ecocity.interface import (
     comandos,
+    conselheiro,
     inicio,
     janelas,
-    kianda,
 )
 from ecocity.interface.conversa import POR_PAGINA, Conversa
 from ecocity.interface.disposicao import (
@@ -83,7 +83,7 @@ class Cliques:
             elif self.sessao.planeamento:
                 self.sessao.alternar_plano()
             elif self.sessao.conversa:
-                self.sessao.recuar_kianda()
+                self.sessao.recuar_conselheiro()
             elif self.sessao.ver_estilo:
                 self.sessao.alternar_estilo()
             else:
@@ -96,7 +96,7 @@ class Cliques:
         elif (i := self._linha_do_plano_em(posicao)) is not None:
             self.sessao.planeamento.focar(i)
         elif self.sessao.conversa and RAIO_X.collidepoint(posicao):
-            self._clicar_na_kianda(self.sessao.conversa, posicao)
+            self._clicar_no_conselheiro(self.sessao.conversa, posicao)
         elif not self.disposicao.tapado(posicao):
             self._agarrado = posicao  # decide-se ao largar
 
@@ -175,7 +175,7 @@ class Cliques:
         linhas = range(len(plano.tipos)) if plano else ()
         return next((i for i in linhas if linha_do_plano(i).collidepoint(posicao)), None)
 
-    def _clicar_na_kianda(self, conversa: Conversa, posicao: tuple[int, int]) -> None:
+    def _clicar_no_conselheiro(self, conversa: Conversa, posicao: tuple[int, int]) -> None:
         if SEGUINTE.collidepoint(posicao):
             conversa.seguinte()
         elif not conversa.abertos:
@@ -183,7 +183,7 @@ class Cliques:
                 if linha_do_conselho(i).collidepoint(posicao):
                     conversa.abrir_conselho(i)
         else:
-            for linha in kianda.linhas_do_porque(conversa):
+            for linha in conselheiro.linhas_do_porque(conversa):
                 if linha.rect.collidepoint(posicao):
                     conversa.aprofundar(linha.facto)
                     return

@@ -1,9 +1,9 @@
 from dataclasses import replace
 
 from ecocity.interface.conversa import POR_PAGINA, Conversa
-from ecocity.interface.sessao import KIANDA, PLANEAR, Sessao
+from ecocity.interface.sessao import CONSELHEIRO, PLANEAR, Sessao
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.logica.termos import facto
 from testes.fabrica import REGRAS, habitada, montar
 
@@ -94,23 +94,23 @@ def test_paginas_quando_ha_muitos_conselhos():
 
 def test_so_um_painel_aberto_de_cada_vez():
     sessao = nova_sessao()
-    sessao.escolher(KIANDA)
+    sessao.escolher(CONSELHEIRO)
     assert sessao.conversa
     sessao.escolher(PLANEAR)
     assert sessao.planeamento and not sessao.conversa
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert sessao.conversa and not sessao.planeamento
     sessao.alternar_pesquisa()
     assert sessao.ver_pesquisa and not sessao.conversa
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert not sessao.ver_pesquisa
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert sessao.conversa is None
 
 
 def test_seguir_o_conselho_muda_a_conversa():
     sessao = nova_sessao()
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert [c.tipo for c in sessao.conversa.parecer.conselhos] == ["habitacao"]
     sessao.escolher("habitacao")
     sessao.clicar_casa(B)
@@ -120,10 +120,10 @@ def test_seguir_o_conselho_muda_a_conversa():
 
 def test_a_conversa_fecha_no_fim_da_partida():
     sessao = nova_sessao()
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     while not sessao.acabou:
         sessao.escolher("poupar")
         sessao.passar_tempo(700)
     assert sessao.conversa is None
-    sessao.alternar_kianda()
+    sessao.alternar_conselheiro()
     assert sessao.conversa is None

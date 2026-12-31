@@ -6,7 +6,7 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Poupar, aplicar_accao
 from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.eventos import PRIMEIRO, Evento, anunciados, conhecidos, marcar
@@ -96,7 +96,7 @@ def test_a_ia_nao_espreita_a_agenda():
         assert a.analise == b.analise
 
 
-def test_a_kianda_avisa_um_turno_antes_e_so_se_nao_houver_sobra():
+def test_o_conselheiro_avisa_um_turno_antes_e_so_se_nao_houver_sobra():
     base = carregar_base(REGRAS)
     casas = [("habitacao", (x, 5)) for x in (3, 4, 5, 6)]
     justa = habitada([*casas, ("eta", (7, 4)), ("central_gasoleo", (0, 0))], turno=5)

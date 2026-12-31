@@ -7,7 +7,7 @@ from functools import cached_property
 from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.modelo import EstiloPrevisto
 from ecocity.aprendizagem.situacao import Situacao
-from ecocity.logica.conselheira import Conselho, Parecer
+from ecocity.logica.conselheiro import Conselho, Parecer
 from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Obra, planear_obra
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.mapa import Casa

@@ -5,7 +5,7 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.agentes.cidadao import Opcao
-from ecocity.interface import estilo, kianda, raio_x, sprites, tema, tinta
+from ecocity.interface import conselheiro, estilo, raio_x, sprites, tema, tinta
 from ecocity.interface.disposicao import (
     AJUDA,
     ESTILO,
@@ -413,15 +413,15 @@ def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
 
 
 def painel(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
-    """Ficha do cidadão, "Onde construir?" (F3), Kianda (F4), estilo (F5), pesquisa (F2), Raio-X."""
+    """Ficha do cidadão, "Onde construir?" (F3), conselhos (F4), estilo (F5), pesquisa (F2)."""
     if ficha := sessao.ficha():
         _ficha(ecra, sessao, ficha)
     elif sessao.planeamento:
         _plano(ecra, sessao.planeamento)
     elif sessao.conversa and sessao.conversa.abertos:
-        kianda.porque(ecra, sessao.conversa, rato)
+        conselheiro.porque(ecra, sessao.conversa, rato)
     elif sessao.conversa:
-        kianda.conselhos(ecra, sessao, rato)
+        conselheiro.conselhos(ecra, sessao, rato)
     elif sessao.ver_estilo:
         estilo.desenhar(ecra, sessao)
     elif sessao.ver_pesquisa:

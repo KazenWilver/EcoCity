@@ -11,7 +11,7 @@ class Abertos:
     """A parte de ``Sessao`` que só muda o que se vê."""
 
     def _fechar_paineis(self) -> None:
-        """A ficha, o plano, a Kianda e a pesquisa usam o mesmo espaço: só um de cada vez."""
+        """A ficha, o plano, o Willfredy e a pesquisa usam o mesmo espaço: só um de cada vez."""
         self.seguido = self.planeamento = self.conversa = self.revista = None
         self.ver_pesquisa = self.ver_estilo = False
 
@@ -47,8 +47,8 @@ class Abertos:
         if abrir:
             self.planeamento = Planeamento(self.estado, HUMANO)
 
-    def alternar_kianda(self) -> None:
-        """Abre ou fecha a conversa com a Kianda. Não muda a partida."""
+    def alternar_conselheiro(self) -> None:
+        """Abre ou fecha a conversa com o Willfredy. Não muda a partida."""
         if self.demo:
             return
         aberta = self.conversa and not self.conversa.do_rival
@@ -56,13 +56,13 @@ class Abertos:
         self._fechar_paineis()
         if abrir:
             self.conversa = Conversa(self.parecer)
-            self.kianda_usada = True
+            self.conselheiro_usado = True
             self._ver_guia()
 
     def fechar_guia(self) -> None:
         self.guia.fechado = True
 
-    def recuar_kianda(self) -> None:
+    def recuar_conselheiro(self) -> None:
         """Volta um "Porquê?" atrás. Se já estava na lista, fecha a conversa."""
         if self.conversa and not self.conversa.recuar():
             self.conversa = None

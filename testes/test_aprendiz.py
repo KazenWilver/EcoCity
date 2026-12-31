@@ -21,7 +21,7 @@ from ecocity.aprendizagem.ambiente import CidadeEnv
 from ecocity.aprendizagem.qlearning import Tabela, viver
 from ecocity.aprendizagem.situacao import QUANTAS, RESPOSTAS, Situacao, resumir
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Construir, Melhorar, Poupar, accoes_legais
 from ecocity.nucleo.estado import Cidade
 from ecocity.nucleo.indicadores import ids

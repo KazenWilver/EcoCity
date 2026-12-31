@@ -19,7 +19,7 @@ MELHORAR = "melhorar"
 NO_QUE_HA = (MELHORAR, DEMOLIR)  # escolhem-se edifícios que já existem
 POUPAR = "poupar"
 PLANEAR = "planear"
-KIANDA = "kianda"
+CONSELHEIRO = "conselheiro"
 
 
 @dataclass(frozen=True)

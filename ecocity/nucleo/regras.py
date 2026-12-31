@@ -152,7 +152,7 @@ def _validar_csp(csp: dict, regras: Regras) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} só aceita {opcoes}, não {estranhos.pop()!r}")
 
 
-# Limites da percepção da Kianda: o menor e o maior valor que fazem sentido.
+# Limites da percepção do Willfredy: o menor e o maior valor que fazem sentido.
 LIMIARES = {
     "ar_fraco": (0, 100),
     "poluicao_alta": (0, inf),

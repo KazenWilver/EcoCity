@@ -73,7 +73,7 @@ class Vista:
 
     @property
     def _painel_a_vista(self) -> bool:
-        """Uma ficha, um plano ou a Kianda abrem o painel, mesmo que esteja escondido."""
+        """Uma ficha, um plano ou o Willfredy abrem o painel, mesmo que esteja escondido."""
         sessao = self.sessao
         aberto = sessao.planeamento or sessao.algum_painel_aberto or sessao.guia_a_vista
         return bool(self.paineis or aberto)

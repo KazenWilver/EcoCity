@@ -5,7 +5,7 @@ from time import perf_counter
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
 from ecocity.logica.conhecimento import MELHORA, Base
-from ecocity.logica.conselheira import Parecer, aconselhar
+from ecocity.logica.conselheiro import Parecer, aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 

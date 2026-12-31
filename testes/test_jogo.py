@@ -133,7 +133,7 @@ def test_em_equipa_ninguem_se_chama_rival(app, ecra):
 # O guia
 
 
-def test_o_guia_acompanha_a_cidade_e_acaba_na_kianda(app, ecra):
+def test_o_guia_acompanha_a_cidade_e_acaba_no_conselheiro(app, ecra):
     comecar_nivel(app, 0)
     sessao, vistos = app.sessao, []
     for tipo in ("habitacao", "parque_solar", "eta", "comercio"):
@@ -146,8 +146,8 @@ def test_o_guia_acompanha_a_cidade_e_acaba_na_kianda(app, ecra):
         clicar(app, app.disposicao.rect_casa(casa).center)
         app.passar_tempo(5000)
     assert vistos == sorted(set(vistos))
-    assert sessao.guia.passo.botao == "kianda"
-    clicar(app, app.disposicao.botoes["kianda"].center)
+    assert sessao.guia.passo.botao == "conselheiro"
+    clicar(app, app.disposicao.botoes["conselheiro"].center)
     assert not sessao.guia_a_vista  # a conversa ocupa o lugar
     tecla(app, pygame.K_ESCAPE)
     assert sessao.guia_a_vista
@@ -157,7 +157,7 @@ def test_o_guia_acompanha_a_cidade_e_acaba_na_kianda(app, ecra):
     assert sessao.raio_x_a_vista
 
 
-def test_quem_segue_o_guia_e_depois_a_kianda_passa_o_nivel(app):
+def test_quem_segue_o_guia_e_depois_o_conselheiro_passa_o_nivel(app):
     comecar_nivel(app, 0)
     sessao = app.sessao
     for tipo in ("habitacao", "parque_solar", "eta", "comercio"):
@@ -370,7 +370,7 @@ LETRAS = {
     "rio": tema.RIO_TEXTO,
     "cidade 1": tema.JOGADORES[0],
     "cidade 2": tema.JOGADORES[1],
-    **{f"Kianda: {grau}": cor for grau, cor in tema.GRAUS.items()},
+    **{f"Willfredy: {grau}": cor for grau, cor in tema.GRAUS.items()},
 }
 
 

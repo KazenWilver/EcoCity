@@ -9,7 +9,7 @@ from ecocity.agentes.presidentes import AGENTES, SEM_TREINO, criar
 from ecocity.agentes.rival import proveito, valor_do_dinheiro, vantagem
 from ecocity.agentes.sitios import Sitios
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Construir, Demolir, Poupar, accoes_legais, aplicar_accao
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Cidade

@@ -15,7 +15,7 @@ from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.historico import Historico
 from ecocity.aprendizagem.modelo import EstiloPrevisto, Modelo
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Accao, Poupar, aplicar_accao
 from ecocity.nucleo.ambiente import rio_no_fim
 from ecocity.nucleo.estado import Estado

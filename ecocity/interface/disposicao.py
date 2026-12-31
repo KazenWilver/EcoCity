@@ -8,7 +8,7 @@ from pygame import Rect
 
 from ecocity.interface import tinta
 from ecocity.interface.camara import Camara
-from ecocity.interface.sessao import DEMOLIR, KIANDA, MELHORAR, PLANEAR, POUPAR
+from ecocity.interface.sessao import CONSELHEIRO, DEMOLIR, MELHORAR, PLANEAR, POUPAR
 from ecocity.nucleo.mapa import Casa, Mapa
 from ecocity.nucleo.regras import Regras
 
@@ -73,7 +73,7 @@ def linha_do_plano(i: int) -> Rect:
 
 
 def linha_do_conselho(i: int) -> Rect:
-    """Linha do conselho ``i`` no painel da Kianda."""
+    """Linha do conselho ``i`` no painel do Willfredy."""
     return Rect(RAIO_X.x + 8, RAIO_X.y + 38 + 22 * i, RAIO_X.w - 16, 21)
 
 
@@ -86,7 +86,7 @@ class Disposicao:
     """O menu, que depende do catálogo de edifícios, e o mapa, visto pela câmara."""
 
     def __init__(self, regras: Regras):
-        escolhas = [*regras.edificios, PLANEAR, KIANDA, MELHORAR, DEMOLIR, POUPAR]
+        escolhas = [*regras.edificios, PLANEAR, CONSELHEIRO, MELHORAR, DEMOLIR, POUPAR]
         passo = 1248 / len(escolhas)
         base = MENU.y  # a janela pode já não ter 720 de altura
         MENU.y = next(y for rect, (_, y), _ in _presas if rect is MENU)

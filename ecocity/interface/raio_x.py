@@ -7,8 +7,8 @@ from ecocity.agentes.registo import RegistoDecisao
 from ecocity.agentes.rival import DERROTA
 from ecocity.aprendizagem.situacao import QUANTAS
 from ecocity.interface import tema, tinta
+from ecocity.interface.conselheiro import GRAUS
 from ecocity.interface.disposicao import ANTERIOR, PORQUE, PROXIMA, RAIO_X, linha_da_candidata
-from ecocity.interface.kianda import GRAUS
 from ecocity.interface.sessao import Jogada, Sessao
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
 from ecocity.nucleo.mapa import Casa

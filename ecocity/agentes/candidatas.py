@@ -8,7 +8,7 @@ from ecocity.agentes.sitios import Sitios
 from ecocity.csp.plano_urbano import montar
 from ecocity.csp.resolvedor import resolver
 from ecocity.logica.conhecimento import EVITA, Base
-from ecocity.logica.conselheira import Parecer, aconselhar
+from ecocity.logica.conselheiro import Parecer, aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 

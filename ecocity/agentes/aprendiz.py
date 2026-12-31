@@ -12,7 +12,7 @@ from ecocity.aprendizagem.qlearning import Tabela
 from ecocity.aprendizagem.situacao import QUANTAS, RESPOSTAS, resumir
 from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
-from ecocity.logica.conselheira import Parecer, aconselhar
+from ecocity.logica.conselheiro import Parecer, aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 

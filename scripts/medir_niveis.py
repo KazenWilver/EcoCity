@@ -51,7 +51,7 @@ def _jogo():
 
 
 def criar_jogador(quem: str, base, estilos: list[str], semente: int) -> Agente:
-    """A pessoa simulada segue os conselhos da Kianda e hesita em 5 % a 30 % das jogadas."""
+    """A pessoa simulada segue os conselhos do Willfredy e hesita em 5 % a 30 % das jogadas."""
     if quem == PESSOA:
         return FAMILIAS["gosto"](EQUILIBRADO, base, f"pessoa-{semente}")
     if quem == NORMAL:

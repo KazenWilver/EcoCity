@@ -24,9 +24,9 @@ from ecocity.interface.abertos import Abertos
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.demonstracao import Demonstracao
 from ecocity.interface.fichas import (
+    CONSELHEIRO,
     DEMOLIR,
     HUMANO,
-    KIANDA,
     MELHORAR,
     NO_QUE_HA,
     PLANEAR,
@@ -46,7 +46,7 @@ from ecocity.interface.guia import Guia
 from ecocity.interface.nomes import CONTRA_O_RIVAL, EM_EQUIPA, METAS, NOMES, nomes_da_demonstracao
 from ecocity.interface.planeamento import Planeamento
 from ecocity.logica.conhecimento import carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import (
     Accao,
     AccaoIlegal,
@@ -173,7 +173,7 @@ class Sessao(Abertos):
         self.acompanhamento: Acompanhamento | None = None
         if not self.demo and not self.estudo:
             self.acompanhamento = Acompanhamento(
-                self.regras, self.base, HUMANO, self.modelo, perfil, self.nivel
+                self.regras, self.base, HUMANO, self.modelo, perfil, self.nivel, self.rival_adapta
             )
         modelo = self.modelo if self.acompanhamento else None
         self.presidentes = tuple(
@@ -187,7 +187,7 @@ class Sessao(Abertos):
         if self.nivel and self.nivel.equipa:
             self.nomes = EM_EQUIPA
         self.guia = Guia() if self.nivel and self.nivel.guia else None
-        self.kianda_usada = False
+        self.conselheiro_usado = False
         self._pensamento: Future[tuple[RegistoDecisao, Agente]] | None = None
         if self.demo:
             self.demo.em_pausa = False
@@ -197,7 +197,7 @@ class Sessao(Abertos):
         self.novidade = ""  # quem saiu da tua cidade desde a tua última jogada
         self.seguido: Quem | None = None
         self.planeamento: Planeamento | None = None  # aberto pelo "Onde construir?"
-        self.conversa: Conversa | None = None  # aberta pela Kianda
+        self.conversa: Conversa | None = None  # aberta pelo Willfredy
         self.ver_pesquisa = self.ver_estilo = False
         if self.demo:
             self._mudar(cenario_sorteado(self.regras, self.semente))
@@ -344,6 +344,12 @@ class Sessao(Abertos):
         return estudo.ADVERSARIO if self.estudo else self.rival
 
     @property
+    def rival_adapta(self) -> bool:
+        """Se o rival muda de força a meio da partida. Só o Minimax muda, se o nível deixar."""
+        fixa = self.nivel is not None and bool(self.nivel.forca)
+        return self.adversario == "minimax" and not fixa
+
+    @property
     def acabou(self) -> bool:
         return self.estado.resultado is not None
 
@@ -399,7 +405,7 @@ class Sessao(Abertos):
         """Diz se há pelo menos uma casa onde a escolha é permitida agora."""
         if not self.vez_do_humano:
             return False
-        if escolha in (POUPAR, PLANEAR, KIANDA):
+        if escolha in (POUPAR, PLANEAR, CONSELHEIRO):
             return True
         if self.planeamento and escolha not in NO_QUE_HA:
             return not self.planeamento.cheio
@@ -489,8 +495,8 @@ class Sessao(Abertos):
             self._jogar(Poupar())
         elif escolha == PLANEAR:
             self.alternar_plano()
-        elif escolha == KIANDA:
-            self.alternar_kianda()
+        elif escolha == CONSELHEIRO:
+            self.alternar_conselheiro()
         elif self.planeamento and escolha not in NO_QUE_HA:
             self._juntar_ao_plano(self.planeamento, escolha)
         elif self.disponivel(escolha):

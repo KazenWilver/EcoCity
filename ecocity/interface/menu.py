@@ -4,7 +4,7 @@ import pygame
 
 from ecocity.interface import sprites, tema, tinta
 from ecocity.interface.disposicao import MENSAGEM, Disposicao
-from ecocity.interface.sessao import DEMOLIR, HUMANO, KIANDA, MELHORAR, PLANEAR, POUPAR, Sessao
+from ecocity.interface.sessao import CONSELHEIRO, DEMOLIR, HUMANO, MELHORAR, PLANEAR, POUPAR, Sessao
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import TipoEdificio
 
@@ -22,8 +22,8 @@ def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
         return "Poupar", "passar"
     if escolha == PLANEAR:
         return "Onde construir?", "F3"
-    if escolha == KIANDA:
-        return "Kianda", "F4"
+    if escolha == CONSELHEIRO:
+        return "Willfredy", "F4"
     tipo = sessao.regras.edificios[escolha]
     return tipo.nome, f"{tipo.custo}"
 
@@ -31,8 +31,8 @@ def _rotulo(sessao: Sessao, escolha: str) -> tuple[str, str]:
 def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato) -> None:
     for escolha, rect in disposicao.botoes.items():
         activo = sessao.disponivel(escolha)
-        kianda = sessao.conversa and not sessao.conversa.do_rival
-        aberto = {PLANEAR: sessao.planeamento, KIANDA: kianda}.get(escolha)
+        conselheiro = sessao.conversa and not sessao.conversa.do_rival
+        aberto = {PLANEAR: sessao.planeamento, CONSELHEIRO: conselheiro}.get(escolha)
         escolhido = sessao.escolha == escolha or bool(aberto)
         pedido = activo and sessao.guia_a_vista and sessao.guia.passo.botao == escolha
         realce = escolhido or (activo and rect.collidepoint(rato))
@@ -56,7 +56,7 @@ def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato)
         cor = tema.DESTAQUE if activo else tema.TEXTO_FRACO
         base = (rect.centerx, rect.bottom - 6)
         tema.escrever(ecra, custo, base, 14, cor, True, "midbottom")
-        if escolha == KIANDA and sessao.parecer.urgentes:
+        if escolha == CONSELHEIRO and sessao.parecer.urgentes:
             centro = (rect.right - 14, rect.y + 14)
             tinta.circle(ecra, tema.RECUSA, centro, 10)
             quantos = str(sessao.parecer.urgentes)
@@ -115,8 +115,8 @@ def dica_edificio(sessao: Sessao, escolha: str) -> list[str]:
     if escolha == PLANEAR:
         maximo = sessao.regras["csp"]["max_edificios"]
         return ["Onde construir?", f"Escolhe até {maximo} edifícios.", "Vês onde cabem todos."]
-    if escolha == KIANDA:
-        linhas = ["Kianda, a conselheira", "Diz o que está mal e porquê."]
+    if escolha == CONSELHEIRO:
+        linhas = ["Willfredy, o conselheiro", "Diz o que está mal e porquê."]
         if urgentes := sessao.parecer.urgentes:
             linhas.append(f"Há {urgentes} coisa{'s' if urgentes > 1 else ''} a pedir urgência.")
         return linhas

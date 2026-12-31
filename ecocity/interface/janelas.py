@@ -117,7 +117,7 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         (
             "Para começar",
             "Sem habitações ninguém vive na cidade, e o IDS fica a zero. "
-            "Se não souberes o que fazer, pergunta à Kianda (F4).",
+            "Se não souberes o que fazer, pergunta ao Willfredy (F4).",
         ),
         (
             "Para ver a cidade",

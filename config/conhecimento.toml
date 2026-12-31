@@ -1,4 +1,4 @@
-# Base de conhecimento da Kianda. Ver docs/DECISOES.md, secção 11.
+# Base de conhecimento do Willfredy. Ver docs/DECISOES.md, secção 11.
 #
 # Uma regra:  nome = "Premissa(x) e Premissa(x, y) => Conclusao(y)"
 #   - uma só letra minúscula é uma variável; tudo o resto é um nome fixo

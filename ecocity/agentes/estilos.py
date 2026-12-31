@@ -12,7 +12,7 @@ from ecocity.agentes.cidadao import bairros
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
 from ecocity.logica.conhecimento import MELHORA, Base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar, aplicar_accao
 from ecocity.nucleo.ambiente import poluicao_da_cidade
 from ecocity.nucleo.estado import Estado
@@ -78,7 +78,7 @@ class JogadorDeEstilo(Agente):
         return estado.regras["estilos"][self.estilo]["favoritos"]
 
     def _pedir_conselho(self, estado: Estado, sitios: Sitios) -> Accao:
-        """O primeiro conselho da Kianda que se consegue pagar."""
+        """O primeiro conselho do Willfredy que se consegue pagar."""
         for conselho in aconselhar(estado, estado.jogador, self.base).a_seguir:
             fazer = self._melhorar if conselho.grau == MELHORA else self._construir
             if obra := fazer(conselho.tipo, sitios):

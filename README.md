@@ -12,7 +12,7 @@ Parte 12 de 13: auditoria e mundo visual. Falta o relatório e a entrega. O jogo
 
 - **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
 - **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
-- **Lógica:** a Kianda deduz o que está mal na cidade, aconselha e explica porquê.
+- **Lógica:** o Willfredy deduz o que está mal na cidade, aconselha e explica porquê.
 - **Rival:** usa a lógica, o CSP, o Minimax e o A\*. O Raio-X mostra como chegou a cada jogada.
 - **Aprendizagem:** um modelo reconhece o teu estilo, e o desafio e as missões ajustam-se a ti. Outro rival aprendeu a jogar sozinho, com Q-learning.
 
@@ -36,7 +36,7 @@ No início escolhes um nível, um jogo livre contra um de cinco agentes, em cida
 
 Arrasta o mapa, ou usa W, A, S e D, para ver outro sítio. A roda do rato aproxima e afasta. C mostra a tua cidade, R a do rival, T as duas, e Tab esconde os painéis.
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 troca entre ecrã inteiro e janela e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta ao Willfredy, F5 mostra o teu estilo, o desafio e a missão, F11 troca entre ecrã inteiro e janela e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
 
 Para criar a pasta do jogo para Windows, em `dist/EcoCity`, que corre sem Python:
 
@@ -82,7 +82,7 @@ Para medir as técnicas de satisfação de restrições:
 .venv\Scripts\python -m scripts.comparar_csp
 ```
 
-Para medir as regras da Kianda e pôr os conselhos à prova:
+Para medir as regras do Willfredy e pôr os conselhos à prova:
 
 ```powershell
 .venv\Scripts\python -m scripts.medir_logica
@@ -141,7 +141,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | Pasta | Conteúdo |
 |---|---|
 | `ecocity/` | Código do jogo, um subpacote por módulo |
-| `config/` | Regras do jogo (`jogo.toml`), níveis (`niveis.toml`), parâmetros da IA (`ia.toml`), regras da Kianda (`conhecimento.toml`) e janela (`interface.toml`) |
+| `config/` | Regras do jogo (`jogo.toml`), níveis (`niveis.toml`), parâmetros da IA (`ia.toml`), regras do Willfredy (`conhecimento.toml`) e janela (`interface.toml`) |
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
@@ -155,7 +155,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | Agentes | Cidadãos com necessidades diferentes e presidente rival |
 | Pesquisa | BFS, DFS, UCS, Gulosa e A\* nos caminhos; Minimax nas decisões do rival |
 | CSP | Localização dos edifícios e mundo do nível 5 |
-| Lógica | Conselheira que deduz problemas e explica porquê |
+| Lógica | Conselheiro que deduz problemas e explica porquê |
 | Aprendizagem | Classificação do estilo do jogador e rival com Q-learning |
 
 ## Documentação

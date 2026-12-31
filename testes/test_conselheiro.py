@@ -16,7 +16,7 @@ from ecocity.logica.conhecimento import (
     carregar_base,
     ler_base,
 )
-from ecocity.logica.conselheira import Parecer, Porque, aconselhar
+from ecocity.logica.conselheiro import Parecer, Porque, aconselhar
 from ecocity.logica.percepcao import PREDICADOS, nomes_fixos
 from ecocity.logica.termos import facto
 from ecocity.nucleo.regras import Regras

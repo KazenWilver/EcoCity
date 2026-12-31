@@ -1,4 +1,4 @@
-"""Os sensores da Kianda: transformam os números de uma cidade em factos."""
+"""Os sensores do Willfredy: transformam os números de uma cidade em factos."""
 
 from ecocity.agentes.cidadao import Bairros, bairros
 from ecocity.logica.termos import Atomo, facto

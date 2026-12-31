@@ -12,7 +12,7 @@ from time import perf_counter
 from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.reactivo import Reactivo
 from ecocity.logica.conhecimento import Base, carregar_base
-from ecocity.logica.conselheira import aconselhar
+from ecocity.logica.conselheiro import aconselhar
 from ecocity.nucleo.indicadores import ids
 from ecocity.nucleo.partida import Presidente, jogar
 from ecocity.nucleo.regras import Regras, carregar_regras
@@ -64,7 +64,7 @@ def _por_a_prova(regras: Regras, base: Base, partidas: int, semente: int) -> Non
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    leitor = argparse.ArgumentParser(description="Mede as regras da Kianda.")
+    leitor = argparse.ArgumentParser(description="Mede as regras do Willfredy.")
     leitor.add_argument("--partidas", type=int, default=30)
     leitor.add_argument("--semente", type=int, default=1)
     opcoes = leitor.parse_args()

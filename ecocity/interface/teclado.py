@@ -55,7 +55,7 @@ class Teclado:
         elif tecla == pygame.K_F3:
             self.sessao.alternar_plano()
         elif tecla == pygame.K_F4:
-            self.sessao.alternar_kianda()
+            self.sessao.alternar_conselheiro()
         elif tecla == pygame.K_F5:
             self.sessao.alternar_estilo()
         elif tecla == pygame.K_ESCAPE:
@@ -88,7 +88,7 @@ class Teclado:
             if self.sessao.ver_estilo:
                 self.sessao.alternar_estilo()
             elif self.sessao.conversa:
-                self.sessao.recuar_kianda()
+                self.sessao.recuar_conselheiro()
             elif self.sessao.a_rever:
                 self.sessao.ver_agora()
             self.sessao.seguir(None)

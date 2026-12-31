@@ -32,7 +32,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 - **Modos:** humano contra o computador, computador contra computador, e cooperativo (humano e IA juntos).
 - **Duração:** 20 turnos por jogador, com uma acção em cada turno.
 - **Cenário:** cidade fictícia inspirada na costa angolana: rio, mangal, época seca (cacimbo), paragens de candongueiro.
-- **Conselheira:** a Kianda, inspirada no espírito das águas da tradição de Luanda. Explica por que razão algo corre mal.
+- **Conselheiro:** o Willfredy, com o nome do autor do projecto. Explica por que razão algo corre mal.
 - **Competência que ensina:** pensamento sistémico, isto é, perceber que habitação, energia, água, transportes e ambiente dependem uns dos outros. Liga ao ODS 11 (cidades sustentáveis).
 
 **O que o torna diferente:**
@@ -55,7 +55,7 @@ Este documento diz o que vamos construir, porquê, por que ordem e como sabemos 
 |---|---|---|:-:|
 | R1 | Jogo digital funcional e interactivo | Jogo completo em Pygame | 1, 2, 10 |
 | R2 | Desafios progressivos, níveis, pontuação | 5 níveis e índice IDS | 1, 10 |
-| R3 | Objectivo educativo | Equilíbrio urbano, explicado pela Kianda | 6, 10 |
+| R3 | Objectivo educativo | Equilíbrio urbano, explicado pelo Willfredy | 6, 10 |
 | R4 | Agentes inteligentes | Cidadãos autónomos e presidente rival | 4, 7 |
 | R5 | Algoritmo de pesquisa | BFS, DFS, UCS, Gulosa, A\*, Minimax | 3, 7 |
 | R6 | CSP com variáveis, domínios e restrições | Plano urbano do rival e geração de níveis | 5 |
@@ -298,7 +298,7 @@ R5  Defice(agua, d) ∧ RioDegradado(rio)          → Recomenda(parque, rio)
 ```
 
 - **Meta:** 20 regras ou mais, com cadeias de 3 níveis ou mais.
-- **Dois utilizadores:** a Kianda explica ao jogador; o rival usa `Urgente` e `Recomenda` para escolher os tipos de edifício que entram no CSP.
+- **Dois utilizadores:** o Willfredy explica ao jogador; o rival usa `Urgente` e `Recomenda` para escolher os tipos de edifício que entram no CSP.
 - `Falta(parque, h)` e `Falta(clinica, h)` são factos calculados pela percepção, o que evita negação dentro do motor. (Os nomes e a R1 mudaram na Parte 6, ver `DECISOES.md`, secção 11.8.)
 
 ### 4.6 Domínio 5: aprendizagem automática
@@ -446,7 +446,7 @@ Além dos critérios próprios, **todas** as partes exigem:
 | 3 | Pesquisa de caminhos | 1 | M | `v0.3-pesquisa` |
 | 4 | Cidadãos autónomos | 3 | M | `v0.4-cidadaos` |
 | 5 | CSP: plano urbano | 3 | G | `v0.5-csp` |
-| 6 | Lógica: Kianda | 4 | G | `v0.6-logica` |
+| 6 | Lógica: Willfredy | 4 | G | `v0.6-logica` |
 | 7 | Rival e modo demonstração | 5, 6 | G | `v0.7-rival` |
 | 8 | Classificador e adaptação | 7 | G | `v0.8-aprendizagem` |
 | 9 | Q-learning | 7 | M | `v0.9-qlearning` |
@@ -552,11 +552,11 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 
 **Commits previstos:** `feat(csp): adiciona backtracking` · `feat(csp): adiciona MRV e forward checking` · `feat(csp): adiciona AC-3` · `feat(csp): modela plano urbano` · `test(csp): compara com força bruta`
 
-### Parte 6: lógica, a conselheira Kianda
+### Parte 6: lógica, o conselheiro Willfredy
 
 **Objectivo:** deduzir problemas da cidade e explicá-los.
 
-**Inclui:** factos, regras e variáveis; unificação; encadeamento para a frente; percepção que transforma números em factos; 20 regras ou mais em ficheiro próprio; árvore "Porquê?"; painel da Kianda.
+**Inclui:** factos, regras e variáveis; unificação; encadeamento para a frente; percepção que transforma números em factos; 20 regras ou mais em ficheiro próprio; árvore "Porquê?"; painel do Willfredy.
 
 **Matéria:** Cap. IV e tutorial de agentes lógicos.
 
@@ -723,7 +723,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 | 1. Jogar contra o sistema | Nível 3, com o Raio-X aberto |
 | 2. Explicar como o agente escolhe | Seguir a sequência da secção 4.1 numa jogada real |
 | 3. Alterar um parâmetro da pesquisa | Mudar `w` de 1 para 5 em `ia.toml` e comparar nós e custo; ou a profundidade do Minimax |
-| 4. Demonstrar uma restrição ou regra | Tentar pôr indústria junto a casas; mudar a distância mínima e repetir; abrir o "Porquê?" da Kianda |
+| 4. Demonstrar uma restrição ou regra | Tentar pôr indústria junto a casas; mudar a distância mínima e repetir; abrir o "Porquê?" do Willfredy |
 | 5. Mostrar o treino do modelo | Correr `treinar.py`, ver a matriz de confusão e a árvore de decisão |
 | 6. Explicar uma decisão do computador | Pausar o modo demonstração e ler o `RegistoDecisao` |
 

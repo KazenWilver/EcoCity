@@ -13,7 +13,7 @@ As imagens de `ecocity/interface/sprites/` foram feitas por nós a partir de mod
 | [City Kit (Industrial)](https://opengameart.org/content/city-kit-industrial) | 2.0 | Indústria, central a gasóleo, reciclagem |
 | [City Kit (Roads)](https://opengameart.org/content/city-kit-roads) | 2.2 | Ruas |
 | [Nature Kit](https://opengameart.org/content/nature-kit) | 2.1 | Árvores, plantas, pedras |
-| [Mini Characters](https://opengameart.org/content/mini-characters) | 2.0 | Pessoas e a Kianda |
+| [Mini Characters](https://opengameart.org/content/mini-characters) | 2.0 | Pessoas e o Willfredy |
 | [Car Kit](https://opengameart.org/content/car-kit) | 3.1 | Carros |
 | [Watercraft Kit](https://opengameart.org/content/watercraft-kit) | – | Barcos |
 
