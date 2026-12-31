@@ -680,7 +680,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] O Salvar o Rio já não se ganha sempre: a pessoa simulada passa entre 40 e 70 % (62 %)
 - [x] Modelos treinados e as sete experiências repetidas com as regras novas
 - [x] 60 imagens por segundo com os efeitos todos, e tudo legível com "menos movimento"
-- [ ] O executável passa no ensaio
+- [x] O executável passa no ensaio
 
 ### Parte 14: relatório, defesa e entrega
 
