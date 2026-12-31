@@ -29,7 +29,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
 13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
 14. [Parte 9: Q-learning](#14-parte-9-q-learning)
-15. [Resumo para rever antes da defesa](#15-resumo-para-rever-antes-da-defesa)
+15. [Parte 10: níveis, equilíbrio e acabamento](#15-parte-10-níveis-equilíbrio-e-acabamento)
+16. [Resumo para rever antes da defesa](#16-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -65,6 +66,13 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Prioridade** | A área em que o Q-learning decide construir |
 | **Recompensa** | Os pontos que o Q-learning ganha ou perde num turno |
 | **Exploração (ε)** | A probabilidade de experimentar uma prioridade ao acaso durante o treino |
+| **Nível** | Uma das partidas do jogo, com regras e objectivo próprios |
+| **Objectivo** | A nota mínima que um nível pede, além de vencer |
+| **Força** | O esforço do rival: Calmo, Normal ou Forte |
+| **Evento** | Algo que atinge as duas cidades: seca, avaria ou festa |
+| **Agenda** | Os eventos de uma partida, marcados pela semente |
+| **Bem comum** | O valor de uma equipa: a cidade mais fraca e o rio |
+| **Mundo** | A cidade começada do nível 5 |
 | **Folga** | Quantos pontos o rival aceita perder ao escolher a jogada |
 | **Perfil** | O tipo de cidadão: estudante, trabalhador, idoso ou família |
 | **Utilidade** | A nota que um cidadão dá a uma opção, de 0 a 100 |
@@ -109,7 +117,7 @@ IDS = 0,7 × média + 0,3 × o pior indicador
 
 A cidade A tem melhor média. Mesmo assim, ganha a B.
 
-**Pergunta provável.** *"Porquê 0,7 e 0,3?"* São valores de partida. Dão mais peso ao conjunto, mas uma área abandonada custa caro. Estão em `config/jogo.toml` e serão calibrados com simulações na Parte 10.
+**Pergunta provável.** *"Porquê 0,7 e 0,3?"* São valores de partida. Dão mais peso ao conjunto, mas uma área abandonada custa caro. Estão em `config/jogo.toml`. As simulações da Parte 10 não mostraram razão para os mudar (secção 15.13).
 
 ### 2.3 Uma acção por turno, com a estrada incluída ✅
 
@@ -120,7 +128,7 @@ A cidade A tem melhor média. Mesmo assim, ganha a B.
 - A estrada automática poupa trabalho aborrecido ao jogador.
 - Torna a pesquisa necessária: sem ela não se constrói nada.
 
-### 2.4 Três modos: jogador e demonstração ✅, cooperativo 📝
+### 2.4 Três modos: jogador, demonstração e cooperativo ✅
 
 | Modo | Quem joga | Porquê existe |
 |---|---|---|
@@ -170,43 +178,47 @@ Escolher uma jogada é responder a seis perguntas, por esta ordem. Cada técnica
 
 ### 3.3 Uma jogada completa
 
-Esta jogada é **real**. Para a ver no jogo: **Ver demonstração**, cidade 1 Minimax, cidade 2 Utilidade, **semente 7**. Joga até ao turno 6 e recua com a seta esquerda até à decisão da cidade 1.
+Esta jogada é **real**. Para a ver no jogo: **Ver demonstração**, cidade 1 Minimax, cidade 2 Utilidade, **semente 7**. Vê até ao turno 7 e recua com a seta esquerda até à decisão da cidade 1.
 
-Situação: turno 6. A cidade 1 tem 268 moedas. Produz 10 de energia e gasta 12.
+Situação: turno 7. A cidade 1 tem 356 moedas. Produz 10 de energia e gasta 14.
 
 **Passo 1. A lógica encontra o problema.**
 
 ```text
-Factos:    Defice(energia, d1)             porque 10 < 12
-           PodePagar(parque_solar, d1)     porque custa 160 e há 268
+Factos:    Defice(energia, d1)             porque 10 < 14
+           PodePagar(parque_solar, d1)     porque custa 160 e há 356
 Regra R9:  Defice(energia, d) ∧ PodePagar(parque_solar, d) → Recomenda(parque_solar, d)
 Conclusão: Recomenda(parque_solar, d1)
 ```
 
 A regra fala de uma cidade qualquer, `d`. O motor descobre que `d = d1` serve. Isso chama-se **unificação**.
 
-A lógica também recomenda um comércio, para duas habitações.
+A lógica também recomenda uma clínica, para duas habitações.
 
 **Passo 2. O CSP procura sítios válidos.** Põe os dois edifícios num só plano, sem violar regras:
 
 - Parque solar em (5, 7).
-- Comércio em (6, 8).
+- Clínica em (3, 10).
 
 Precisou de 2 tentativas e nunca voltou atrás.
 
-**Passo 3. O Minimax compara jogadas.** Para cada candidata, imagina a **melhor resposta do adversário** e a sua jogada seguinte. O valor é a vantagem da cidade 1 no fim.
+**Passo 3. O Minimax compara jogadas.** Para cada candidata, imagina a **melhor resposta do adversário**. O valor é a vantagem da cidade 1 depois dessa resposta.
 
-| Candidata | Se ele fizer um parque solar | Um comércio | Um parque | Pior caso |
+| Candidata | Se ele fizer um parque solar | Uma clínica | Uma habitação | Pior caso |
 |---|:-:|:-:|:-:|:-:|
-| Parque solar (5, 7) | 19,5 | 21,8 | 18,2 | **18,2** |
-| Parque solar (6, 8) | 18,9 | 21,1 | 17,5 | **17,5** |
-| Poupar | 13,8 | 16,1 | 12,5 | **12,5** |
+| Parque solar (3, 10) | 16,6 | 17,6 | 13,3 | **13,3** |
+| Parque solar (5, 7) | 16,3 | 17,3 | 13,0 | **13,0** |
+| Poupar | 11,2 | 12,2 | 8,0 | **8,0** |
 
-O pior caso é sempre a resposta com um parque, por isso é a que o painel mostra. A cidade 1 escolhe o melhor dos piores casos: **parque solar em (5, 7), 18,2**.
+O pior caso é sempre a habitação, por isso é a que o painel mostra nas duas primeiras. A cidade 1 escolhe o melhor dos piores casos: **parque solar em (3, 10), 13,3**.
 
-*Corte alfa-beta.* Em Poupar, o painel mostra "≤ 13,8" e não 12,5. A primeira resposta já dava 13,8, menos do que 18,2. Poupar já não podia ganhar, e as outras respostas ficaram por ver.
+*O plano do CSP dizia (5, 7).* O CSP garante que as duas casas são permitidas. Só o Minimax sabe qual rende mais. Por isso o painel diz "Outra casa teve melhor valor do que a do plano".
 
-**Passo 4. O A\* liga a estrada.** A casa (5, 7) já toca numa rua. Não é preciso construir mais. A jogada custa **160** moedas.
+*Corte alfa-beta.* Em Poupar, o painel mostra "≤ 11,2" e não 8,0. A primeira resposta já dava 11,2, menos do que 13,3. Poupar já não podia ganhar, e as outras respostas ficaram por ver.
+
+*Porquê 2 jogadas à frente e não 3.* O Minimax tentou a terceira, mas chegou ao limite de 250 estados a meio. Nesse caso usa a última volta que acabou.
+
+**Passo 4. O A\* liga a estrada.** A casa (3, 10) já toca numa rua. Não é preciso construir mais. A jogada custa **160** moedas.
 
 **Um exemplo com retrocesso, feito à mão.** Nesta jogada o CSP acertou à primeira. Para perceber como ele desiste, usa estes números pequenos. O rival quer colocar indústria (I), habitação (H) e parque solar (S). Há quatro casas livres em fila: 1, 2, 3 e 5. I e H ficam a 3 casas ou mais uma da outra.
 
@@ -222,19 +234,20 @@ A mesma jogada, como aparece no jogo:
 
 ```text
 ┌─ Raio-X da IA: Minimax ─────────────────────────────┐
-│ ◄ ► Turno 6, cidade 1: Parque solar (5, 7)          │
-│ Problema   Falta energia (produz 10, gasta 12)      │
+│ ◄ ► Turno 7, cidade 1: Parque solar (3, 10)         │
+│ Problema   Falta energia (produz 10, gasta 14)      │
 │            Regra R9: convém               [Porquê?] │
 │ Sítios     CSP: 2 edifícios num só plano, 2 nós,    │
 │            0 retrocessos                            │
-│            Construiu na casa do plano.              │
+│            Outra casa teve melhor valor do que a    │
+│            do plano.                                │
 │ Comparação                 Valor  Resposta esperada │
-│ Parque solar (5, 7)         18,2  Parque (16, 10)   │
-│ Habitação (6, 8)          ≤ 18,2  Parque (16, 10)   │
-│ Parque solar (6, 8)       ≤ 17,5  Parque (16, 10)   │
-│ Comércio (6, 8)           ≤ 15,0  Parque solar (15,6)│
-│ 3 jogadas à frente, 156 nós, 148 ramos cortados     │
-│ Estrada    A*: 5 nós. Já havia rua à porta.         │
+│ Parque solar (3, 10)        13,3  Habitação (14, 8) │
+│ Parque solar (5, 7)       ≤ 13,0  Habitação (14, 8) │
+│ Poupar                    ≤ 11,2  Parque solar (15,6)│
+│ Paragem (3, 10)           ≤ 10,5  Parque solar (15,6)│
+│ 2 jogadas à frente, 250 nós, 304 ramos cortados     │
+│ Estrada    A*: 10 nós. Já havia rua à porta.        │
 └─────────────────────────────────────────────────────┘
 ```
 
@@ -244,7 +257,7 @@ A mesma jogada, como aparece no jogo:
 
 **Como ler na defesa.** Lê de cima para baixo e junta as linhas com "por isso":
 
-> "Falta energia, **por isso** a regra R9 recomenda um parque solar. O CSP encontrou um sítio válido para ele e para o comércio que vem a seguir. O Minimax comparou oito jogadas e o parque solar é o que resiste melhor à resposta do adversário, **por isso** foi o escolhido."
+> "Falta energia, **por isso** a regra R9 recomenda um parque solar. O CSP encontrou sítios válidos para ele e para a clínica que vem a seguir. O Minimax comparou oito jogadas e o parque solar em (3, 10) é o que resiste melhor à resposta do adversário, **por isso** foi o escolhido."
 
 ### 3.5 Como é feito ✅
 
@@ -635,7 +648,7 @@ Medido de novo na Parte 4, já com os cidadãos:
 
 **O que mostra.** É possível ganhar bem, mas jogar ao acaso leva quase sempre à falência. As vitórias repartem-se quase por igual. A diferença de 13 cabe no acaso, por isso nenhum lado tem vantagem visível.
 
-**O que falta calibrar.** Quem joga bem acaba com cerca de 740 moedas por gastar. O fim da partida pode estar fácil demais. Fica para a Parte 10.
+**O que falta calibrar.** Quem joga bem acaba com cerca de 740 moedas por gastar. O fim da partida pode estar fácil demais. A secção 15.13 diz o que se fez.
 
 ---
 
@@ -718,7 +731,7 @@ Para jogar: `python -m ecocity`.
 
 **Teste com uma pessoa de fora.** Terminou uma partida em 46 segundos, sem ajuda e sem nenhum clique recusado. O controlo percebe-se.
 
-**O que o teste mostrou de fraco.** A pessoa não construiu nenhuma habitação. Sem moradores não há impostos, e a cidade foi à falência no turno 8. A janela inicial avisa disto, mas foi fechada em 6 segundos. O tutorial da Parte 10 tem de o ensinar a jogar.
+**O que o teste mostrou de fraco.** A pessoa não construiu nenhuma habitação. Sem moradores não há impostos, e a cidade foi à falência no turno 8. A janela inicial avisa disto, mas foi fechada em 6 segundos. Foi por isso que o nível 1 ganhou um guia (secção 15.8).
 
 ---
 
@@ -1303,7 +1316,7 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 
 **Porquê.** Uma regra com `Falta(clinca, h)` está bem escrita, mas nunca dispara. Sem aviso, só se descobria na defesa.
 
-**Exemplo.** `conhecimento.toml: R31: não existe 'clinca'. Querias dizer clinica?`
+**Exemplo.** `conhecimento.toml: R33: não existe 'clinca'. Querias dizer clinica?`
 
 **Apagar uma regra não é um engano.** Sem a R1 ninguém conclui `ArPoluido`, mas o nome tem uma frase no ficheiro, por isso é conhecido. O jogo abre, e as regras que dependiam dela não disparam.
 
@@ -1321,7 +1334,7 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 2. No turno seguinte, constrói uma habitação na casa (6, 5), duas casas à direita. Carrega em F4.
 3. A clínica está como **Urgente**. Clica nela: vês **R3, R2 e R1**, e o mapa realça a habitação e a indústria.
 4. Fecha o jogo. Em `config/conhecimento.toml`, põe um `#` antes da R1. Repete: a clínica passa de "Urgente" a "Convém", só porque lá vive um idoso.
-5. Tira o `#` e acrescenta, por baixo da R30: `R31 = "RiscoSaude(h) => Urgente(parque, h)"`. Repete: agora o parque também é urgente.
+5. Tira o `#` e acrescenta, por baixo da R32: `R33 = "RiscoSaude(h) => Urgente(parque, h)"`. Repete: agora o parque também é urgente.
 
 As casas contam-se a partir de 0, e o "Porquê?" mostra-as assim. Um teste repete estes passos com 10 sorteios diferentes do rival.
 
@@ -1475,7 +1488,7 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 **Aproximadas, só durante a pesquisa:**
 - O trajecto de um cidadão não se procura com A\*. Supõe-se uma rua a direito: distância × custo médio de um passo nas duas pontas. Conta se há uma paragem perto.
-- Os eventos ao acaso, que chegam na Parte 10, ficam de fora.
+- Os eventos só entram nas contas depois de anunciados (secção 15.3).
 
 **Exacta.** Os cidadãos só voltam a decidir se mudou algo de que dependem. Antes, faziam as mesmas contas cerca de 8 vezes por turno. Os resultados do jogo são iguais até à última casa decimal.
 
@@ -1521,14 +1534,14 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 | Quem | Contra | Vence | Margem de erro (95 %) | IDS médio |
 |---|---|:-:|:-:|:-:|
-| Minimax | Aleatório | **100 %** | 98,1 a 100 | 92,2 contra 20,8 |
-| Minimax | Reactivo | **92 %** | 87,4 a 95,0 | 93,6 contra 89,5 |
-| Minimax | Utilidade | **70 %** | 63,3 a 75,9 | 93,8 contra 92,4 |
-| Utilidade | Reactivo | **87,5 %** | 82,2 a 91,4 | 92,4 contra 89,7 |
+| Minimax | Aleatório | **100 %** | 98,1 a 100 | 91,9 contra 21,1 |
+| Minimax | Reactivo | **93 %** | 88,6 a 95,8 | 93,5 contra 89,6 |
+| Minimax | Utilidade | **64 %** | 57,1 a 70,3 | 93,5 contra 92,7 |
+| Utilidade | Reactivo | **89,5 %** | 84,5 a 93,0 | 92,6 contra 89,7 |
 
-**Como ler.** Cada ideia nova ganha à anterior. Contra o Utilidade a diferença no IDS é pequena (1,3 pontos): os dois jogam bem, e olhar em frente só decide as partidas renhidas.
+**Como ler.** Cada ideia nova ganha à anterior. Contra o Utilidade a diferença no IDS é pequena (0,8 pontos): os dois jogam bem, e olhar em frente só decide as partidas renhidas.
 
-**O preço de responder a tempo.** Com um limite de 1500 estados, o Minimax vencia o Utilidade em 78 %. Mas uma jogada chegou a demorar mais de 2 segundos. Com 250 vence 70 % e responde a tempo.
+**O preço de responder a tempo.** Antes da correcção da secção 15.7, com um limite de 1500 estados o Minimax vencia o Utilidade em 78 %, e com 250 em 70 %. Mas com 1500 uma jogada chegou a demorar mais de 2 segundos. Ficou 250. Depois da correcção vence 64 %. As margens de erro dos dois resultados tocam-se, por isso a descida pode ser acaso.
 
 **Cortes alfa-beta**, em 200 cidades. O valor da jogada foi igual nas 200.
 
@@ -1536,7 +1549,7 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 |:-:|:-:|:-:|:-:|
 | 1 | 8 | 8 | 0 % |
 | 2 | 78 | 35 | 55 % |
-| 3 | 647 | 190 | 71 % |
+| 3 | 647 | 186 | 71 % |
 
 **Jogo do galo**, desde o tabuleiro vazio: 43 347 estados com cortes, contra 1 290 105 sem. Nunca perde.
 
@@ -1544,7 +1557,7 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 **Para repetir:** `python -m scripts.torneio minimax utilidade --sementes 100` e `python -m scripts.medir_minimax --cidades 200`.
 
-**Pergunta provável.** *"Porque é que o Minimax só vence 70 % ao Utilidade?"* As cidades tocam-se pouco, por isso a melhor jogada para a minha cidade é quase sempre a melhor contra o adversário. O Minimax só ganha vantagem quando uma construção prepara outra.
+**Pergunta provável.** *"Porque é que o Minimax só vence 64 % ao Utilidade?"* As cidades tocam-se pouco, por isso a melhor jogada para a minha cidade é quase sempre a melhor contra o adversário. O Minimax só ganha vantagem quando uma construção prepara outra.
 
 ---
 
@@ -1694,30 +1707,30 @@ As diferenças são quase todas sorte das partidas. Nas da medição 5, o modelo
 
 **O que corrigimos.** A primeira curva juntava também partidas que já começavam com edifícios. Pedia 20 pontos no turno 1, quando o normal é 13. Contra uma pessoa o mapa começa sempre vazio, por isso `D` descia sem razão.
 
-**Três níveis, com dois limites entre cada par:**
+**Três forças do rival, com dois limites entre cada par:**
 
 | Passagem | Sobe quando D chega a | Desce quando D cai abaixo de |
 |---|:-:|:-:|
 | Calmo ↔ Normal | 0,40 | 0,25 |
 | Normal ↔ Forte | 0,70 | 0,55 |
 
-**Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de nível em quase todos os turnos.
+**Exemplo.** Com D = 0,70 o rival passa a Forte. Se D voltar a 0,65, continua Forte. Só volta a Normal abaixo de 0,55. Com um só limite, saltava de força em quase todos os turnos.
 
-**O que muda em cada nível.** A profundidade e a **folga**. A folga é quantos pontos o rival aceita perder: sorteia uma das jogadas que ficam a essa distância da melhor.
+**O que muda em cada força.** A profundidade e a **folga**. A folga é quantos pontos o rival aceita perder: sorteia uma das jogadas que ficam a essa distância da melhor.
 
-| Nível | Jogadas à frente | Folga | Vence o Reactivo | Vence o Utilidade |
+| Força | Jogadas à frente | Folga | Vence o Reactivo | Vence o Utilidade |
 |---|:-:|:-:|:-:|:-:|
-| Calmo | 2 | 10 | 20 % | 5 % |
-| Normal | 2 | 3 | 50 % | 25 % |
-| Forte | 3 | 0 | 90 % | 70 % |
+| Calmo | 2 | 10 | 25 % | 10 % |
+| Normal | 2 | 3 | 50 % | 0 % |
+| Forte | 3 | 0 | 90 % | 60 % |
 
-São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer a percentagem exacta.
+São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer a percentagem exacta. Contra o Utilidade, o Calmo venceu 2 partidas e o Normal nenhuma, mas é acaso: em média o Calmo perde por 12,4 pontos de IDS e o Normal por 5,4.
 
 **Porquê a folga, e não só a profundidade.** Com 2 ou 3 jogadas à frente e sem folga, o rival joga quase igual. A folga é que cria a diferença. E os erros são plausíveis: nunca escolhe uma jogada que, pelas contas dele, perca mais do que a folga.
 
 **A folga e os cortes.** Um corte só prova o **máximo** que uma jogada vale. Para sortear é preciso o valor exacto. Por isso, com folga, o Minimax só corta o que fica abaixo da melhor jogada menos a folga.
 
-**Só o Minimax tem níveis.** Contra os outros agentes, `D` serve só para as missões. Na demonstração não há adaptação, para se poder repetir.
+**Só o Minimax tem forças.** Contra os outros agentes, `D` serve só para as missões. Na demonstração não há adaptação, para se poder repetir.
 
 **Pergunta provável.** *"Isto é aprendizagem?"* Não. É uma regra com dois limites. A aprendizagem está no classificador.
 
@@ -1731,7 +1744,7 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **O prémio é uma estrela**, guardada no teu perfil. Não dá moedas: a partida contra o rival tem de ser justa, e subir a área fraca já faz subir o IDS.
 
-**O perfil** guarda quatro números em `perfis/jogador.json`: `D`, estrelas, partidas e vitórias. Não tem nome nem data. A partida seguinte começa com o `D` da anterior. Se o ficheiro se estragar, começa de novo.
+**O perfil** guarda em `perfis/jogador.json` o `D`, as estrelas, as partidas e as vitórias. Desde a Parte 10 guarda também os níveis passados, o último estilo e se o som está ligado. Não tem nome nem data. A partida seguinte começa com o `D` da anterior. Se o ficheiro se estragar, começa de novo.
 
 ### 13.10 Partidas de pessoas, com carta secreta ✅
 
@@ -1749,25 +1762,25 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 **O jogo reage ao jogador?** 20 partidas por linha contra o Minimax, com o mapa vazio no começo:
 
-| Jogador simulado | D no fim | Nível no fim | Margem sem adaptação | Com adaptação |
+| Jogador simulado | D no fim | Força no fim | Margem sem adaptação | Com adaptação |
 |---|:-:|---|:-:|:-:|
-| Fraco: 70 % das jogadas ao acaso | 0,14 | Calmo em 15 de 20 | −50,7 | −40,8 |
-| Médio: 20 % ao acaso | 0,47 | Dividido | −35,3 | −29,2 |
-| Forte: procura o maior IDS | 0,98 | Forte em 20 de 20 | −14,9 | −17,4 |
+| Fraco: 70 % das jogadas ao acaso | 0,14 | Calmo em 16 de 20 | −50,7 | −43,8 |
+| Médio: 20 % ao acaso | 0,47 | Dividido | −35,3 | −29,9 |
+| Forte: procura o maior IDS | 0,97 | Forte em 20 de 20 | −14,6 | −17,0 |
 
 **Como ler.** A margem é o IDS do jogador menos o do rival. O desafio distingue bem os três jogadores. A adaptação aproxima o fraco e o médio do rival, e não facilita a vida ao forte.
 
-**A assumir na defesa.** Aproximar não é ganhar: o fraco e o médio continuam a perder as 20 partidas, mesmo com o rival no Calmo. Quem começa pode escolher o Aleatório ou o Reactivo. O equilíbrio dos níveis é trabalho da Parte 10.
+**A assumir na defesa.** Aproximar não é ganhar: o fraco e o médio continuam a perder as 20 partidas, mesmo com o rival no Calmo. Quem começa pode escolher o Aleatório ou o Reactivo. Os níveis da Parte 10 dão ao rival uma folga maior (secção 15.1).
 
-**As missões** também mudam. O alvo médio foi 43 para o fraco e 82 para o forte. Os jogadores simulados não sabem que há missões e cumprem 26 % a 40 % delas por acaso. Não são impossíveis nem de graça.
+**As missões** também mudam. O alvo médio foi 43 para o fraco e 82 para o forte. Os jogadores simulados não sabem que há missões e cumprem 26 % a 41 % delas por acaso. Não são impossíveis nem de graça.
 
-**Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `niveis` e `previsao`.
+**Para repetir:** `python -m scripts.medir_adaptacao pessoa --sementes 20`. As outras partes são `forcas` e `previsao`.
 
 ### 13.12 Para mostrar na defesa ✅
 
 1. Joga contra o Minimax e constrói indústria, comércio e central a gasóleo, sem esquecer as habitações.
 2. Carrega em F5 depois do turno 5. Vês a certeza de cada estilo, o que mais pesou, o desafio e a missão.
-3. Fecha o F5. No Raio-X, a coluna das respostas diz que estilo o rival esperava. O título diz em que nível jogou.
+3. Fecha o F5. No Raio-X, a coluna das respostas diz que estilo o rival esperava. O título diz com que força jogou.
 4. Fecha o jogo e muda o nome de `modelos/estilo.json`. O jogo abre na mesma: o F5 diz que falta o modelo, e a missão aponta à área mais fraca.
 
 ---
@@ -1932,8 +1945,8 @@ Sobe até às 720 partidas e depois fica entre +2,5 e +4,2. As diferenças entre
 | Q-learning | Aleatório | **99 %** | 96,4 a 99,7 | 87,7 contra 19,4 |
 | Q-learning | Reactivo | **73,5 %** | 67,0 a 79,1 | 91,0 contra 89,8 |
 | Sem treino | Reactivo | 52 % | 45,1 a 58,8 | 83,0 contra 89,1 |
-| Utilidade | Q-learning | **59 %** | 52,1 a 65,6 | 92,3 contra 91,1 |
-| Minimax | Q-learning | **88,5 %** | 83,3 a 92,2 | 93,8 contra 91,3 |
+| Utilidade | Q-learning | **64,5 %** | 57,7 a 70,8 | 92,4 contra 91,1 |
+| Minimax | Q-learning | **89 %** | 83,9 a 92,6 | 93,8 contra 91,3 |
 
 **Como ler.** O treino levou-o de 52 % para 73,5 % contra o Reactivo. Fica atrás do Utilidade e do Minimax, que comparam jogadas na hora. Em troca, decide em 5 milésimos de segundo: o trabalho já foi feito no treino.
 
@@ -1962,7 +1975,245 @@ A tendência é clara nas vitórias. Nas recompensas, as margens de erro ainda s
 
 ---
 
-## 15. Resumo para rever antes da defesa
+## 15. Parte 10: níveis, equilíbrio e acabamento
+
+O sistema passa a ser um jogo: cinco níveis, um modo de equipa, eventos, som e partidas guardadas.
+
+| Ficheiro | O que faz |
+|---|---|
+| `config/niveis.toml` | O que cada nível muda. Um nível novo não precisa de código |
+| `ecocity/nucleo/niveis.py` | Lê os níveis e diz se se passou |
+| `ecocity/nucleo/eventos.py` | Marca as secas, as avarias e as festas |
+| `ecocity/csp/gerador.py` | Cria o mundo do nível 5 |
+| `ecocity/interface/guia.py` | O tutorial do nível 1 |
+| `ecocity/interface/guardada.py` | Guarda a partida a meio |
+| `scripts/medir_niveis.py` | Mede a dificuldade |
+
+**Nível e força são coisas diferentes.** O **nível** é a partida que se escolhe: Bairro Novo, Cacimbo… A **força** é o esforço do rival: Calmo, Normal ou Forte.
+
+### 15.1 Cada nível ensina uma coisa ✅
+
+| Nível | Turnos | Rival | Folga | Para passar | Ensina |
+|---|:-:|---|:-:|---|---|
+| 1. Bairro Novo | 10 | Aleatório | – | Habitação, energia e água a 60 | O que uma casa precisa |
+| 2. Hora de Ponta | 15 | Utilidade | 14 | Transportes a 55 | Casas perto do emprego |
+| 3. Rio Partilhado | 20 | Minimax, 2 jogadas | 12 | Rio a 65 | O bem comum |
+| 4. Cacimbo | 20 | Minimax, 2 jogadas | 8 | Água e energia a 70 | Ter uma sobra |
+| 5. Cidade Equilibrada | 20 | Minimax, ajusta-se | 7 a 14 | A pior área a 60 | Não abandonar nada |
+
+**O que é passar.** É preciso **vencer e cumprir o objectivo**. Só vencer não chega: no nível 3 podia-se ganhar a poluir mais do que o outro.
+
+**Porquê a folga.** Com 2 ou 3 jogadas à frente o Minimax joga quase igual (secção 13.8). A folga é o botão que muda mesmo a dificuldade.
+
+**Todos os níveis estão abertos.** Quem passa um nível fica com um visto. Um jogo educativo não deve trancar a lição seguinte.
+
+**O que mudou em relação ao plano.** O plano dava o Reactivo ao nível 1. Medimos: a pessoa simulada passava o nível 1 em 42 % das vezes e o nível 2 em 58 %. O primeiro nível era mais difícil do que o segundo. Agora o rival é o Aleatório.
+
+**Pergunta provável.** *"Como sabem que a dificuldade sobe?"* O mesmo jogador simulado joga os cinco níveis. Segue os conselhos da Kianda e engana-se em 5 % a 30 % das jogadas. Os resultados estão na secção 15.13.
+
+### 15.2 Um nível só muda números ✅
+
+**O que é.** Cada nível troca alguns valores de `jogo.toml`. No nível 2, um trajecto com custo 18 já vale zero; no jogo livre é 24. No nível 3, o rio começa a 55 e não recupera sozinho.
+
+**Porquê.** As regras são as mesmas em todo o jogo. O que se aprende num nível serve no seguinte. E a IA não precisa de saber em que nível está: lê os números.
+
+**Enganos no ficheiro** dão um erro que diz o nível e o campo.
+
+### 15.3 Eventos: iguais para os dois, com um turno de aviso ✅
+
+| Evento | Dura | O que faz |
+|---|:-:|---|
+| Seca | 3 turnos | As estações dão metade da água; o rio perde 3 pontos por turno |
+| Avaria na rede | 2 turnos | Chega só 60 % da energia |
+| Festa do bairro | 2 turnos | Cada parque e cada comércio rende 15 moedas por turno |
+
+**Quando.** Só nos níveis 4 e 5, e nunca antes do turno 4. A semente decide a agenda. Nunca há dois ao mesmo tempo.
+
+**Quantos.** O desafio `D` decide: no Cacimbo são 2 com D = 0 e 4 com D = 1.
+
+**A IA não faz batota.** Quando o Minimax imagina o futuro, só vê os eventos já anunciados. Um teste esconde uma seca na agenda e confirma que a jogada não muda.
+
+**A Kianda também avisa.** Tem duas regras novas:
+
+```text
+R31:  Vem(seca) ∧ SemFolga(agua, d) → Recomenda(eta, d)
+R32:  Vem(avaria) ∧ SemFolga(energia, d) → Recomenda(parque_solar, d)
+```
+
+**Exemplo.** A cidade produz 14 de água e gasta 9. Hoje chega. Com a seca produz 7, e já não chega. A Kianda pede uma estação um turno antes.
+
+**Pergunta provável.** *"O Minimax não devia ter nós de sorte?"* Um Expectimax pesava todas as secas possíveis. Aqui não faz falta: os dois sabem do evento um turno antes, e ele atinge os dois da mesma maneira.
+
+### 15.4 O mundo do nível 5 é feito para ti ✅
+
+**O que é.** Recebes uma cidade já começada, com os problemas que o teu estilo costuma deixar. O rival recebe a mesma, ao espelho.
+
+| O teu estilo | O que herdas | O que falta |
+|---|---|---|
+| Industrialista | Casas, comércio e gasóleo | Água e ar limpo |
+| Ecologista | Parques e energia solar | Casas, água e trabalho |
+| Social | Escola, clínica e paragens | Energia, água e casas |
+| Equilibrado | Um pouco de tudo | Tudo o resto |
+
+**De onde vem o estilo.** Do classificador (secção 13). Guarda-se o último em que ele teve 50 % de certeza ou mais. Quem ainda não jogou recebe o mundo Equilibrado.
+
+**Como se garante que tem solução.** Faz-se em duas provas:
+
+1. **O CSP** coloca, num só plano, os 5 edifícios herdados e os 10 ou 11 que faltam. Se o plano existe, há espaço para tudo.
+2. **Joga-se a solução** até ao fim, com as regras do jogo. Se o objectivo se cumpre, também chegam o dinheiro e os turnos.
+
+Se uma das provas falha, sorteia-se outra vez. No mapa ficam só os herdados.
+
+**Quantas tentativas.** Passam 6 a 16 em cada 100, conforme o estilo. Primeiro o limite era 60, e numa medição o jogo fechou-se: 3 % das partidas do mundo Equilibrado ficavam sem mundo. Agora o limite é 400. Criar um mundo demora 1 a 2 segundos, e o ecrã avisa.
+
+**Porquê a segunda prova.** O CSP sabe de casas e distâncias, mas não sabe de turnos. Um mundo pode ter espaço para tudo e não haver tempo para o construir.
+
+**Porquê sem AC-3.** Com 15 edifícios poupava 2 nós em 17, mas demorava 5 vezes mais.
+
+**Um erro que os testes apanharam.** Um parque pode ficar na margem do outro lado. Quando se fazia o espelho, dois parques calhavam na mesma casa e um desaparecia. Agora esses planos são recusados.
+
+**Pergunta provável.** *"A solução garante que ganho ao rival?"* Não. Garante que o objectivo é possível. Vencer depende de como jogas.
+
+### 15.5 O desafio do nível 5 tem outra curva ✅
+
+**O problema.** O desafio compara o teu IDS com o normal para o turno (secção 13.8). Essa curva começa em 13, porque o mapa começa vazio. No nível 5 já começas com perto de 50. O desafio subia sempre, sem razão.
+
+**A solução.** O nível 5 tem a sua curva, medida em 96 partidas de jogadores simulados que começam nesse mundo. Vai de 52 a 70.
+
+### 15.6 Salvar o Rio: a mesma pesquisa, outro objectivo ✅
+
+**O que é.** Tu e a IA na mesma equipa. O rio começa a 30 e perde 1 ponto por turno. No fim, o rio e a cidade mais fraca têm de estar a 60. Ganham os dois, ou nenhum.
+
+```text
+Contra ti:  valor = IDS dele − IDS teu + 0,1 × rio
+Contigo:    valor = IDS da cidade mais fraca + 0,1 × soma dos dois IDS + 0,5 × rio no fim
+```
+
+**O que muda no Minimax.** Na equipa, os dois lados escolhem o **máximo**. Ninguém escolhe o mínimo, por isso não há cortes alfa-beta. Com 2 jogadas à frente cabe no limite de nós.
+
+**Um erro que corrigimos.** Primeiro contava o rio de hoje. O parceiro quase não cuidava dele: com um jogador forte, o rio acabava a 39. Um mangal dá 1 ponto por turno, e a 2 jogadas de distância isso não se vê. Agora conta o rio **no fim da partida, se nada mudar**. Com o mesmo jogador, o rio acaba a 91.
+
+**Exemplo.** Rio a 40, faltam 10 turnos, um mangal e nenhuma poluição. Ganha 2 por turno: `40 + 10 × 2 = 60`.
+
+**Pergunta provável.** *"Porquê a cidade mais fraca?"* Com a soma, o parceiro podia fazer uma cidade perfeita e deixar a tua cair. Assim, só ganha se a tua também estiver bem.
+
+### 15.7 Um erro na avaliação do Minimax ✅
+
+**Como apareceu.** Pusemos dois agentes de Utilidade iguais a jogar 200 partidas. Quem jogava primeiro venceu só 31 % das que tiveram vencedor. Devia ser perto de 50 %.
+
+**A causa.** A cidade 1 imaginava a sua jogada e media a cidade **a meio do turno**. A cidade 2 joga em último, por isso media-a **depois de o dia passar**: com os impostos, os moradores novos e o rio. Os dois faziam contas em horas diferentes.
+
+**A solução.** Mede-se sempre a cidade ao fim do dia. Se falta o outro jogar, imagina-se que ele poupa.
+
+**O que isto muda.** Todas as tabelas com o Minimax e o Utilidade foram medidas outra vez.
+
+**Pergunta provável.** *"Porque não viram isto antes?"* No torneio cada começo joga-se dos dois lados, e isso esconde a vantagem. Só se vê quando se separa quem joga primeiro.
+
+### 15.8 O tutorial faz-se a jogar ✅
+
+**O que é.** No nível 1 aparece um guia no lugar do Raio-X. Pede uma coisa de cada vez e realça o botão certo: uma habitação, energia, água, comércio e a Kianda.
+
+**Porquê.** Na Parte 2, uma pessoa fechou as instruções em 6 segundos e foi à falência sem construir uma casa. As pessoas não lêem antes; aprendem quando precisam.
+
+**O guia vê a cidade, não conta cliques.** Um passo acaba quando a cidade já tem o que ele pede, feito por qualquer ordem. Pode fechar-se.
+
+### 15.9 A partida guarda-se sozinha ✅
+
+**O que é.** Depois de cada jogada, o jogo escreve `perfis/partida.json`. No início aparece **Continuar**.
+
+**O que se guarda.** Só a receita: nível, semente, estilo, desafio do começo e a lista de jogadas. Para continuar, o jogo repete-as.
+
+**Porquê a lista e não a cidade inteira.** A mesma semente e as mesmas jogadas dão sempre a mesma cidade. O ficheiro é pequeno, lê-se à vista e não se pode ter uma cidade impossível: uma jogada ilegal é recusada.
+
+**Se o ficheiro estiver estragado,** ou se as regras mudaram, o jogo ignora-o e começa de novo.
+
+**Não se guardam** as demonstrações, que se repetem com a semente, nem as partidas do estudo.
+
+**Limitação.** O Raio-X não mostra as decisões anteriores à pausa. Só se guardou o que o rival fez, e não o que pensou.
+
+### 15.10 Nunca só pela cor ✅
+
+| Informação | Cor | E também |
+|---|---|---|
+| De quem é um edifício | Azul ou laranja | O da cidade 2 tem um canto cheio |
+| Casa riscada pelo CSP | Uma por família | A letra da família |
+| Objectivo cumprido | Verde | Um visto; por cumprir, um círculo vazio |
+| Edifício que polui, na Kianda | Vermelho | A letra P |
+
+**Contraste.** Um teste calcula o contraste de cada letra com o fundo, pela fórmula da norma WCAG. O mínimo é 4,5.
+
+### 15.11 Os sons são feitos por nós ✅
+
+**O que é.** Um programa, `scripts/criar_sons.py`, faz oito sons curtos com ondas e ruído. Os desenhos também são feitos em código.
+
+**Porquê.** Não há licenças de outros para cumprir. E qualquer pessoa os pode voltar a criar iguais.
+
+**Cada som repete algo que já se vê.** Quem joga sem som não perde nada. Desliga-se na pausa, e fica assim.
+
+O que não é nosso está em `CREDITOS.md`.
+
+### 15.12 O executável ✅
+
+**O que é.** `python -m scripts.criar_executavel` cria uma pasta `dist/EcoCity` com o jogo e o Python dentro. Abre num computador sem Python.
+
+**Porquê uma pasta e não um só ficheiro.** Um ficheiro único descomprime-se em cada arranque e demora mais. Alguns antivírus também desconfiam dele.
+
+**Continua a poder mudar-se um parâmetro.** A pasta `config` fica à vista, ao lado do programa.
+
+### 15.13 O que medimos ✅
+
+**A dificuldade sobe?** O mesmo jogador simulado joga os cinco níveis. O Minimax, sem folga, prova que cada nível se pode ganhar.
+
+| Nível | Pessoa simulada passa | Margem de erro (95 %) | Minimax passa |
+|---|:-:|:-:|:-:|
+| 1. Bairro Novo | **92 %** | 74 a 98 | 100 % |
+| 2. Hora de Ponta | **79 %** | 60 a 91 | 100 % |
+| 3. Rio Partilhado | **46 %** | 33 a 60 | 75 % |
+| 4. Cacimbo | **42 %** | 29 a 56 | 96 % |
+| 5. Cidade Equilibrada | **38 %** | 25 a 52 | 92 % |
+
+São 24 partidas nos níveis 1 e 2, 48 nos outros, e 24 do Minimax em cada nível.
+
+**A assumir na defesa.** A descida do nível 2 para o 3 é clara. Do 3 ao 5 as margens de erro tocam-se: a ordem é provável, e não está provada. E é um jogador simulado. Falta o teste com pessoas.
+
+**Um acerto que a medição obrigou a fazer.** Com folga 7, o nível 4 passava-se em 25 % e o 5 em 33 %. O 4 era o mais difícil. Com folga 8 ficou no lugar.
+
+**O parceiro ajuda?** Salvar o Rio, 24 partidas por linha:
+
+| Contigo joga | Pessoa simulada salva o rio | Minimax salva o rio | Rio no fim |
+|---|:-:|:-:|:-:|
+| O nosso parceiro | **100 %** | 100 % | 86 e 91 |
+| O Reactivo | 83 % | 100 % | 74 e 71 |
+| O Aleatório | **0 %** | 0 % | 26 e 17 |
+
+**Jogar primeiro dá vantagem?** 200 partidas de cada agente contra si próprio. Os empates não contam.
+
+| Agente | Vence quem joga primeiro | Margem de erro (95 %) | Empates |
+|---|:-:|:-:|:-:|
+| Minimax | 80 de 155: **51,6 %** | 43,8 a 59,3 | 45 |
+| Utilidade | 22 de 42: **52,4 %** | 37,7 a 66,6 | 158 |
+
+A meta era ficar até 55 %, e os dois valores cumprem-na. Mas a margem de erro passa dos 55: não se prova que a vantagem não existe, só que é pequena.
+
+**Algum edifício domina?** Não. A Habitação é o mais construído pelos vencedores, com 30 %. A meta era até 40 %. O contrário também se viu: nenhum vencedor constrói indústria, e a central a gasóleo e a reciclagem não chegam a 1 %. Quem joga bem não precisa de poluir. São úteis sobretudo para aprender com o erro.
+
+**O que ficou por resolver.** No jogo livre, quem joga bem ainda acaba com cerca de 700 a 800 moedas por gastar. Mudar os preços obrigava a treinar outra vez os dois modelos. Preferimos dar o desafio com os níveis.
+
+**Os pesos do IDS, 0,7 e 0,3,** ficaram iguais. Nenhuma destas medidas pedia para os mudar.
+
+**Para repetir:** `python -m scripts.medir_niveis --sementes 48` e `python -m scripts.calibrar minimax`.
+
+### 15.14 Para mostrar na defesa ✅
+
+1. **Nível 3.** Constrói indústria e vê o rio descer. Abre a Kianda: a R14 pede para evitar o que polui.
+2. **Nível 4.** Espera por "No próximo turno: Seca". Abre a Kianda e vê a R31.
+3. **Nível 5.** Joga duas partidas com estilos diferentes e compara o mapa do começo.
+4. **Salvar o Rio.** No Raio-X, a coluna diz "Equipa" em vez de "Valor". Joga sem plantar mangais: o parceiro planta-os por ti. Depois muda `peso_rio` de `[equipa]` para 0 em `ia.toml` e repete. Agora ninguém cuida do rio. Numa partida com o Utilidade no teu lugar, o rio acabou a 90 com o peso e a 20 sem ele.
+5. Fecha o jogo a meio, abre outra vez e carrega em **Continuar**.
+
+---
+
+## 16. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|

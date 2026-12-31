@@ -10,6 +10,7 @@ from ecocity.agentes.registo import Agente, Prioridade, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
 from ecocity.aprendizagem.qlearning import Tabela
 from ecocity.aprendizagem.situacao import QUANTAS, RESPOSTAS, resumir
+from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
 from ecocity.logica.conselheira import Parecer, aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Poupar
@@ -27,7 +28,7 @@ PRIORIDADES = {
 }
 AREAS = tuple(PRIORIDADES)
 
-FICHEIRO = Path(__file__).resolve().parents[2] / "modelos" / "q.json"
+FICHEIRO = RAIZ / "modelos" / "q.json"
 VERSAO = 1  # muda quando o formato do ficheiro muda
 
 

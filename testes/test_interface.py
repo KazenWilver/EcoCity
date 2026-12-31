@@ -35,7 +35,7 @@ RAPIDAS = Regras(
     REGRAS.dados
     | {
         "minimax": REGRAS["minimax"] | {"profundidade": 1, "max_candidatas": 4},
-        "niveis": {i: n | {"profundidade": 1} for i, n in REGRAS["niveis"].items()},
+        "forcas": {i: n | {"profundidade": 1} for i, n in REGRAS["forcas"].items()},
     }
 )
 

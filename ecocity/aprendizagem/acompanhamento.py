@@ -12,6 +12,7 @@ from ecocity.logica.conhecimento import Base
 from ecocity.nucleo.accoes import Accao
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.indicadores import combinar, indicadores
+from ecocity.nucleo.niveis import Nivel
 from ecocity.nucleo.regras import Regras
 
 
@@ -25,9 +26,10 @@ class Acompanhamento:
         jogador: int,
         modelo: Modelo | None = None,
         perfil: PerfilDoJogador | None = None,
+        nivel: Nivel | None = None,
     ):
         self.regras, self.jogador, self.modelo = regras, jogador, modelo
-        self.perfil = perfil or PerfilDoJogador()
+        self.perfil, self.nivel = perfil or PerfilDoJogador(), nivel
         self.historico = Historico(jogador, base)
         self.desafio = Desafio(regras, self.perfil.desafio)
         self.previsto: EstiloPrevisto | None = None
@@ -60,7 +62,14 @@ class Acompanhamento:
         perfil.desafio = self.desafio.valor
         if resultado:
             perfil.partidas += 1
-            perfil.vitorias += resultado.vencedor == self.jogador
+            passou = self.nivel is not None and self.nivel.passou(estado, self.jogador)
+            em_equipa = self.nivel is not None and self.nivel.equipa
+            perfil.vitorias += passou if em_equipa else resultado.vencedor == self.jogador
+            if passou and self.nivel.id not in perfil.niveis:
+                perfil.niveis.append(self.nivel.id)
+            certeza = self.regras["estilo"]["confianca"]
+            if self.previsto and self.previsto.confianca >= certeza:
+                perfil.estilo = self.previsto.estilo
         perfil.guardar()
 
     def _ver_missao(self, turno: int, notas: dict[str, float], acabou: bool) -> None:
@@ -73,7 +82,8 @@ class Acompanhamento:
             self.acabadas.append(self.acabou_agora)
             self.perfil.estrelas += cumprida
             self.missao = None
-        if not acabou:
+        # Quem está a aprender já tem um guia: uma missão ao mesmo tempo baralhava.
+        if not acabou and not (self.nivel and self.nivel.guia):
             self.missao = missoes.escolher(
                 self.regras, notas, turno, self.desafio.valor, self.previsto
             )

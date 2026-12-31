@@ -50,6 +50,10 @@ class Passeio:
         self.ms_por_custo = ms_por_custo
         self._voltas: dict[Quem, _Volta] = {}
 
+    def limpar(self) -> None:
+        """Numa partida nova ninguém vem da cidade antiga."""
+        self._voltas = {}
+
     def passar_tempo(self, ms: int) -> None:
         escolhas = self.sessao.escolhas()
         voltas = {}
@@ -77,5 +81,6 @@ class Passeio:
 
     def posicoes(self) -> dict[Quem, tuple[float, float]]:
         """Só quem anda na rua."""
-        todas = {quem: volta.posicao() for quem, volta in self._voltas.items()}
+        vivos = self.sessao.escolhas()  # com o jogo em pausa, a cidade pode ter mudado
+        todas = {q: volta.posicao() for q, volta in self._voltas.items() if q in vivos}
         return {quem: p for quem, p in todas.items() if p}

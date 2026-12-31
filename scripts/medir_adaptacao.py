@@ -1,4 +1,4 @@
-"""Mede se o jogo se adapta: a força dos níveis, um jogador fraco e um forte, e a previsão.
+"""Mede se o jogo se adapta: as três forças, um jogador fraco e um forte, e a previsão.
 
 Uso: ``python -m scripts.medir_adaptacao pessoa --sementes 8``. Sem partes, mede as três.
 """
@@ -17,7 +17,7 @@ from ecocity.agentes.estilos import EQUILIBRADO, FAMILIAS
 from ecocity.agentes.presidentes import AGENTES, criar
 from ecocity.agentes.registo import Agente
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
-from ecocity.aprendizagem.desafio import ler_niveis
+from ecocity.aprendizagem.desafio import ler_forcas
 from ecocity.aprendizagem.modelo import carregar_modelo
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo.accoes import Construir, aplicar_accao
@@ -30,7 +30,7 @@ FRACO, MEDIO, FORTE = "Fraco", "Médio", "Forte"
 ADVERSARIOS = ("reactivo", "utilidade")  # agentes que jogam sempre igual
 PESSOAS = (FRACO, MEDIO, FORTE)
 COM_FAVORITOS = ("industrialista", "ecologista", "social")
-PARTES = NIVEIS, PESSOA, PREVISAO = "niveis", "pessoa", "previsao"
+PARTES = FORCAS, PESSOA, PREVISAO = "forcas", "pessoa", "previsao"
 
 
 @cache
@@ -58,7 +58,7 @@ class Partida:
     venceu: bool  # a pessoa simulada
     margem: float  # IDS da pessoa menos o do rival
     desafio: float = 0.0
-    nivel: str = ""
+    forca: str = ""
     missoes: tuple[tuple[str, int, bool], ...] = ()  # área, alvo e se foi cumprida
 
 
@@ -67,16 +67,16 @@ def jogar(tarefa: tuple[str, str, object, int]) -> Partida:
     parte, quem, opcao, semente = tarefa
     regras, base, modelo = _jogo()
     adapta = parte == PESSOA and opcao
-    pessoa = criar(quem, base, semente) if parte == NIVEIS else criar_pessoa(quem, semente)
+    pessoa = criar(quem, base, semente) if parte == FORCAS else criar_pessoa(quem, semente)
     rival = criar("minimax", base, semente, modelo=modelo if adapta else None)
     segue = Acompanhamento(regras, base, 0, modelo)
-    if parte == NIVEIS:
-        rival.nivel = next(n for n in ler_niveis(regras) if n.id == opcao)
+    if parte == FORCAS:
+        rival.forca = next(n for n in ler_forcas(regras) if n.id == opcao)
 
     estado = estado_inicial(regras) if parte == PESSOA else cenario_sorteado(regras, semente)
     while estado.resultado is None:
         if adapta:
-            rival.nivel = segue.desafio.nivel
+            rival.forca = segue.desafio.forca
         accao = (rival if estado.jogador else pessoa).escolher(estado)
         depois = aplicar_accao(estado, accao)
         segue.observar(estado, accao, depois)
@@ -87,7 +87,7 @@ def jogar(tarefa: tuple[str, str, object, int]) -> Partida:
         estado.resultado.vencedor == 0,
         ids(estado, 0) - ids(estado, 1),
         segue.desafio.valor,
-        segue.desafio.nivel.nome,
+        segue.desafio.forca.nome,
         tuple((m.area, m.alvo, cumprida) for m, cumprida in segue.acabadas),
     )
 
@@ -139,8 +139,8 @@ def main(argumentos: Iterable[str] | None = None) -> None:
     if estranhas := set(opcoes.partes) - set(PARTES):
         leitor.error(f"não existe {estranhas.pop()!r}. Usa: {', '.join(PARTES)}")
     partes, sementes = opcoes.partes or PARTES, range(opcoes.sementes)
-    niveis = ler_niveis(_jogo()[0])
-    chaves = [(NIVEIS, quem, n.id) for quem in ADVERSARIOS for n in niveis]
+    forcas = ler_forcas(_jogo()[0])
+    chaves = [(FORCAS, quem, n.id) for quem in ADVERSARIOS for n in forcas]
     chaves += [(PESSOA, quem, adapta) for quem in PESSOAS for adapta in (False, True)]
     tarefas = [(*chave, s) for s in sementes for chave in chaves if chave[0] in partes]
     previsoes = [(f, e, s) for f in FAMILIAS for e in COM_FAVORITOS for s in sementes]
@@ -149,8 +149,8 @@ def main(argumentos: Iterable[str] | None = None) -> None:
         contas = grupo.map(prever, previsoes, chunksize=1) if PREVISAO in partes else []
 
     print(f"{opcoes.sementes} partidas por linha")
-    if NIVEIS in partes:
-        _mostrar_niveis(partidas, niveis)
+    if FORCAS in partes:
+        _mostrar_forcas(partidas, forcas)
     if PESSOA in partes:
         _mostrar_pessoas(partidas)
     if contas:
@@ -161,15 +161,15 @@ def _ver(partidas: list[Partida], *chave) -> list[Partida]:
     return [p for p in partidas if p.chave == chave]
 
 
-def _mostrar_niveis(partidas: list[Partida], niveis) -> None:
-    print("\nForça dos níveis: o rival vence")
+def _mostrar_forcas(partidas: list[Partida], forcas) -> None:
+    print("\nAs três forças: o rival vence")
     for quem in ADVERSARIOS:
-        for nivel in niveis:
-            grupo = _ver(partidas, NIVEIS, quem, nivel.id)
+        for forca in forcas:
+            grupo = _ver(partidas, FORCAS, quem, forca.id)
             vitorias = mean(p.margem < 0 for p in grupo)
             margem = -mean(p.margem for p in grupo)
             print(
-                f"  {nivel.nome:7} contra {AGENTES[quem][0]:9} "
+                f"  {forca.nome:7} contra {AGENTES[quem][0]:9} "
                 f"{100 * vitorias:4.0f} %   {margem:+5.1f} de IDS"
             )
 
@@ -183,7 +183,7 @@ def _mostrar_pessoas(partidas: list[Partida]) -> None:
             linha = f"  {quem:6} {'com' if adapta else 'sem'} adaptação: vence "
             linha += f"{100 * vitorias:3.0f} %, margem {mean(p.margem for p in grupo):+6.1f}"
             if adapta:
-                finais = Counter(p.nivel for p in grupo)
+                finais = Counter(p.forca for p in grupo)
                 linha += f"   D final {mean(p.desafio for p in grupo):.2f} {dict(finais)}"
             print(linha)
         missoes = [m for p in _ver(partidas, PESSOA, quem, True) for m in p.missoes]

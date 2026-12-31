@@ -11,17 +11,20 @@ from time import perf_counter
 from ecocity.agentes.candidatas import gerar, imaginar, planear
 from ecocity.agentes.registo import Agente, RegistoDecisao
 from ecocity.agentes.sitios import Sitios
-from ecocity.aprendizagem.desafio import Nivel
+from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.historico import Historico
 from ecocity.aprendizagem.modelo import EstiloPrevisto, Modelo
 from ecocity.logica.conhecimento import Base
 from ecocity.logica.conselheira import aconselhar
-from ecocity.nucleo.accoes import Accao, aplicar_accao
+from ecocity.nucleo.accoes import Accao, Poupar, aplicar_accao
+from ecocity.nucleo.ambiente import rio_no_fim
 from ecocity.nucleo.estado import Estado
+from ecocity.nucleo.eventos import conhecidos
 from ecocity.nucleo.indicadores import ids
 from ecocity.pesquisa.minimax import Analise, Avaliada, minimax
 
 DERROTA = 1000.0  # mais do que qualquer diferença de IDS
+DESEMPATE = 0.1  # na equipa: com a cidade mais fraca igual, conta um pouco a soma
 
 
 def vantagem(estado: Estado, eu: int) -> float:
@@ -40,6 +43,20 @@ def vantagem(estado: Estado, eu: int) -> float:
     return total
 
 
+def bem_comum(estado: Estado, eu: int) -> float:
+    """O valor de uma equipa: a cidade mais fraca, mais o rio. É igual para os dois.
+
+    Conta o rio do fim da partida, e não o de hoje. Um mangal rende um ponto por turno:
+    a duas jogadas de distância quase não se via, e o parceiro deixava-o para depois.
+    """
+    limite = estado.regras["economia"]["turnos_falencia"]
+    if estado.rio <= 0 or any(c.turnos_negativos >= limite for c in estado.cidades):
+        return -DERROTA
+    notas, opcoes = [ids(estado, j) for j in (0, 1)], estado.regras["equipa"]
+    multas = opcoes["multa_saldo"] * sum(c.saldo < 0 for c in estado.cidades)
+    return min(notas) + DESEMPATE * sum(notas) + opcoes["peso_rio"] * rio_no_fim(estado) - multas
+
+
 @contextmanager
 def _sem_limpezas() -> Iterator[None]:
     """Adia a limpeza da memória do Python, que a meio da pesquisa demora e não liberta nada."""
@@ -56,8 +73,15 @@ class JogoDeCidades:
     """Mostra o EcoCity ao Minimax, visto por quem joga em ``raiz``."""
 
     def __init__(
-        self, raiz: Estado, primeiras: list[Accao], base: Base, valor=vantagem, esperados=()
+        self,
+        raiz: Estado,
+        primeiras: list[Accao],
+        base: Base,
+        valor=vantagem,
+        esperados=(),
+        equipa: bool = False,
     ):
+        self.equipa = equipa  # se os dois querem o mesmo
         self.esperados = esperados  # os edifícios preferidos do adversário
         self.raiz, self.primeiras, self.base = raiz, primeiras, base
         self.eu, self._valor = raiz.jogador, valor
@@ -82,12 +106,19 @@ class JogoDeCidades:
             estado.memo.clear()
 
     def maximiza(self, estado: Estado) -> bool:
-        return estado.jogador == self.eu
+        return self.equipa or estado.jogador == self.eu
 
     def acabou(self, estado: Estado) -> bool:
         return estado.resultado is not None
 
     def valor(self, estado: Estado) -> float:
+        """Mede-se sempre a cidade ao fim do dia.
+
+        Quem joga primeiro imaginava estados a meio do turno, e o outro já com o dia
+        vivido. Entre agentes iguais, isso dava 69 % das vitórias a quem jogava depois.
+        """
+        if estado.jogador == 1 and not self.acabou(estado):
+            estado = self.aplicar(estado, Poupar())
         return self._valor(estado, self.eu)
 
 
@@ -96,19 +127,20 @@ class Minimax(Agente):
 
     nome = "minimax"
     valor = staticmethod(vantagem)
+    equipa = False
 
     def __init__(self, base: Base, max_ms: float = inf, modelo: Modelo | None = None, semente=0):
         self.base, self.max_ms, self.modelo = base, max_ms, modelo
         self._acaso = Random(semente)  # só serve com folga
-        self.nivel: Nivel | None = None  # muda-o quem ajusta o desafio
+        self.forca: Forca | None = None  # muda-o quem ajusta o desafio
         self._historicos = [Historico(j, base) for j in (0, 1)] if modelo else []
 
     def profundidade(self, estado: Estado) -> int:
-        return self.nivel.profundidade if self.nivel else estado.regras["minimax"]["profundidade"]
+        return self.forca.profundidade if self.forca else estado.regras["minimax"]["profundidade"]
 
     @property
     def folga(self) -> float:
-        return self.nivel.folga if self.nivel else 0
+        return self.forca.folga if self.forca else 0
 
     def observar(self, antes: Estado, accao: Accao, depois: Estado) -> None:
         for historico in self._historicos:
@@ -141,9 +173,10 @@ class Minimax(Agente):
         sitios = Sitios(estado)
         plano = planear(estado, parecer, sitios)
         # Os futuros imaginados não partilham contas com a partida verdadeira.
-        raiz = replace(estado, regras=estado.regras.estimadas, dias={})
+        # Nem espreitam a agenda: só contam os eventos de que uma pessoa também já sabe.
+        raiz = replace(estado, regras=estado.regras.estimadas, dias={}, eventos=conhecidos(estado))
         primeiras = gerar(estado, parecer, sitios, plano)
-        jogo = JogoDeCidades(raiz, primeiras, self.base, self.valor, esperados)
+        jogo = JogoDeCidades(raiz, primeiras, self.base, self.valor, esperados, self.equipa)
         with _sem_limpezas():
             analise = minimax(
                 jogo,
@@ -166,9 +199,21 @@ class Minimax(Agente):
             analise,
             estilo=previsto,
             estilo_usado=bool(esperados),
-            nivel=self.nivel,
+            forca=self.forca,
             tempo_ms=tempo,
         )
+
+
+class Parceiro(Minimax):
+    """A mesma pesquisa com outro objectivo: os dois lados maximizam o bem comum."""
+
+    nome = "parceiro"
+    valor = staticmethod(bem_comum)
+    equipa = True
+
+    def profundidade(self, estado: Estado) -> int:
+        """Sem um lado que minimize não há cortes: a 3 jogadas não cabia no limite de nós."""
+        return 2
 
 
 class Utilidade(Minimax):

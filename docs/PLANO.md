@@ -185,13 +185,15 @@ No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) 
 
 | Nível | Nome | O que ensina | Turnos | IA do rival |
 |:-:|---|---|:-:|---|
-| 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Reactivo simples |
+| 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Aleatório |
 | 2 | Hora de Ponta | Transportes e distância ao trabalho | 15 | Utilidade |
 | 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 2 |
 | 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
 | 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
 **Nota da Parte 7.** Com profundidade 2, o Minimax joga quase igual ao de Utilidade (`DECISOES.md`, 12.4). O rival usa 3. A profundidade de cada nível decide-se na Parte 10.
+
+**Nota da Parte 10.** O nível 1 tinha o Reactivo e saía mais difícil do que o 2: passou a Aleatório. O que separa os níveis 2 a 5 é a **folga**, os pontos que o rival aceita perder (`DECISOES.md`, 15.1).
 
 ---
 
@@ -625,15 +627,15 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** cinco níveis; tutorial no nível 1; nível 5 personalizado, gerado por CSP a partir do perfil; modo cooperativo Salvar o Rio; eventos; calibração por simulação; arte e sons com licença livre e créditos; menus, pausa e guardar partida; contraste adequado e informação nunca dada só pela cor.
 
 **Validação:**
-- [ ] Cada nível é ganhável, provado por pelo menos um agente
-- [ ] A taxa de vitória de um mesmo agente de referência desce do nível 1 ao 5
-- [ ] Nenhum edifício aparece em mais de 40 % das construções dos agentes vencedores
-- [ ] A vantagem de jogar primeiro fica abaixo de 55 % em 200 partidas entre agentes iguais
-- [ ] Teste com 5 pessoas ou mais: sabem dizer o que aprenderam e as falhas graves foram corrigidas
-- [ ] Dois perfis diferentes geram mundos diferentes no nível 5, ambos com solução
-- [ ] No cooperativo, o parceiro ajuda: a equipa salva o rio mais vezes do que com um parceiro aleatório
-- [ ] O executável abre e joga uma partida numa conta sem Python
-- [ ] Todos os recursos externos constam de `CREDITOS.md`
+- [x] Cada nível é ganhável, provado por pelo menos um agente: o Minimax passa os cinco (`DECISOES.md`, 15.13)
+- [x] A taxa de vitória de um mesmo agente de referência desce do nível 1 ao 5: 92, 79, 46, 42 e 38 %. Do 3 ao 5 as margens de erro tocam-se
+- [x] Nenhum edifício aparece em mais de 40 % das construções dos agentes vencedores: a Habitação fica em 30 %
+- [x] A vantagem de jogar primeiro fica abaixo de 55 % em 200 partidas entre agentes iguais: 51,6 % no Minimax e 52,4 % no Utilidade, sem contar empates
+- [ ] Teste com 5 pessoas ou mais: sabem dizer o que aprenderam e as falhas graves foram corrigidas. O guião está pronto em `TESTE_COM_PESSOAS.md`
+- [x] Dois perfis diferentes geram mundos diferentes no nível 5, ambos com solução
+- [x] No cooperativo, o parceiro ajuda: a equipa salva o rio mais vezes do que com um parceiro aleatório: 100 % contra 0 %
+- [ ] O executável abre e joga uma partida numa conta sem Python. Já joga três partidas fora do projecto e sem Python no caminho; falta outra conta ou outro computador
+- [x] Todos os recursos externos constam de `CREDITOS.md`
 
 **Commits previstos:** um por nível, `feat(interface): adiciona tutorial` · `fix(nucleo): equilibra custos de energia` · `docs: adiciona créditos`
 

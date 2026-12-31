@@ -1,0 +1,116 @@
+# Os níveis do jogo. Ver docs/DECISOES.md, secção 15.
+#
+# objectivo   nota mínima no fim: os seis indicadores, "pior" (o mais fraco), "ids" ou "rio"
+# rival       agente que joga a outra cidade; forca só serve a quem compara jogadas
+# regras      números de jogo.toml que mudam só neste nível
+# eventos     quais podem sair e quantos: com D a 0 e com D a 1
+
+[bairro_novo]
+nome = "Bairro Novo"
+ensina = "Casas, energia e água"
+descricao = "Um bairro vazio e um rival que ainda está a aprender. Um guia acompanha as primeiras jogadas."
+licao = "Uma casa só serve se tiver luz e água. Cada edifício novo gasta das duas: constrói-se a contar com o seguinte."
+turnos = 10
+rival = "aleatorio"
+objectivo = { habitacao = 60, energia = 60, agua = 60 }
+guia = true
+
+[hora_de_ponta]
+nome = "Hora de Ponta"
+ensina = "Transportes e distância ao trabalho"
+descricao = "Aqui os trajectos longos pesam mais. Junta casas e empregos, e põe paragens onde as pessoas vivem."
+licao = "O trajecto mais curto é o que não se faz: casas perto do emprego valem mais do que muitas paragens."
+turnos = 15
+rival = "utilidade"
+forca = { profundidade = 1, folga = 14 }
+objectivo = { transportes = 55 }
+
+[hora_de_ponta.regras.trajectos]
+maximo = 18
+
+[rio_partilhado]
+nome = "Rio Partilhado"
+ensina = "Poluição e bem comum"
+descricao = "O rio já vem fraco e recupera devagar. O que uma cidade polui, as duas bebem."
+licao = "Ninguém é dono do rio, por isso é fácil estragá-lo e difícil salvá-lo. É o problema do bem comum."
+turnos = 20
+rival = "minimax"
+forca = { profundidade = 2, folga = 12 }
+objectivo = { rio = 65 }
+
+[rio_partilhado.regras.rio]
+saude_inicial = 55
+recuperacao = 0.0
+
+[cacimbo]
+nome = "Cacimbo"
+ensina = "Escassez de água e imprevistos"
+descricao = "É a época seca. Secas, avarias e festas chegam com um turno de aviso."
+licao = "Quem produz só o que gasta fica sem nada na primeira avaria. Uma sobra pequena é um seguro barato."
+turnos = 20
+rival = "minimax"
+forca = { profundidade = 2, folga = 8 }
+objectivo = { agua = 70, energia = 70 }
+eventos = { tipos = ["seca", "avaria", "festa"], quantos = [2, 4] }
+
+[cidade_equilibrada]
+nome = "Cidade Equilibrada"
+ensina = "Tudo ao mesmo tempo"
+descricao = "Herdas uma cidade feita à medida do teu estilo, com os problemas que costumas deixar para trás."
+licao = "Uma cidade sustentável não é a melhor numa área: é a que não abandona nenhuma."
+turnos = 20
+rival = "minimax"
+objectivo = { pior = 60 }
+eventos = { tipos = ["seca", "avaria", "festa"], quantos = [1, 3] }
+
+[salvar_o_rio]
+nome = "Salvar o Rio"
+ensina = "Cooperar"
+descricao = "O rio está a morrer. Tu e a IA jogam na mesma equipa: ganham os dois ou nenhum."
+licao = "A equipa vale o que vale a cidade mais fraca. Ajudar o outro foi a melhor jogada para os dois."
+turnos = 20
+rival = "parceiro"
+objectivo = { rio = 60, ids = 60 }
+equipa = true
+
+[salvar_o_rio.regras.rio]
+saude_inicial = 30
+recuperacao = -1.0
+
+# Aqui começa-se com uma cidade feita: o normal é outro. Sai de medir_niveis --curva.
+[cidade_equilibrada.regras.desafio]
+curva = [52, 59, 64, 65, 67, 69, 70, 70, 71, 71, 72, 71, 71, 70, 70, 69, 68, 69, 69, 70]
+
+# E as três forças do rival erram mais: sem folga, ganhava sempre a quem joga bem.
+[cidade_equilibrada.regras.forcas]
+calmo = { nome = "Calmo", profundidade = 2, folga = 14 }
+normal = { nome = "Normal", profundidade = 2, folga = 10, sobe = 0.40, desce = 0.25 }
+forte = { nome = "Forte", profundidade = 3, folga = 7, sobe = 0.70, desce = 0.55 }
+
+# O mundo do nível personalizado, para cada estilo. "herda" são os edifícios que já existem,
+# iguais nas duas cidades. "falta" é o que o gerador garante que cabe, com o dinheiro que há.
+# Quem costuma descurar uma área recebe uma cidade que já a descurou.
+
+[cidade_equilibrada.mundos.industrialista]
+frase = "Herdaste uma cidade de comércio e gasóleo: há dinheiro, mas faltam água e ar puro."
+herda = ["habitacao", "habitacao", "comercio", "comercio", "central_gasoleo"]
+falta = ["eta", "parque", "parque", "parque", "habitacao", "paragem", "clinica", "escola", "habitacao", "parque", "eta"]
+rio = 60
+
+[cidade_equilibrada.mundos.ecologista]
+frase = "Herdaste uma cidade verde e quase vazia: o ar é bom, mas faltam casas, água e trabalho."
+herda = ["habitacao", "parque", "parque", "parque_solar", "reciclagem"]
+falta = ["habitacao", "comercio", "eta", "habitacao", "paragem", "clinica", "escola", "parque_solar", "habitacao", "comercio"]
+rio = 90
+
+[cidade_equilibrada.mundos.social]
+frase = "Herdaste uma cidade cheia de serviços: falta-lhe a luz, a água e as casas de quem os usa."
+herda = ["habitacao", "escola", "clinica", "paragem", "paragem"]
+falta = ["comercio", "parque_solar", "eta", "habitacao", "parque", "parque_solar", "habitacao", "comercio", "habitacao", "parque"]
+rio = 80
+
+[cidade_equilibrada.mundos.equilibrado]
+frase = "Herdaste uma cidade com um pouco de tudo e nada que chegue."
+herda = ["habitacao", "comercio", "parque", "eta", "industria"]
+falta = ["parque_solar", "habitacao", "paragem", "clinica", "escola", "parque", "habitacao", "parque_solar", "habitacao", "comercio"]
+rio = 75

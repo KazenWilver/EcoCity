@@ -8,16 +8,23 @@ from pathlib import Path
 from random import Random
 
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
+from ecocity.agentes.estilos import EQUILIBRADO
 from ecocity.agentes.presidentes import AGENTES, criar
+from ecocity.agentes.presidentes import NOMES as NOMES_DOS_AGENTES
 from ecocity.agentes.registo import RegistoDecisao
-from ecocity.agentes.rival import Minimax
+from ecocity.agentes.rival import Minimax, Utilidade
 from ecocity.aprendizagem import estudo
 from ecocity.aprendizagem.acompanhamento import Acompanhamento
+from ecocity.aprendizagem.desafio import Forca
 from ecocity.aprendizagem.estudo import Estudo
 from ecocity.aprendizagem.modelo import Modelo
 from ecocity.aprendizagem.perfil import PerfilDoJogador
+from ecocity.csp.gerador import comecar
+from ecocity.interface import guardada
 from ecocity.interface.conversa import Conversa
 from ecocity.interface.demonstracao import Demonstracao
+from ecocity.interface.guardada import Guardada
+from ecocity.interface.guia import Guia
 from ecocity.interface.planeamento import Planeamento
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.logica.conselheira import aconselhar
@@ -35,10 +42,12 @@ from ecocity.nucleo.balanco import Balanco
 from ecocity.nucleo.cenario import cenario_sorteado
 from ecocity.nucleo.estado import Cidadao, Estado, estado_inicial
 from ecocity.nucleo.estradas import casas_novas, procurar_estrada
+from ecocity.nucleo.eventos import activos, anunciados
 from ecocity.nucleo.indicadores import Indicadores, combinar, indicadores
 from ecocity.nucleo.mapa import Casa
+from ecocity.nucleo.niveis import IDS, PIOR, RIO, Nivel, carregar_niveis
 from ecocity.nucleo.regras import Perfil, Regras
-from ecocity.nucleo.simulacao import receita
+from ecocity.nucleo.simulacao import FIM_DOS_TURNOS, receita
 from ecocity.pesquisa.caminhos import PRIORIDADES, Pesquisa
 
 HUMANO, RIVAL = 0, 1
@@ -55,6 +64,9 @@ AREAS = {
     "espacos_verdes": "Espaços verdes",
     "qualidade_vida": "Qualidade de vida",
 }
+
+# O que um objectivo pode pedir, além de um indicador.
+METAS = AREAS | {RIO: "Rio", IDS: "IDS", PIOR: "Pior área"}
 
 NOMES = (
     "Kiala", "Nzinga", "Mateus", "Domingas", "Yuri", "Weza", "Paulino", "Lukeny",
@@ -84,6 +96,7 @@ class Jogada:
     texto: str
     casa: Casa | None
     registo: RegistoDecisao | None = None  # como decidiu; ``None`` se foi o humano
+    accao: Accao = Poupar()
 
 
 @dataclass(frozen=True)
@@ -94,6 +107,7 @@ class Nomes:
     curtos: tuple[str, str]
     distritos: tuple[str, str]
     na_frase: tuple[str, str]
+    outro: str = "o rival"
 
 
 CONTRA_O_RIVAL = Nomes(
@@ -101,6 +115,15 @@ CONTRA_O_RIVAL = Nomes(
     curtos=("Tu", "Rival"),
     distritos=("O teu distrito", "Distrito do rival"),
     na_frase=("a tua cidade", "a cidade do rival"),
+)
+
+
+EM_EQUIPA = Nomes(
+    titulos=("A tua cidade", "Parceiro"),
+    curtos=("Tu", "Parc."),
+    distritos=("O teu distrito", "Distrito do parceiro"),
+    na_frase=("a tua cidade", "a cidade do parceiro"),
+    outro="o parceiro",
 )
 
 
@@ -149,9 +172,21 @@ class Ficha:
 
 
 @dataclass(frozen=True)
+class MetaVista:
+    """Uma parte do objectivo do nível, como o ecrã a mostra."""
+
+    area: str
+    texto: str  # ``Rio 65``
+    minimo: int
+    valor: float
+    cumprida: bool
+
+
+@dataclass(frozen=True)
 class Desfecho:
     titulo: str
     explicacao: str
+    licao: str = ""
 
 
 def _resumir(estado: Estado, jogador: int) -> Resumo:
@@ -184,9 +219,14 @@ class Sessao:
         modelo: Modelo | None = None,
         perfil: PerfilDoJogador | None = None,
         pasta_do_estudo: Path | None = None,
+        ficheiro_da_partida: Path | None = None,
     ):
-        self.regras = regras
-        self.base = carregar_base(regras)
+        self.regras_do_jogo = regras  # as do jogo livre; cada nível muda algumas
+        self.niveis = carregar_niveis(regras, NOMES_DOS_AGENTES)
+        self.nivel: Nivel | None = None
+        self.ficheiro_da_partida = ficheiro_da_partida
+        self.guardada = guardada.ler(ficheiro_da_partida) if ficheiro_da_partida else None
+        self.sons: list[str] = []  # o que aconteceu e se deve ouvir; quem os toca, esvazia
         self.semente = semente
         self.atraso_rival_ms = atraso_rival_ms
         self.ver_pesquisa = False
@@ -204,26 +244,62 @@ class Sessao:
     def jogar_contra(self, rival: str, semente: int) -> None:
         """Partida nova de uma pessoa contra um agente."""
         self.demo, self.estudo, self.rival, self.semente = None, None, rival, semente
+        self.nivel = None
         self._comecar()
+
+    def jogar_nivel(self, nivel: str, semente: int) -> None:
+        self.demo, self.estudo, self.semente = None, None, semente
+        self.nivel = self.niveis[nivel]
+        self.rival = self.nivel.rival
+        self._comecar()
+
+    def continuar(self) -> bool:
+        """Volta à partida guardada, repetindo as jogadas. ``False`` se já não for possível."""
+        partida, self.guardada = self.guardada, None
+        if partida is None:
+            return False
+        conhecida = partida.nivel is None or partida.nivel in self.niveis
+        if conhecida and partida.rival in NOMES_DOS_AGENTES:
+            self.demo = self.estudo = None
+            self.nivel = self.niveis.get(partida.nivel)
+            self.rival, self.semente = partida.rival, partida.semente
+            try:
+                self._comecar(partida)
+            except (AccaoIlegal, KeyError):
+                pass  # as regras mudaram desde então
+            else:
+                self.guardada = partida
+                return True
+        self.nivel = None
+        guardada.apagar(self.ficheiro_da_partida)
+        self._comecar()
+        return False
 
     def demonstrar(self, agentes: tuple[str, str], semente: int) -> None:
         """Partida nova entre dois agentes, com um começo sorteado pela semente."""
         self.demo, self.estudo, self.semente = Demonstracao(agentes), None, semente
+        self.nivel = None
         self._comecar()
 
     def estudar(self, semente: int) -> None:
         """Partida com carta secreta, para quem aceitou. Aqui a IA não se adapta."""
-        self.demo, self.semente = None, semente
+        self.demo, self.nivel, self.semente = None, None, semente
         carta = estudo.tirar_carta(self.regras, Random(), self.pasta_do_estudo)
-        self.estudo = Estudo(carta, self.base, HUMANO)
+        self.estudo = Estudo(carta, carregar_base(self.regras_do_jogo), HUMANO)
         self._comecar()
 
-    def _comecar(self) -> None:
+    def _comecar(self, partida: Guardada | None = None) -> None:
+        """Do princípio ou, com uma ``partida`` guardada, do ponto em que ela ficou."""
+        jogo = self.regras_do_jogo
+        self.regras = self.nivel.preparar(jogo) if self.nivel else jogo
+        self.base = carregar_base(self.regras)
+        # As jogadas repetidas já contaram para o perfil verdadeiro.
+        perfil = PerfilDoJogador(desafio=partida.desafio) if partida else self.perfil
         agentes = self.demo.agentes if self.demo else (None, self.adversario)
         self.acompanhamento: Acompanhamento | None = None
         if not self.demo and not self.estudo:
             self.acompanhamento = Acompanhamento(
-                self.regras, self.base, HUMANO, self.modelo, self.perfil
+                self.regras, self.base, HUMANO, self.modelo, perfil, self.nivel
             )
         modelo = self.modelo if self.acompanhamento else None
         self.presidentes = tuple(
@@ -234,6 +310,10 @@ class Sessao:
         )
         self._ajustar_rival()
         self.nomes = _nomes_da_demonstracao(agentes) if self.demo else CONTRA_O_RIVAL
+        if self.nivel and self.nivel.equipa:
+            self.nomes = EM_EQUIPA
+        self.guia = Guia() if self.nivel and self.nivel.guia else None
+        self.kianda_usada = False
         self._pensamento: Future[RegistoDecisao] | None = None
         if self.demo:
             self.demo.em_pausa = False
@@ -247,14 +327,57 @@ class Sessao:
         self.ver_pesquisa = self.ver_estilo = False
         if self.demo:
             self._mudar(cenario_sorteado(self.regras, self.semente))
+        elif self.nivel:
+            segue = self.acompanhamento
+            self.estilo_do_mundo = partida.estilo if partida else self._escolher_estilo()
+            self._desafio = segue.desafio.valor
+            estado, _ = comecar(
+                jogo, self.nivel, self.estilo_do_mundo, self.base, self.semente, self._desafio
+            )
+            self._mudar(estado)
         else:
+            self.estilo_do_mundo = self._escolher_estilo()
+            self._desafio = self.acompanhamento.desafio.valor if self.acompanhamento else 0.0
             self._mudar(estado_inicial(self.regras))
+        if partida:
+            for accao in partida.accoes:
+                self._jogar(accao, repetida=True)
+            self.acompanhamento.perfil = self.perfil
+            self.novidade = "Continuas onde ficaste."
+        self.sons.clear()
+
+    def _escolher_estilo(self) -> str:
+        """O último de que a IA teve confiança. Quem é novo joga o mundo sem estilo."""
+        estilo = self.perfil.estilo
+        return estilo if estilo in self.regras["estilos"] else EQUILIBRADO
+
+    def _guardar(self) -> None:
+        """Depois de cada jogada. O estudo e as demonstrações não se guardam."""
+        if self.ficheiro_da_partida is None or self.demo or self.estudo:
+            return
+        if self.acabou:
+            self.guardada = None
+            guardada.apagar(self.ficheiro_da_partida)
+            return
+        self.guardada = Guardada(
+            self.semente,
+            self.rival,
+            self.nivel.id if self.nivel else None,
+            self.estilo_do_mundo,
+            self._desafio,
+            tuple(j.accao for j in self.jogadas),
+        )
+        guardada.guardar(self.guardada, self.ficheiro_da_partida)
 
     def _ajustar_rival(self) -> None:
-        """O desafio só muda a força do Minimax: os outros agentes não têm níveis."""
+        """O nível pode fixar a força. Senão, o desafio muda a do Minimax: só ele as tem."""
         rival = self.presidentes[RIVAL]
+        if self.nivel and self.nivel.forca:
+            if isinstance(rival, Minimax | Utilidade):
+                rival.forca = Forca("nivel", "do nível", **self.nivel.forca)
+            return
         if self.acompanhamento and type(rival) is Minimax:
-            rival.nivel = self.acompanhamento.desafio.nivel
+            rival.forca = self.acompanhamento.desafio.forca
 
     def _mudar(self, estado: Estado) -> None:
         self.estado = estado
@@ -281,6 +404,7 @@ class Sessao:
             self.conversa.mudar_parecer(self.parecer)
         if self.seguido not in self._cidadaos:
             self.seguido = None
+        self._ver_guia()
         legais = accoes_legais(estado)
         self.casas_legais: dict[str, set[Casa]] = defaultdict(set)
         for accao in legais:
@@ -290,7 +414,61 @@ class Sessao:
                 case Demolir(casa):
                     self.casas_legais[DEMOLIR].add(casa)
 
+    def _ver_guia(self) -> None:
+        if self.guia:
+            self.guia.actualizar(self)
+
     # Perguntas
+
+    def contar_meus(self, tipo: str) -> int:
+        return sum(t == tipo for _, t in self.estado.do_jogador(HUMANO))
+
+    @property
+    def objectivo(self) -> list[MetaVista]:
+        """O que falta para passar o nível. Vazio no jogo livre."""
+        if self.nivel is None:
+            return []
+        return [
+            MetaVista(
+                meta.area,
+                f"{METAS[meta.area]} {meta.minimo}",
+                meta.minimo,
+                valor,
+                round(valor, 1) >= meta.minimo,
+            )
+            for meta, valor in self.nivel.medir(self.estado, HUMANO)
+        ]
+
+    @property
+    def passou(self) -> bool:
+        return self.nivel is not None and self.nivel.passou(self.estado, HUMANO)
+
+    @property
+    def nivel_seguinte(self) -> str | None:
+        """O nível a seguir a este, se este já estiver passado."""
+        ids = list(self.niveis)
+        if not self.passou or ids[-1] == self.nivel.id:
+            return None
+        return ids[ids.index(self.nivel.id) + 1]
+
+    @property
+    def avisos_de_eventos(self) -> list[str]:
+        """O que está a acontecer e o que já foi anunciado."""
+        if self.acabou:
+            return []
+        estado, tipos = self.estado, self.regras.eventos
+        fins = {e.tipo: e.fim for e in estado.eventos if e.activo(estado.turno)}
+        agora = [f"{t.nome}, até ao turno {fins[t.id]}: {t.texto}" for t in activos(estado)]
+        depois = [
+            f"No próximo turno: {tipos[e.tipo].nome}. {tipos[e.tipo].texto}"
+            for e in anunciados(estado)
+        ]
+        return agora + depois
+
+    @property
+    def guia_a_vista(self) -> bool:
+        """O guia ocupa o lugar do Raio-X até alguém o fechar."""
+        return bool(self.guia) and not self.guia.fechado and self._painel_livre
 
     @property
     def adversario(self) -> str:
@@ -332,6 +510,15 @@ class Sessao:
     @property
     def raio_x_a_vista(self) -> bool:
         """Se nenhum outro painel ocupa o lugar do Raio-X."""
+        return self._painel_livre and not self.guia_a_vista
+
+    @property
+    def algum_painel_aberto(self) -> bool:
+        """Se há uma ficha, um plano, uma conversa ou uma decisão antiga para fechar."""
+        return self.a_rever or not self._painel_livre
+
+    @property
+    def _painel_livre(self) -> bool:
         return not (
             self.seguido
             or self.planeamento
@@ -363,7 +550,7 @@ class Sessao:
         if self.acabou:
             return "A partida acabou."
         if not self.vez_do_humano:
-            return "Agora joga o rival…"
+            return f"Agora joga {self.nomes.outro}…"
         if self.planeamento:
             return self._mensagem_do_plano(self.planeamento)
         if self.escolha == DEMOLIR:
@@ -507,8 +694,29 @@ class Sessao:
                 titulo, quem = "Ninguém ganhou", "As duas cidades foram à falência"
             else:
                 quem = f"{cidades[1 - resultado.vencedor]} foi à falência"
-            return Desfecho(titulo, f"{quem}: {limite} turnos seguidos com saldo negativo.")
-        return Desfecho(titulo, "Fim dos turnos: ganha a cidade com o maior IDS.")
+            texto = f"{quem}: {limite} turnos seguidos com saldo negativo."
+            return self._desfecho_do_nivel(titulo, texto)
+        return self._desfecho_do_nivel(titulo, "Fim dos turnos: ganha a cidade com o maior IDS.")
+
+    def _desfecho_do_nivel(self, titulo: str, texto: str) -> Desfecho:
+        """Num nível, diz se se passou e o que ele queria ensinar."""
+        nivel = self.nivel
+        if nivel is None:
+            return Desfecho(titulo, texto)
+        venceu = self.estado.resultado.vencedor == HUMANO
+        if self.passou:
+            titulo = "Salvaram o rio!" if nivel.equipa else f"{nivel.nome}: passaste!"
+            texto = "Vocês cumpriram" if nivel.equipa else "Venceste e cumpriste"
+            texto += " o objectivo."
+        elif nivel.equipa:
+            titulo = "Ainda não foi desta"
+            if self.estado.resultado.motivo == FIM_DOS_TURNOS:
+                texto = "A equipa não chegou ao objectivo. Conta a cidade mais fraca."
+        elif venceu:
+            titulo, texto = "Quase!", "Venceste, mas falta cumprir o objectivo do nível."
+        elif all(m.cumprida for m in self.objectivo):
+            texto = "Cumpriste o objectivo, mas o rival acabou com um IDS maior."
+        return Desfecho(titulo, texto, nivel.licao)
 
     # Pedidos
 
@@ -529,6 +737,12 @@ class Sessao:
             return
         self.cancelar()
         self.ver_agora()
+        try:
+            self._fazer_escolha(escolha)
+        finally:
+            self._ver_guia()
+
+    def _fazer_escolha(self, escolha: str) -> None:
         if escolha == POUPAR:
             self._jogar(Poupar())
         elif escolha == PLANEAR:
@@ -541,7 +755,11 @@ class Sessao:
             self.planeamento = None
             self.escolha = escolha
         else:
-            self.aviso = self._porque_indisponivel(escolha)
+            self._recusar(self._porque_indisponivel(escolha))
+
+    def _recusar(self, aviso: str) -> None:
+        self.aviso = aviso
+        self.sons.append("recusa")
 
     def _porque_indisponivel(self, escolha: str) -> str:
         if escolha == DEMOLIR:
@@ -587,6 +805,11 @@ class Sessao:
         self._fechar_paineis()
         if abrir:
             self.conversa = Conversa(self.parecer)
+            self.kianda_usada = True
+            self._ver_guia()
+
+    def fechar_guia(self) -> None:
+        self.guia.fechado = True
 
     def recuar_kianda(self) -> None:
         """Volta um "Porquê?" atrás. Se já estava na lista, fecha a conversa."""
@@ -662,7 +885,7 @@ class Sessao:
             self.espera_ms = min(self.espera_ms, self.demo.espera_ms)
 
     def repetir(self) -> None:
-        """A mesma partida desde o começo."""
+        """A mesma partida desde o começo. O desafio continua onde estava."""
         self._comecar()
 
     def _juntar_ao_plano(self, plano: Planeamento, tipo: str) -> None:
@@ -722,7 +945,7 @@ class Sessao:
         try:
             self._jogar(accao)
         except AccaoIlegal as erro:
-            self.aviso = f"{erro}."
+            self._recusar(f"{erro}.")
 
     def passar_tempo(self, ms: int) -> None:
         """Faz o agente que tem a vez jogar, quando a espera acaba e ele já decidiu."""
@@ -751,11 +974,14 @@ class Sessao:
         self.semente += 1
         self._comecar()
 
-    def _jogar(self, accao: Accao, registo: RegistoDecisao | None = None) -> None:
+    def _jogar(
+        self, accao: Accao, registo: RegistoDecisao | None = None, repetida: bool = False
+    ) -> None:
+        """``repetida``: vem de uma partida guardada, por isso não se volta a guardar."""
         antes = self.estado
         depois = aplicar_accao(antes, accao)  # se for ilegal, nada mudou
         texto, casa = self._descrever(antes, accao)
-        self.jogadas.append(Jogada(antes.turno, antes.jogador, texto, casa, registo))
+        self.jogadas.append(Jogada(antes.turno, antes.jogador, texto, casa, registo, accao))
         self._pensamento = None
         self.cancelar()
         if antes.jogador == HUMANO:
@@ -775,6 +1001,22 @@ class Sessao:
             if depois.resultado and self.pasta_do_estudo:
                 self.estudo.guardar(self.pasta_do_estudo)
         self._mudar(depois)
+        if not repetida:
+            self._ouvir(accao, antes)
+            self._guardar()
+
+    def _ouvir(self, accao: Accao, antes: Estado) -> None:
+        """Os sons desta jogada. Cada um repete algo que já se vê no ecrã."""
+        if resultado := self.estado.resultado:
+            bom = self.passou if self.nivel else resultado.vencedor == HUMANO
+            self.sons.append("vitoria" if bom or self.demo else "derrota")
+            return
+        self.sons.append({Construir: "construir", Demolir: "demolir"}.get(type(accao), "poupar"))
+        segue = self.acompanhamento
+        if segue and antes.jogador == RIVAL and segue.acabou_agora and segue.acabou_agora[1]:
+            self.sons.append("missao")
+        if antes.turno != self.estado.turno and anunciados(self.estado):
+            self.sons.append("evento")
 
     def _novidade_da_missao(self) -> str:
         """O que aconteceu à missão neste turno. Uma nova só se anuncia se nada mais houver."""

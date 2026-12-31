@@ -27,11 +27,16 @@ def desenhar(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, rato)
         kianda = sessao.conversa and not sessao.conversa.do_rival
         aberto = {PLANEAR: sessao.planeamento, KIANDA: kianda}.get(escolha)
         escolhido = sessao.escolha == escolha or bool(aberto)
+        pedido = activo and sessao.guia_a_vista and sessao.guia.passo.botao == escolha
         realce = escolhido or (activo and rect.collidepoint(rato))
         pygame.draw.rect(ecra, tema.PAINEL_CLARO if realce else tema.PAINEL, rect, border_radius=8)
         contorno = tema.DESTAQUE if escolhido else tema.CONTORNO
         pygame.draw.rect(ecra, contorno, rect, 3 if escolhido else 1, border_radius=8)
 
+        if pedido:  # o guia diz para carregar aqui
+            pygame.draw.rect(ecra, tema.DESTAQUE, rect.inflate(6, 6), 3, border_radius=10)
+            x, y = rect.midtop
+            pygame.draw.polygon(ecra, tema.DESTAQUE, [(x - 7, y - 10), (x + 7, y - 10), (x, y - 3)])
         imagem = icones.icone(escolha, 40, 255 if activo else 90)
         ecra.blit(imagem, imagem.get_rect(midtop=(rect.centerx, rect.y + 6)))
         nome, custo = _rotulo(sessao, escolha)

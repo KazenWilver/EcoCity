@@ -57,6 +57,10 @@ R29 = "TrajectoLongo(h) e Falta(paragem, h) e Descontente(h) => Urgente(paragem,
 # Um conselho sobre outro conselho
 R30 = "Urgente(t, x) e Caro(t, d) e GanhaDinheiro(d) => Poupa(t, d)"
 
+# Eventos: agir no turno em que se anunciam
+R31 = "Vem(seca) e SemFolga(agua, d) => Recomenda(eta, d)"
+R32 = "Vem(avaria) e SemFolga(energia, d) => Recomenda(parque_solar, d)"
+
 # Como se diz cada facto. {0} é o primeiro argumento, {1} o segundo.
 [frases]
 ArFraco = "o ar de {0} é fraco"
@@ -83,6 +87,8 @@ PerdeDinheiro = "{0} perde dinheiro"
 GanhaDinheiro = "{0} ganha dinheiro"
 DinheiroAcaba = "o dinheiro está a acabar"
 Vizinha = "{0} e {1} partilham o rio"
+Vem = "vem aí {0}"
+SemFolga = "não há {0} de sobra"
 ArPoluido = "o ar de {0} está poluído"
 RiscoSaude = "há risco de saúde em {0}"
 Prejudica = "{0} está a prejudicar {1}"
@@ -116,3 +122,6 @@ estudante = "um estudante"
 trabalhador = "um trabalhador"
 idoso = "um idoso"
 familia = "uma família"
+seca = "uma seca"
+avaria = "uma avaria na rede"
+festa = "uma festa do bairro"

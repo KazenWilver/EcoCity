@@ -6,7 +6,13 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 9 de 12: Q-learning. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival usa a lógica, o CSP, o Minimax e o A\*, e o Raio-X mostra como chegou a cada jogada. Também se pode ver dois agentes a jogar sozinhos. Um modelo treinado reconhece o teu estilo de jogo: o rival conta com ele, o desafio ajusta-se a ti e recebes missões na área que costumas descurar. Há também um rival que aprendeu a jogar sozinho, com Q-learning, em 2400 partidas.
+Parte 10 de 12: níveis, equilíbrio e acabamento. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
+
+- **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
+- **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
+- **Lógica:** a Kianda deduz o que está mal na cidade, aconselha e explica porquê.
+- **Rival:** usa a lógica, o CSP, o Minimax e o A\*. O Raio-X mostra como chegou a cada jogada.
+- **Aprendizagem:** um modelo reconhece o teu estilo, e o desafio e as missões ajustam-se a ti. Outro rival aprendeu a jogar sozinho, com Q-learning.
 
 ## Instalar e testar
 
@@ -24,9 +30,27 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-No início escolhes entre jogar contra um de cinco agentes e ver uma demonstração.
+No início escolhes um nível, um jogo livre contra um de cinco agentes, ou uma demonstração. A partida guarda-se sozinha: usa **Continuar** para voltar a ela.
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 muda para ecrã inteiro e Esc limpa a escolha. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 muda para ecrã inteiro e Esc limpa a escolha ou, se não houver nada aberto, faz pausa. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+
+Para criar a pasta do jogo para Windows, em `dist/EcoCity`, que corre sem Python:
+
+```powershell
+.venv\Scripts\python -m scripts.criar_executavel
+```
+
+Para medir a dificuldade dos níveis:
+
+```powershell
+.venv\Scripts\python -m scripts.medir_niveis --sementes 20
+```
+
+Para medir a vantagem de quem joga primeiro e o que os vencedores constroem:
+
+```powershell
+.venv\Scripts\python -m scripts.calibrar utilidade
+```
 
 Para ver uma partida na consola, sem janela:
 
@@ -105,7 +129,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | Pasta | Conteúdo |
 |---|---|
 | `ecocity/` | Código do jogo, um subpacote por módulo |
-| `config/` | Regras do jogo (`jogo.toml`), parâmetros da IA (`ia.toml`), regras da Kianda (`conhecimento.toml`) e janela (`interface.toml`) |
+| `config/` | Regras do jogo (`jogo.toml`), níveis (`niveis.toml`), parâmetros da IA (`ia.toml`), regras da Kianda (`conhecimento.toml`) e janela (`interface.toml`) |
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
@@ -117,7 +141,7 @@ Para só jogar, basta instalar `requirements.txt`.
 |---|---|
 | Agentes | Cidadãos com necessidades diferentes e presidente rival |
 | Pesquisa | BFS, DFS, UCS, Gulosa e A\* nos caminhos; Minimax nas decisões do rival |
-| CSP | Localização dos edifícios |
+| CSP | Localização dos edifícios e mundo do nível 5 |
 | Lógica | Conselheira que deduz problemas e explica porquê |
 | Aprendizagem | Classificação do estilo do jogador e rival com Q-learning |
 
@@ -125,3 +149,5 @@ Para só jogar, basta instalar `requirements.txt`.
 
 - [Plano do projecto](docs/PLANO.md): regras, IA, arquitectura, partes e critérios de validação
 - [Decisões explicadas](docs/DECISOES.md): o porquê de cada escolha, com exemplos
+- [Teste com pessoas](docs/TESTE_COM_PESSOAS.md): guião e folha de registo
+- [Créditos](CREDITOS.md): o que não foi feito por nós

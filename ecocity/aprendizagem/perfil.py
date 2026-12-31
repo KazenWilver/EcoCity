@@ -4,7 +4,9 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-FICHEIRO = Path(__file__).resolve().parents[2] / "perfis" / "jogador.json"
+from ecocity.configuracao import RAIZ
+
+FICHEIRO = RAIZ / "perfis" / "jogador.json"
 
 
 @dataclass
@@ -13,6 +15,9 @@ class PerfilDoJogador:
     estrelas: int = 0
     partidas: int = 0  # as que chegaram ao fim
     vitorias: int = 0
+    niveis: list[str] = field(default_factory=list)  # os que já passou
+    estilo: str | None = None  # o último de que a IA teve confiança
+    som: bool = True
     ficheiro: Path | None = field(default=None, repr=False, compare=False)
 
     def guardar(self) -> bool:
@@ -37,7 +42,18 @@ def carregar_perfil(ficheiro: Path = FICHEIRO) -> PerfilDoJogador:
         contas = [dados[nome] for nome in ("estrelas", "partidas", "vitorias")]
         bom = desafio is None or (type(desafio) in (int, float) and 0 <= desafio <= 1)
         if bom and all(type(c) is int and c >= 0 for c in contas):
-            return PerfilDoJogador(desafio, *contas, ficheiro=ficheiro)
+            # Os perfis antigos não têm estes três.
+            niveis, estilo = dados.get("niveis", []), dados.get("estilo")
+            if not isinstance(niveis, list) or not all(isinstance(n, str) for n in niveis):
+                niveis = []
+            return PerfilDoJogador(
+                desafio,
+                *contas,
+                niveis=niveis,
+                estilo=estilo if isinstance(estilo, str) else None,
+                som=dados.get("som") is not False,
+                ficheiro=ficheiro,
+            )
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return PerfilDoJogador(ficheiro=ficheiro)

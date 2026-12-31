@@ -7,7 +7,7 @@ from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.aprendiz import Aprendiz, carregar_tabela
 from ecocity.agentes.reactivo import Reactivo
 from ecocity.agentes.registo import Agente
-from ecocity.agentes.rival import Minimax, Utilidade
+from ecocity.agentes.rival import Minimax, Parceiro, Utilidade
 from ecocity.aprendizagem.modelo import Modelo
 from ecocity.aprendizagem.qlearning import Tabela
 from ecocity.configuracao import carregar
@@ -21,6 +21,8 @@ AGENTES = {
     "utilidade": ("Utilidade", "maximiza o seu IDS"),
     "minimax": ("Minimax", "prevê a resposta"),
 }
+PARCEIRO = "parceiro"  # só joga em equipa, por isso não aparece na lista de rivais
+NOMES = {id_: nome for id_, (nome, _) in AGENTES.items()} | {PARCEIRO: "Parceiro"}
 SEM_TREINO = "sem_treino"  # o Q-learning com a tabela vazia, para medir o que aprendeu
 
 
@@ -46,4 +48,5 @@ def criar(
         return Reactivo(base)
     if agente == "utilidade":
         return Utilidade(base, max_ms)
-    return Minimax(base, max_ms, modelo, semente)
+    classe = Parceiro if agente == PARCEIRO else Minimax
+    return classe(base, max_ms, modelo, semente)

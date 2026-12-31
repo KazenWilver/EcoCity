@@ -5,6 +5,7 @@ from functools import cached_property
 from math import inf, isclose
 
 from ecocity.configuracao import ErroConfiguracao, carregar
+from ecocity.nucleo.eventos import TipoEvento
 from ecocity.nucleo.mapa import Mapa
 from ecocity.pesquisa.caminhos import PRIORIDADES
 
@@ -71,6 +72,15 @@ class Regras:
     @cached_property
     def perfis(self) -> dict[str, Perfil]:
         return {i: Perfil(id=i, **d) for i, d in self.dados["perfis"].items()}
+
+    @cached_property
+    def eventos(self) -> dict[str, TipoEvento]:
+        return {i: TipoEvento(id=i, **d) for i, d in self.dados["eventos"].items()}
+
+    def com(self, mudancas: dict[str, dict]) -> "Regras":
+        """Regras novas, com alguns números trocados. As outras ficam como estavam."""
+        trocadas = {s: self.dados[s] | valores for s, valores in mudancas.items()}
+        return Regras(self.dados | trocadas, self.estimar_trajectos)
 
     @property
     def turnos(self) -> int:
@@ -152,6 +162,12 @@ def _validar_minimax(minimax: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
 
 
+def _validar_equipa(equipa: dict) -> None:
+    for nome in ("peso_rio", "multa_saldo"):
+        if not _numero(equipa.get(nome), 0, inf):
+            raise ErroConfiguracao(f"ia.toml: {nome} de [equipa] tem de ser um número, 0 ou mais")
+
+
 # O que torna um sítio bom para um edifício. Ver ecocity/agentes/candidatas.py.
 SITIOS = ("perto", "servir", "repetir", "ar", "limpar", "margem", "rua")
 
@@ -184,7 +200,7 @@ def _numero(valor: object, minimo: float, maximo: float) -> bool:
     return type(valor) in (int, float) and minimo <= valor <= maximo
 
 
-def _validar_desafio(regras: Regras) -> None:
+def validar_desafio(regras: Regras) -> None:
     desafio = regras["desafio"]
     for nome, maximo in (("inicio", 1), ("passo", 1), ("margem", 100)):
         if not _numero(desafio.get(nome), 0, maximo):
@@ -192,27 +208,27 @@ def _validar_desafio(regras: Regras) -> None:
     curva = desafio.get("curva")
     if not isinstance(curva, list) or not curva or not all(_numero(v, 0, 100) for v in curva):
         raise ErroConfiguracao("ia.toml: curva tem de ser uma lista de notas, 0 a 100")
-    niveis = list(regras["niveis"].items())
-    if not niveis:
-        raise ErroConfiguracao("ia.toml: falta pelo menos um nível em [niveis]")
+    forcas = list(regras["forcas"].items())
+    if not forcas:
+        raise ErroConfiguracao("ia.toml: falta pelo menos uma força em [forcas]")
     anterior = 0.0
-    for i, (id_, nivel) in enumerate(niveis):
-        onde = f"ia.toml, nível {id_}"
+    for i, (id_, forca) in enumerate(forcas):
+        onde = f"ia.toml, força {id_}"
         campos = {"nome", "profundidade", "folga"} | ({"sobe", "desce"} if i else set())
-        if set(nivel) != campos:
+        if set(forca) != campos:
             raise ErroConfiguracao(f"{onde}: os campos são {', '.join(sorted(campos))}")
-        if type(nivel["profundidade"]) is not int or nivel["profundidade"] < 1:
+        if type(forca["profundidade"]) is not int or forca["profundidade"] < 1:
             raise ErroConfiguracao(f"{onde}: profundidade tem de ser um inteiro, 1 ou mais")
-        if not _numero(nivel["folga"], 0, 100):
+        if not _numero(forca["folga"], 0, 100):
             raise ErroConfiguracao(f"{onde}: folga tem de ser um número, 0 a 100")
         if i == 0:
             continue
-        # Entre os dois limites o nível não muda. Sem esse intervalo, não havia histerese.
-        if not all(_numero(nivel[c], 0, 1) for c in ("sobe", "desce")):
+        # Entre os dois limites a força não muda. Sem esse intervalo, não havia histerese.
+        if not all(_numero(forca[c], 0, 1) for c in ("sobe", "desce")):
             raise ErroConfiguracao(f"{onde}: sobe e desce vão de 0 a 1")
-        if not anterior < nivel["sobe"] or not nivel["desce"] < nivel["sobe"]:
+        if not anterior < forca["sobe"] or not forca["desce"] < forca["sobe"]:
             raise ErroConfiguracao(f"{onde}: sobe tem de ser maior que desce e que o anterior")
-        anterior = nivel["sobe"]
+        anterior = forca["sobe"]
 
 
 def _validar_missoes(regras: Regras) -> None:
@@ -248,6 +264,22 @@ def _validar_qlearning(qlearning: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser [menor, maior]")
 
 
+def _validar_eventos(regras: Regras) -> None:
+    for evento in regras.eventos.values():
+        onde = f"jogo.toml, evento {evento.id}"
+        if type(evento.turnos) is not int or evento.turnos < 1:
+            raise ErroConfiguracao(f"{onde}: turnos tem de ser um inteiro, 1 ou mais")
+        for nome in ("agua", "energia"):
+            if not _numero(getattr(evento, nome), 0, inf):
+                raise ErroConfiguracao(f"{onde}: {nome} tem de ser um número, 0 ou mais")
+        if not _numero(evento.rio, -100, 100):
+            raise ErroConfiguracao(f"{onde}: rio vai de -100 a 100")
+        if estranhos := set(evento.moedas) - set(regras.edificios):
+            raise ErroConfiguracao(f"{onde}: não existe o edifício {min(estranhos)!r}")
+    if type(regras["avisos"]["turnos"]) is not int or regras["avisos"]["turnos"] < 0:
+        raise ErroConfiguracao("jogo.toml: turnos de [avisos] tem de ser um inteiro, 0 ou mais")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -266,8 +298,8 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 
 SECCOES_DE_IA = (
-    "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "niveis",
-    "missoes", "qlearning",
+    "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "forcas",
+    "missoes", "qlearning", "equipa",
 )  # fmt: skip
 # Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.
 INDICADORES = (
@@ -282,6 +314,7 @@ def carregar_regras() -> Regras:
     _validar_logica(seccoes["logica"])
     _validar_minimax(seccoes["minimax"])
     _validar_sitios(seccoes["sitios"])
+    _validar_equipa(seccoes["equipa"])
     _validar_qlearning(seccoes["qlearning"])
     regras = Regras(carregar("jogo") | seccoes)
     try:
@@ -289,9 +322,10 @@ def carregar_regras() -> Regras:
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
+        _validar_eventos(regras)
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)
-        _validar_desafio(regras)
+        validar_desafio(regras)
         _validar_missoes(regras)
     except (KeyError, TypeError) as erro:
         raise ErroConfiguracao(f"jogo.toml está incompleto: {erro}") from erro
