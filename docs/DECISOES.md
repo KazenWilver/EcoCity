@@ -658,7 +658,9 @@ Para jogar: `python -m ecocity`.
 
 **Como se testa sem janela.** Os testes criam eventos falsos do rato e desenham numa imagem em memória. Estão em `testes/test_sessao.py` e `testes/test_interface.py`.
 
-**O que falta.** Uma pessoa de fora tem de terminar uma partida sem ajuda no controlo.
+**Teste com uma pessoa de fora.** Terminou uma partida em 46 segundos, sem ajuda e sem nenhum clique recusado. O controlo percebe-se.
+
+**O que o teste mostrou de fraco.** A pessoa não construiu nenhuma habitação. Sem moradores não há impostos, e a cidade foi à falência no turno 8. A janela inicial avisa disto, mas foi fechada em 6 segundos. O tutorial da Parte 10 tem de o ensinar a jogar.
 
 ---
 
