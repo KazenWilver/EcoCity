@@ -8,13 +8,18 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ![Uma partida a meio](docs/figuras/jogo.png)
 
-Parte 13 de 14: jogo vivo. Falta o relatório e a entrega. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
+Versão 1.0. O jogo tem cinco níveis, um guia no primeiro e um modo de equipa, Salvar o Rio, em que tu e a IA cuidam do mesmo rio.
 
 - **Caminhos:** o A\* escolhe a estrada de cada edifício e o destino de cada morador.
 - **Restrições:** "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O mundo do nível 5 é gerado conforme o teu estilo, e prova-se que tem solução.
 - **Lógica:** o Willfredy deduz o que está mal na cidade, aconselha e explica porquê.
 - **Rival:** usa a lógica, o CSP, o Minimax e o A\*. O Raio-X mostra como chegou a cada jogada.
 - **Aprendizagem:** um modelo reconhece o teu estilo, e o desafio e as missões ajustam-se a ti. Outro rival aprendeu a jogar sozinho, com Q-learning.
+
+## Entrega
+
+- **Relatório:** [Relatorio_EcoCity.pdf](docs/relatorio/Relatorio_EcoCity.pdf)
+- **Jogar sem instalar nada:** descarrega [EcoCity_Windows.zip](entrega/EcoCity_Windows.zip), extrai a pasta e abre o `EcoCity.exe`
 
 ## Instalar e testar
 
@@ -146,7 +151,8 @@ Para só jogar, basta instalar `requirements.txt`.
 | `scripts/` | Treino, torneios e experiências |
 | `dados/`, `modelos/` | Partidas simuladas, o modelo do estilo e a tabela do Q-learning |
 | `ferramentas/` | A receita das imagens do jogo; não é precisa para jogar |
-| `docs/` | Plano, decisões, resultados das experiências e figuras |
+| `entrega/` | O jogo pronto para Windows |
+| `docs/` | Relatório, plano, decisões, resultados das experiências e figuras |
 
 ## Inteligência Artificial
 
@@ -160,6 +166,7 @@ Para só jogar, basta instalar `requirements.txt`.
 
 ## Documentação
 
+- [Relatório](docs/relatorio/Relatorio_EcoCity.pdf): o projecto completo, com resultados e limitações
 - [Plano do projecto](docs/PLANO.md): regras, IA, arquitectura, partes e critérios de validação
 - [Decisões explicadas](docs/DECISOES.md): o porquê de cada escolha, com exemplos
 - [Resultados das experiências](docs/resultados/RESULTADOS.md): tabelas e gráficos, com margens de erro

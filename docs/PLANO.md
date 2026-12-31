@@ -695,8 +695,8 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [ ] Todas as decisões em `DECISOES.md` estão no estado ✅ e coincidem com o código
 - [ ] Os seis desafios da secção 9 foram ensaiados com cronómetro, duas vezes
 - [ ] O autor explica qualquer módulo escolhido ao acaso, com o código à frente
-- [ ] Todos os requisitos R1 a R16 têm prova indicada no relatório
-- [ ] Etiqueta `v1.0` criada
+- [x] Todos os requisitos R1 a R16 têm prova indicada no relatório (anexo A)
+- [x] Etiqueta `v1.0` criada
 
 ---
 
