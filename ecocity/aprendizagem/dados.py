@@ -19,13 +19,13 @@ from ecocity.nucleo.regras import Regras
 FICHEIRO = Path(__file__).resolve().parents[2] / "dados" / "estilos.csv"
 
 TREINO, VALIDACAO, TESTE, TESTE_NOVO = "treino", "validacao", "teste", "teste_novo"
-CONHECIDAS, NOVA = ("gosto", "meta"), "objectivo"
+CONHECIDAS, NOVA = ("gosto", "meta", "alarme"), "objectivo"
 # O número de uma partida é a sua semente e diz a que conjunto pertence.
 NUMEROS = {
-    TREINO: range(0, 1824),
-    VALIDACAO: range(2000, 2304),
-    TESTE: range(6000, 6304),
-    TESTE_NOVO: range(7000, 7480),
+    TREINO: range(0, 2736),
+    VALIDACAO: range(3000, 3456),
+    TESTE: range(8000, 8456),
+    TESTE_NOVO: range(9000, 9480),
 }
 # Contra o Aleatório, que vai à falência, muitas partidas acabavam antes do turno 10.
 ADVERSARIO = "reactivo"

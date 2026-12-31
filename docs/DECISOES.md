@@ -1560,14 +1560,15 @@ O jogo passa a observar-te. Um modelo diz qual é o teu estilo, o rival usa essa
 
 Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesma tabela.
 
-### 13.2 Três famílias de jogadores simulados, e uma só aparece no teste 📝
+### 13.2 Quatro famílias de jogadores simulados, e uma só aparece no teste 📝
 
-**O que é.** Um estilo pode jogar-se de várias maneiras. Fizemos três, com mecanismos diferentes:
+**O que é.** Um estilo pode jogar-se de várias maneiras. Fizemos quatro, com mecanismos diferentes:
 
 | Família | Como decide | Onde entra |
 |---|---|---|
 | Gosto | Em parte das jogadas constrói algo de que gosta; nas outras segue a Kianda | Treino e teste |
 | Meta | Tem em mente uma cidade ideal e constrói o que mais falta para lá chegar | Treino e teste |
+| Alarme | Acode ao indicador que vê pior, sem ouvir a Kianda; a vontade de construir o que gosta compete com isso | Treino e teste |
 | Objectivo | Experimenta as jogadas e fica com a que mais sobe aquilo que valoriza | **Só no teste** |
 
 **Porquê.** Se o teste usasse os mesmos agentes do treino, o modelo podia aprender os tiques do programa e não o estilo. A família Objectivo nem sequer usa a lista de edifícios preferidos. É a prova mais difícil, e é a que conta.
@@ -1587,13 +1588,13 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 ### 13.4 A partida inteira fica de um só lado 📝
 
-**O que é.** 2912 partidas, cada uma com registos nos turnos 5, 10 e 15:
+**O que é.** 4128 partidas, cada uma com registos nos turnos 5, 10 e 15:
 
 | Conjunto | Partidas | Família | Para que serve |
 |---|:-:|---|---|
-| Treino | 1824 | Gosto e Meta | Ajustar os modelos |
-| Validação | 304 | Gosto e Meta | Escolher o modelo |
-| Teste | 304 | Gosto e Meta | Medir, uma vez, no fim |
+| Treino | 2736 | Gosto, Meta e Alarme | Ajustar os modelos |
+| Validação | 456 | Gosto, Meta e Alarme | Escolher o modelo |
+| Teste | 456 | Gosto, Meta e Alarme | Medir, uma vez, no fim |
 | Teste novo | 480 | Objectivo | Medir com jogadores nunca vistos |
 
 **Porquê por partida.** Os três registos de uma partida são parecidos. Com um no treino e outro no teste, o modelo reconhecia a partida.
@@ -1612,14 +1613,27 @@ Está em `ia.toml`, em `[estilos]`. O treino, o rival e as missões lêem a mesm
 
 | Modelo | Validação | Famílias conhecidas | Família nova |
 |---|:-:|:-:|:-:|
-| Árvore de decisão | 0,74 | 0,78 | 0,76 |
-| **Regressão logística (escolhida)** | 0,81 | 0,81 | **0,794** |
-| MLP | 0,80 | 0,83 | 0,790 |
+| Árvore de decisão | 0,72 | 0,74 | 0,77 |
+| **Regressão logística (escolhida)** | 0,75 | 0,76 | **0,772** |
+| MLP | 0,76 | 0,76 | 0,76 |
 | Referência | 0,10 | 0,10 | 0,10 |
 
-**A meta era 0,80 com a família nova e ficou em 0,794** (95 %: 0,755 a 0,830). O ponto fraco é o Equilibrado: só reconhece 54 em 120.
+**A meta era 0,80 com a família nova e não foi atingida** (95 %: 0,734 a 0,807). O ponto fraco é o Equilibrado: só reconhece 47 em 120. Os outros três estilos são reconhecidos em 333 de 360. Quando o modelo tem mais de 90 % de certeza, acerta em 98 %.
 
-**A assumir na defesa.** Medimos o teste três vezes: 0,77, 0,798 e 0,794. Entre medições mudámos as entradas e os dados, a olhar só para a validação, e usámos partidas de teste novas. Na segunda, o MLP dava 0,801, mas trocar de modelo depois de ver o teste era batota.
+**Porque é que o Equilibrado é difícil.** Não tem edifícios preferidos. Se a cidade precisar de vários parques, parece um Ecologista.
+
+**A assumir na defesa.** Medimos o teste quatro vezes, sempre com partidas novas:
+
+| Medição | O que mudou, a olhar só para treino e validação | F1 |
+|:-:|---|:-:|
+| 1 | – | 0,77 |
+| 2 | Entradas "por gosto" | 0,798 |
+| 3 | Adversário Reactivo e o dobro das partidas | 0,794 |
+| 4 | Família Alarme no treino | 0,772 |
+
+As diferenças são menores do que a margem de erro. Nas partidas da medição 4, o modelo da medição 3 faz 0,779: um empate. Por isso o valor honesto é "entre 0,77 e 0,80", e não o melhor dos quatro.
+
+**Porque ficou a família Alarme, se não subiu o resultado.** A escolha faz-se com a validação, e aí há uma subida pequena (0,743 para 0,750). Sem ela no treino, o modelo só reconhecia esses jogadores com 0,62.
 
 ### 13.6 O modelo guarda-se em JSON 📝
 

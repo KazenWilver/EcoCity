@@ -51,7 +51,7 @@ def test_os_estilos_estao_em_partes_iguais(exemplos):
         assert max(conta.values()) - min(conta.values()) <= 0.05 * conta.total()
 
 
-@pytest.mark.parametrize("numero", [0, 5, 2002, 6003, 7001])
+@pytest.mark.parametrize("numero", [0, 5, 8, 3001, 8003, 9001])
 def test_uma_partida_gera_sempre_os_exemplos_guardados(exemplos, numero):
     feitos, _ = dados.jogar_partida(REGRAS, BASE, numero)
     guardados = [e for e in exemplos if e.partida == numero]

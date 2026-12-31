@@ -5,7 +5,7 @@ Cada família joga o mesmo estilo de outra maneira. Todas hesitam, como as pesso
 
 import random
 from abc import abstractmethod
-from dataclasses import replace
+from dataclasses import asdict, replace
 from math import exp
 
 from ecocity.agentes.cidadao import bairros
@@ -23,7 +23,7 @@ SITIOS_POSSIVEIS = 3  # uma pessoa não acerta sempre na melhor casa
 
 
 class JogadorDeEstilo(Agente):
-    """O que é comum às três famílias: as jogadas ao acaso e a escolha da casa."""
+    """O que é comum às famílias: as jogadas ao acaso e a escolha da casa."""
 
     familia: str
     max_ruido = 0.30
@@ -126,6 +126,52 @@ class Meta(JogadorDeEstilo):
         return Poupar()
 
 
+# O que uma pessoa constrói quando vê um indicador em baixo.
+REMEDIOS = {
+    "habitacao": ("habitacao",),
+    "transportes": ("paragem", "comercio", "industria"),
+    "agua": ("eta",),
+    "energia": ("parque_solar", "central_gasoleo"),
+    "espacos_verdes": ("parque", "reciclagem"),
+    "qualidade_vida": ("escola", "clinica", "comercio", "parque"),
+}
+
+
+class Alarme(JogadorDeEstilo):
+    """Olha para os indicadores e acode ao pior, sem pedir conselho a ninguém.
+
+    A vontade de construir o que gosta compete com o alarme, e baixa por cada um já feito.
+    """
+
+    familia = "alarme"
+
+    def __init__(self, estilo: str, base: Base, semente: int | str):
+        super().__init__(estilo, base, semente)
+        self._vontade = self.acaso.uniform(50, 110)
+        self._cansaco = self.acaso.uniform(6, 14)
+
+    def _com_estilo(self, estado: Estado, sitios: Sitios) -> Accao:
+        if not sitios.habitacoes:
+            return self._construir("habitacao", sitios) or Poupar()
+        notas = asdict(indicadores(estado, estado.jogador))
+        feitos = [tipo for _, tipo in estado.do_jogador(estado.jogador)]
+        pressas = {}
+        for indicador, tipos in REMEDIOS.items():
+            tipo = self.acaso.choice(tipos)
+            pressas[tipo] = (100 - notas[indicador]) * self.acaso.uniform(0.7, 1.3)
+        if favoritos := self._favoritos(estado):
+            tipo = self.acaso.choice(favoritos)
+            repetidos = sum(feitos.count(f) for f in favoritos)
+            vontade = self._vontade - self._cansaco * repetidos
+            pressas[tipo] = max(pressas.get(tipo, 0), vontade * self.acaso.uniform(0.7, 1.3))
+        for tipo in sorted(pressas, key=pressas.get, reverse=True):
+            if pressas[tipo] < 8:
+                break  # está tudo bem: guarda o dinheiro
+            if obra := self._construir(tipo, sitios):
+                return obra
+        return Poupar()
+
+
 def _valorizar(estilo: str, estado: Estado, jogador: int) -> float:
     """Quanto a cidade agrada a quem tem este estilo. Não olha para listas de edifícios."""
     cidade, notas = bairros(estado, jogador), indicadores(estado, jogador)
@@ -165,4 +211,4 @@ class Objectivo(JogadorDeEstilo):
         return self.acaso.choices(jogadas, pesos)[0]
 
 
-FAMILIAS = {f.familia: f for f in (Gosto, Meta, Objectivo)}
+FAMILIAS = {f.familia: f for f in (Gosto, Meta, Alarme, Objectivo)}
