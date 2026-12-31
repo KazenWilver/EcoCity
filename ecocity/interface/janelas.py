@@ -144,6 +144,15 @@ def nivel(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     _paragrafos(ecra, tuple(textos), CAIXA.y + 92)
 
 
+def espera(ecra: pygame.Surface) -> None:
+    """Enquanto se cria o mundo do nível 5: demora um ou dois segundos."""
+    caixa = pygame.Rect(0, 0, 420, 90)
+    caixa.center = CAIXA.center
+    pygame.draw.rect(ecra, tema.PAINEL, caixa, border_radius=14)
+    pygame.draw.rect(ecra, tema.DESTAQUE, caixa, 2, border_radius=14)
+    tema.escrever(ecra, "A preparar a tua cidade…", caixa.center, 20, negrito=True, ancora="center")
+
+
 def consentimento(ecra: pygame.Surface, rato) -> None:
     """Antes de gravar qualquer coisa, diz o que se guarda e o que não se guarda."""
     _caixa(ecra, "Queres ajudar o estudo?", BOTOES_CONSENTIMENTO, rato)

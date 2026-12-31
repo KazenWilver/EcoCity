@@ -25,7 +25,8 @@ from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.niveis import Nivel
 from ecocity.nucleo.regras import Regras
 
-MAX_TENTATIVAS = 60
+# Passam 6 a 16 em cada 100 tentativas. Com 60, 3 % das partidas ficavam sem mundo.
+MAX_TENTATIVAS = 400
 MAX_NOS = 200  # uma tentativa boa usa menos de 40: recomeçar com outro sorteio é mais rápido
 DESARRUMO = 5.0  # quanto o sorteio pode afastar um edifício da melhor casa
 

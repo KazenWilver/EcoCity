@@ -56,6 +56,7 @@ class App:
     def __init__(self, sessao: Sessao, ms_por_custo: float, som: Som | None = None):
         self.sessao = sessao
         self.som = som  # sem ele, joga-se em silêncio
+        self.ecra: pygame.Surface | None = None  # a janela, para avisar antes de uma espera
         self.passeio = Passeio(sessao, ms_por_custo)
         self.disposicao = Disposicao(sessao.regras)
         self.rato = (-1, -1)
@@ -203,7 +204,14 @@ class App:
         self.ja_comecou, self.inicio_aberto, self.fim_fechado = True, False, False
         self.passeio.limpar()
 
+    def _avisar_espera(self, nivel: str | None) -> None:
+        """Criar um mundo pára o jogo um instante: diz-se antes, para não parecer avariado."""
+        if self.ecra and nivel in self.sessao.niveis and self.sessao.niveis[nivel].mundos:
+            janelas.espera(self.ecra)
+            pygame.display.flip()
+
     def _jogar_nivel(self, nivel: str, semente: int) -> None:
+        self._avisar_espera(nivel)
         self.sessao.jogar_nivel(nivel, semente)
         self.nivel_aberto = True
         self._entrar_no_jogo()
@@ -213,6 +221,7 @@ class App:
             case janelas.CONTINUAR:
                 self.pausa_aberta = False
             case janelas.RECOMECAR:
+                self._avisar_espera(self.sessao.nivel and self.sessao.nivel.id)
                 self.sessao.repetir()
                 self.passeio.limpar()
                 self.pausa_aberta = False
@@ -255,6 +264,7 @@ class App:
                 case janelas.SEGUINTE:
                     self._jogar_nivel(self.sessao.nivel_seguinte, self.sessao.semente)
                 case janelas.RECOMECAR:
+                    self._avisar_espera(self.sessao.nivel and self.sessao.nivel.id)
                     self.sessao.recomecar()
                     self.passeio.limpar()
                 case janelas.REVER:
@@ -309,6 +319,8 @@ class App:
                 self._jogar_nivel(list(self.sessao.niveis)[escolhas.nivel], escolhas.semente)
                 return
             case (inicio.CONTINUAR,):
+                partida = self.sessao.guardada
+                self._avisar_espera(partida and partida.nivel)
                 if not self.sessao.continuar():
                     return
             case (inicio.JOGAR,):
@@ -434,6 +446,7 @@ def main(semente: int) -> None:
     pygame.display.set_caption("EcoCity")
     relogio = pygame.time.Clock()
     app = App(sessao, opcoes["ms_por_custo"], Som(sessao.perfil.som))
+    app.ecra = ecra
     while app.correr:
         for evento in pygame.event.get():
             if evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:

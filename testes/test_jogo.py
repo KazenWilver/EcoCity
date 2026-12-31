@@ -75,6 +75,21 @@ def test_cada_nivel_comeca_e_desenha_se(app, ecra, i):
     assert len(app.sessao.objectivo) == len(nivel.objectivo)
 
 
+def test_avisa_se_antes_de_criar_o_mundo_do_nivel_5(app, ecra, monkeypatch):
+    avisos = []
+    monkeypatch.setattr(pygame.display, "flip", lambda: avisos.append(app.sessao.nivel))
+    app.ecra = ecra
+    comecar_nivel(app, 1)
+    assert not avisos  # este começa logo
+    clicar(app, INICIO.center)
+    clicar(app, janelas.BOTOES_PAUSA[janelas.INICIO].center)
+    comecar_nivel(app, 4)
+    assert [n.id for n in avisos] == ["hora_de_ponta"]  # o aviso vem antes do mundo
+    tecla(app, pygame.K_ESCAPE)
+    clicar(app, janelas.BOTOES_PAUSA[janelas.RECOMECAR].center)
+    assert len(avisos) == 2
+
+
 def test_passar_um_nivel_fica_no_perfil_e_leva_ao_seguinte(app, ecra):
     comecar_nivel(app, 0)
     jogar_com(app.sessao, "utilidade")

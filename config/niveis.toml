@@ -112,5 +112,5 @@ rio = 80
 [cidade_equilibrada.mundos.equilibrado]
 frase = "Herdaste uma cidade com um pouco de tudo e nada que chegue."
 herda = ["habitacao", "comercio", "parque", "eta", "industria"]
-falta = ["parque_solar", "habitacao", "paragem", "clinica", "escola", "parque", "habitacao", "parque_solar", "habitacao", "parque", "comercio"]
+falta = ["parque_solar", "habitacao", "paragem", "clinica", "escola", "parque", "habitacao", "parque_solar", "habitacao", "comercio"]
 rio = 75
