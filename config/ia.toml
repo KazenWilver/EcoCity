@@ -111,13 +111,13 @@ curva = [12, 23, 32, 37, 39, 40, 40, 40, 42, 42, 42, 43, 43, 44, 44, 44, 45, 45,
 
 [forcas.calmo]
 nome = "Calmo"
-profundidade = 2
-folga = 10
+profundidade = 1
+folga = 30
 
 [forcas.normal]
 nome = "Normal"
 profundidade = 2
-folga = 3
+folga = 6
 sobe = 0.40
 desce = 0.25
 

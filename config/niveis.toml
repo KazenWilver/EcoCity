@@ -1,7 +1,7 @@
 # Os níveis do jogo. Ver docs/DECISOES.md, secção 15.
 #
 # objectivo   nota mínima no fim: os seis indicadores, "pior" (o mais fraco), "ids" ou "rio"
-# regras.economia: com mais dinheiro, o 1 mostra tudo depressa, o 5 tem solução e o da equipa
+# regras.economia: com mais dinheiro, o 1 e o 2 mostram tudo depressa, o 5 tem solução e o da equipa
 #             pode-se ganhar, porque o rio pede obras caras logo no começo
 # rival       agente que joga a outra cidade; forca só serve a quem compara jogadas
 # regras      números de jogo.toml que mudam só neste nível
@@ -30,11 +30,17 @@ descricao = "Aqui os trajectos longos pesam mais. Junta casas e empregos, e põe
 licao = "O trajecto mais curto é o que não se faz: casas perto do emprego valem mais do que muitas paragens."
 turnos = 15
 rival = "utilidade"
-forca = { profundidade = 1, folga = 14 }
+forca = { profundidade = 1, folga = 18 }
 objectivo = { transportes = 55 }
 
 [hora_de_ponta.regras.trajectos]
-maximo = 18
+maximo = 20
+
+[hora_de_ponta.regras.economia]
+saldo_inicial = 500
+
+[hora_de_ponta.regras.procura]
+por_turno = 1.0
 
 [rio_partilhado]
 nome = "Rio Partilhado"
@@ -43,8 +49,8 @@ descricao = "O rio já vem fraco e recupera devagar. O que uma cidade polui, as 
 licao = "Ninguém é dono do rio, por isso é fácil estragá-lo e difícil salvá-lo. É o problema do bem comum."
 turnos = 20
 rival = "minimax"
-forca = { profundidade = 2, folga = 12 }
-objectivo = { rio = 65 }
+forca = { profundidade = 1, folga = 20 }
+objectivo = { rio = 60 }
 
 [rio_partilhado.regras.rio]
 saude_inicial = 55
@@ -57,7 +63,7 @@ descricao = "É a época seca. Secas, avarias e festas chegam com um turno de av
 licao = "Quem produz só o que gasta fica sem nada na primeira avaria. Uma sobra pequena é um seguro barato."
 turnos = 20
 rival = "minimax"
-forca = { profundidade = 2, folga = 8 }
+forca = { profundidade = 1, folga = 20 }
 objectivo = { agua = 70, energia = 70 }
 eventos = { tipos = ["seca", "avaria", "festa"], quantos = [2, 4] }
 
@@ -89,7 +95,7 @@ equipa = true
 
 [salvar_o_rio.regras.rio]
 saude_inicial = 30
-recuperacao = -0.5
+recuperacao = -1.0
 
 [salvar_o_rio.regras.economia]
 saldo_inicial = 600
