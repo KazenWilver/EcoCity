@@ -26,7 +26,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
 10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
 11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
-12. [Resumo para rever antes da defesa](#12-resumo-para-rever-antes-da-defesa)
+12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
+13. [Resumo para rever antes da defesa](#13-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -1332,7 +1333,148 @@ Com outra semente deu 80,6 contra 13,5. **O adversário é fraco.** Isto mostra 
 
 ---
 
-## 12. Resumo para rever antes da defesa
+## 12. Parte 7: rival e modo demonstração
+
+O rival deixa de jogar ao acaso. Junta a lógica, o CSP, o Minimax e o A\* numa só decisão, e o Raio-X mostra-a.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/pesquisa/minimax.py` | Minimax com cortes alfa-beta. Não conhece o jogo |
+| `ecocity/agentes/registo.py` | `RegistoDecisao`, a ficha de cada jogada |
+| `ecocity/agentes/sitios.py` | Dá pontos a cada casa livre |
+| `ecocity/agentes/candidatas.py` | As jogadas que vale a pena comparar |
+| `ecocity/agentes/reactivo.py` | O agente reactivo |
+| `ecocity/agentes/rival.py` | Os agentes Utilidade e Minimax, e o valor de um estado |
+| `ecocity/agentes/presidentes.py` | A lista dos agentes que se podem escolher |
+| `ecocity/nucleo/cenario.py` | Um começo diferente para cada semente |
+| `ecocity/interface/demonstracao.py` | Pausa, passo, velocidade e escolha dos agentes |
+| `ecocity/interface/raio_x.py` | Desenha o Raio-X |
+| `scripts/torneio.py` | Partidas entre agentes, sem janela |
+
+### 12.1 Quatro agentes, do mais simples ao mais completo 📝
+
+| Agente | Como decide | Tipo, nos slides |
+|---|---|---|
+| Aleatório | Sorteia uma acção permitida | Referência |
+| Reactivo | Faz o primeiro conselho da lógica que consegue pagar | Reactivo simples |
+| Utilidade | Escolhe a jogada que deixa a **sua** cidade com maior IDS | Baseado em utilidade |
+| Minimax | Imagina a sua jogada, a tua resposta e a sua jogada seguinte | Utilidade com pesquisa |
+
+**Porquê os quatro.** Cada um acrescenta uma só ideia ao anterior. Quando um ganha a outro, sabe-se que ideia o fez ganhar.
+
+**Comparação justa.** O Utilidade e o Minimax recebem **as mesmas candidatas**. Só muda o que fazem com elas.
+
+### 12.2 O Minimax não conhece a cidade 📝
+
+**O que é.** `minimax.py` recebe um "jogo" com cinco perguntas: que jogadas há, o que acontece depois de uma, de quem é a vez, se acabou, e quanto vale.
+
+**Porquê.** O mesmo código joga ao **jogo do galo**, onde se sabe a resposta certa: quem joga bem nunca perde. Se passa aí, o algoritmo está certo. Um erro que apareça na cidade está na cidade.
+
+### 12.3 Primeiro a 1 jogada, depois a 2, depois a 3 📝
+
+**O que é.** O rival procura três vezes, cada vez mais fundo. Chama-se **aprofundamento iterativo**.
+
+**Porquê.**
+- A volta curta diz que jogadas parecem melhores. A volta longa começa por essas e corta mais.
+- Há um limite de estados visitados (`max_nos_minimax`). Se acabar a meio, fica a resposta da volta anterior, que está completa.
+
+**Porquê um limite em estados e não em segundos.** Num computador lento, menos segundos dariam outra jogada. Assim, a mesma partida repete-se em qualquer computador.
+
+### 12.4 Três jogadas à frente, e não duas 📝
+
+**Mudou em relação ao plano.** A profundidade era 2.
+
+**Porquê.** Com 2, o rival vê a sua jogada e a tua resposta. Mas as cidades tocam-se pouco: só no rio, nas margens e no ar perto delas. A tua resposta quase não depende do que ele fez, e o Minimax jogava igual ao Utilidade. Com 3, vê também a **sua** jogada seguinte e percebe que uma construção prepara outra.
+
+### 12.5 Quanto vale um estado 📝
+
+```text
+valor = IDS do rival − IDS do adversário + 0,1 × saúde do rio − multa se dever dinheiro
+```
+
+- Rio morto: −1000. Perdem os dois, por isso é o pior que há.
+- Falência do rival: −1000. Falência do adversário: +1000.
+- Saldo negativo: −20 pontos, ou +20 se for o do adversário.
+
+**Exemplo.** O rival tem 74, tu tens 70 e o rio está a 100: 74 − 70 + 10 = **14**.
+
+Os pesos estão em `ia.toml`, em `[minimax]`.
+
+### 12.6 Só 8 jogadas em cada nível 📝
+
+**O que é.** Uma cidade tem mais de 500 jogadas permitidas. Três níveis seriam mais de 100 milhões de finais. O rival só compara 8, por esta ordem:
+
+1. Os edifícios que a **lógica** pede, cada um na melhor casa.
+2. Os mesmos edifícios, na segunda melhor casa.
+3. Outros edifícios, se ainda houver lugar.
+4. Demolir o edifício próprio que mais polui as habitações, se houver.
+5. Poupar, sempre.
+
+**Onde entra o CSP.** O rival junta os 4 primeiros pedidos num plano e o resolvedor da Parte 5 dá uma casa a cada um. Assim, o edifício de hoje não ocupa o lugar do de amanhã. Se não couberem os 4, tira o último e volta a tentar.
+
+**Nas jogadas imaginadas** não há plano conjunto, que é lento. Aplicam-se só as regras de cada edifício sozinho.
+
+**Limitação.** Se a melhor jogada não estiver nas 8, o rival nunca a vê.
+
+### 12.7 Cada casa tem pontos 📝
+
+**O que é.** Uma casa ganha pontos por servir habitações e por limpar ar sujo. Perde por ficar longe, por ter ar mau e por exigir rua nova. Os pesos estão em `ia.toml`, em `[sitios]`.
+
+**Para que serve.** Só para **ordenar**: as melhores casas entram nas 8. Quem decide é o Minimax. É uma heurística, como no A\*: orienta a procura.
+
+### 12.8 Não se tranca a si próprio 📝
+
+**O que é.** O rival recusa uma casa se, depois de construir, a rua chegar a menos de 12 casas livres.
+
+**Porquê.** Aconteceu nos testes. Um agente que só seguia os conselhos encheu os dois lados da avenida. No turno 11 já não havia por onde fazer rua, e passou metade da partida sem construir, com mais de 800 moedas.
+
+**Porque não bastava o Minimax.** O problema só se nota muitos turnos depois, e ele só vê 3 jogadas.
+
+### 12.9 Duas contas aproximadas, e uma exacta mais rápida 📝
+
+**Aproximadas, só durante a pesquisa:**
+- O trajecto de um cidadão não se procura com A\*. Supõe-se uma rua a direito: distância × custo médio de um passo nas duas pontas. Conta se há uma paragem perto.
+- Os eventos ao acaso, que chegam na Parte 10, ficam de fora.
+
+**Exacta.** Os cidadãos só voltam a decidir se mudou algo de que dependem. Antes, faziam as mesmas contas cerca de 8 vezes por turno. Os resultados do jogo são iguais até à última casa decimal.
+
+### 12.10 Cada semente é um começo diferente 📝
+
+**O problema.** O Reactivo, o Utilidade e o Minimax não usam o acaso. Entre dois deles, todas as partidas seriam a mesma, e 100 sementes não provavam nada.
+
+**O que é.** Na demonstração e no torneio, cada cidade começa com 3 edifícios já feitos, sorteados pela semente. A cidade 2 é o **espelho** da cidade 1.
+
+**Porquê assim.** Ninguém começa com vantagem, e todas as jogadas da partida são decididas pelos agentes. Além disso, cada começo joga-se duas vezes, com os lados trocados.
+
+**Rejeitado.** Sortear as primeiras jogadas: o Raio-X não as podia explicar.
+
+**Contra ti** o mapa começa vazio, como até agora.
+
+### 12.11 A ficha escreve-se durante a decisão 📝
+
+**O que é.** `RegistoDecisao` guarda a cidade antes da jogada, os conselhos da lógica, o plano do CSP, os valores do Minimax e a jogada. O painel só lê.
+
+**Uma técnica que o agente não usa fica vazia.** No Reactivo, o painel diz que não comparou jogadas. Não inventa.
+
+**O sinal "≤".** Um corte alfa-beta pára as contas quando já sabe que a jogada não ganha. O valor exacto fica por saber. O painel escreve "≤ 13,9": vale isso ou menos.
+
+### 12.12 O rival pensa sem parar a janela 📝
+
+**O que é.** A decisão corre em segundo plano (noutra *thread*). Os cidadãos continuam a andar.
+
+**Porquê.** Meio segundo com a imagem parada parece uma avaria.
+
+**Nos testes** pensa em primeiro plano, para não dependerem do tempo.
+
+### 12.13 A demonstração 📝
+
+**O que é.** No início escolhe-se **Jogar** ou **Demonstração**. Na demonstração escolhem-se os dois agentes e a semente. A barra de baixo troca os edifícios por: pausa, uma jogada de cada vez, velocidade e voltar ao início.
+
+**Pode voltar-se atrás no Raio-X.** As setas mostram a decisão de qualquer jogada já feita. É o que se faz na defesa quando pedem "explique esta decisão".
+
+---
+
+## 13. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
