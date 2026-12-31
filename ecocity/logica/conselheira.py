@@ -4,7 +4,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 
-from ecocity.logica.conhecimento import CONSELHOS, RECOMENDA, URGENTE, Base
+from ecocity.logica.conhecimento import CONSELHOS, MELHORA, RECOMENDA, URGENTE, Base
 from ecocity.logica.motor import Inferencia, encadear
 from ecocity.logica.percepcao import Factos, cidade, perceber
 from ecocity.logica.termos import Atomo, Termo
@@ -16,7 +16,7 @@ from ecocity.nucleo.mapa import Casa
 class Conselho:
     """O que fazer com um tipo de edifício. Cada facto é um sítio que o justifica."""
 
-    grau: str  # Urgente, Evita, Recomenda ou Poupa
+    grau: str  # Urgente, Evita, Recomenda, Melhora ou Poupa
     tipo: str
     factos: tuple[Atomo, ...]
 
@@ -69,6 +69,16 @@ class Parecer:
     def a_construir(self) -> tuple[Conselho, ...]:
         """Os conselhos que pedem um edifício, do mais importante para o menos."""
         return tuple(c for c in self.conselhos if c.grau in (URGENTE, RECOMENDA))
+
+    @property
+    def a_melhorar(self) -> tuple[Conselho, ...]:
+        """Os conselhos que pedem a melhoria de um edifício que já existe."""
+        return tuple(c for c in self.conselhos if c.grau == MELHORA)
+
+    @property
+    def a_seguir(self) -> tuple[Conselho, ...]:
+        """Tudo o que se pode fazer já, por ordem de importância."""
+        return tuple(c for c in self.conselhos if c.grau in (URGENTE, RECOMENDA, MELHORA))
 
     def nome(self, termo: Termo) -> str:
         """Como se diz um argumento: uma casa pelo edifício que lá está."""

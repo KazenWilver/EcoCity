@@ -23,6 +23,7 @@ class Balanco:
     agua_oferta: float
     agua_procura: int
     manutencao: int
+    rendimento: int = 0
 
     @property
     def cobertura_agua(self) -> float:
@@ -41,17 +42,20 @@ def rendimento_agua(estado: Estado) -> float:
 
 def balanco(estado: Estado, jogador: int) -> Balanco:
     regras = estado.regras
-    tipos = [regras.edificios[tipo] for _, tipo in estado.do_jogador(jogador)]
+    tipos = estado.catalogo_de(jogador).values()
     procura, luz = regras["procura"], factor(estado, "energia")
+    limpa = sum(t.energia for t in tipos if t.renovavel) * factor(estado, "solar")
+    outra = sum(max(0, t.energia) for t in tipos if not t.renovavel)
     return Balanco(
         moradores=len(estado.cidades[jogador].moradores),
         lugares=sum(t.moradores for t in tipos),
-        procura_habitacao=procura["inicial"] + procura["por_turno"] * estado.turno,
+        procura_habitacao=procura["inicial"] + round(procura["por_turno"] * estado.turno),
         empregos=sum(t.empregos for t in tipos),
-        energia_oferta=sum(max(0, t.energia) for t in tipos) * luz,
-        energia_renovavel=sum(t.energia for t in tipos if t.renovavel) * luz,
+        energia_oferta=(limpa + outra) * luz,
+        energia_renovavel=limpa * luz,
         energia_procura=sum(max(0, -t.energia) for t in tipos),
         agua_oferta=sum(max(0, t.agua) for t in tipos) * rendimento_agua(estado),
         agua_procura=sum(max(0, -t.agua) for t in tipos),
         manutencao=sum(t.manutencao for t in tipos),
+        rendimento=sum(t.rendimento for t in tipos),
     )

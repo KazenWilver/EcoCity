@@ -6,6 +6,7 @@ from ecocity.agentes.populacao import demolir_habitacao, povoar
 from ecocity.nucleo.estado import Edificio, Estado
 from ecocity.nucleo.estradas import casas_novas, contar_casas_novas, procurar_estrada
 from ecocity.nucleo.mapa import Casa, Zona
+from ecocity.nucleo.regras import Melhoria
 from ecocity.nucleo.simulacao import viver_turno
 from ecocity.pesquisa.caminhos import Pesquisa
 
@@ -22,11 +23,16 @@ class Demolir:
 
 
 @dataclass(frozen=True)
+class Melhorar:
+    casa: Casa
+
+
+@dataclass(frozen=True)
 class Poupar:
     pass
 
 
-Accao = Construir | Demolir | Poupar
+Accao = Construir | Melhorar | Demolir | Poupar
 
 
 class AccaoIlegal(Exception):
@@ -83,6 +89,36 @@ def _construir(estado: Estado, accao: Construir) -> Estado:
     return povoar(novo, estado.jogador) if estado.regras.edificios[accao.tipo].moradores else novo
 
 
+def planear_melhoria(estado: Estado, casa: Casa) -> Melhoria:
+    """A melhoria do edifício desta casa. Lança ``AccaoIlegal`` se não for possível."""
+    edificio = estado.edificios.get(casa)
+    if edificio is None:
+        raise AccaoIlegal("Não há nenhum edifício nessa casa")
+    if edificio.dono != estado.jogador:
+        raise AccaoIlegal("Esse edifício é do adversário")
+    if edificio.melhorado:
+        raise AccaoIlegal("Esse edifício já está melhorado")
+    if (melhoria := estado.regras.melhorias.get(edificio.tipo)) is None:
+        raise AccaoIlegal("Esse edifício não tem melhoria")
+    saldo = estado.cidades[estado.jogador].saldo
+    if melhoria.custo > saldo:
+        raise AccaoIlegal(f"Custa {melhoria.custo} moedas e só tens {saldo}")
+    return melhoria
+
+
+def _melhorar(estado: Estado, accao: Melhorar) -> Estado:
+    melhoria, edificio = planear_melhoria(estado, accao.casa), estado.edificios[accao.casa]
+    cidades = list(estado.cidades)
+    cidade = cidades[estado.jogador]
+    cidades[estado.jogador] = replace(cidade, saldo=cidade.saldo - melhoria.custo)
+    novo = replace(
+        estado,
+        cidades=tuple(cidades),
+        edificios={**estado.edificios, accao.casa: replace(edificio, melhorado=True)},
+    )
+    return povoar(novo, estado.jogador) if melhoria.dados.moradores else novo
+
+
 def _demolir(estado: Estado, accao: Demolir) -> Estado:
     edificio = estado.edificios.get(accao.casa)
     if edificio is None:
@@ -94,20 +130,27 @@ def _demolir(estado: Estado, accao: Demolir) -> Estado:
     return replace(estado, edificios={c: e for c, e in estado.edificios.items() if c != accao.casa})
 
 
-def aplicar_accao(estado: Estado, accao: Accao) -> Estado:
-    """Devolve um estado novo. Depois do jogador 2, a cidade vive um turno."""
+def so_a_accao(estado: Estado, accao: Accao) -> Estado:
+    """O que a jogada muda por si, antes de a cidade viver o turno."""
     if estado.resultado:
         raise AccaoIlegal("A partida já acabou")
     estado = replace(estado, dias=dict(estado.dias))  # cada futuro com os seus dias
     match accao:
         case Construir():
-            novo = _construir(estado, accao)
+            return _construir(estado, accao)
+        case Melhorar():
+            return _melhorar(estado, accao)
         case Demolir():
-            novo = _demolir(estado, accao)
+            return _demolir(estado, accao)
         case Poupar():
-            novo = estado
+            return estado
         case _:
             raise TypeError(f"Acção desconhecida: {accao!r}")
+
+
+def aplicar_accao(estado: Estado, accao: Accao) -> Estado:
+    """Devolve um estado novo. Depois do jogador 2, a cidade vive um turno."""
+    novo = so_a_accao(estado, accao)
     return replace(novo, jogador=1) if estado.jogador == 0 else viver_turno(novo)
 
 
@@ -118,7 +161,14 @@ def accoes_legais(estado: Estado) -> list[Accao]:
     legais: list[Accao] = [Poupar()]
     legais += [Demolir(casa) for casa, _ in estado.do_jogador(estado.jogador)]
 
-    saldo = estado.cidades[estado.jogador].saldo
+    saldo, melhorias = estado.cidades[estado.jogador].saldo, estado.regras.melhorias
+    legais += [
+        Melhorar(casa)
+        for casa, tipo in estado.do_jogador(estado.jogador)
+        if tipo in melhorias
+        and not estado.edificios[casa].melhorado
+        and melhorias[tipo].custo <= saldo
+    ]
     custo_estrada = estado.regras["economia"]["custo_estrada"]
     for casa, novas in contar_casas_novas(estado, estado.jogador).items():
         disponivel = saldo - custo_estrada * novas

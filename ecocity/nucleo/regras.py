@@ -23,11 +23,23 @@ class TipoEdificio:
     moradores: int
     empregos: int
     poluicao: int
+    rendimento: int = 0  # moedas por turno, além dos impostos
+    alcance: int = 0  # casas a mais até onde serve; só uma melhoria o dá
 
     @property
     def renovavel(self) -> bool:
         """Produz energia sem poluir."""
         return self.energia > 0 and self.poluicao <= 0
+
+
+@dataclass(frozen=True)
+class Melhoria:
+    """O que um edifício passa a ser depois de melhorado."""
+
+    nome: str
+    texto: str  # o que ganha, numa frase
+    custo: int
+    dados: TipoEdificio  # os números novos, completos
 
 
 # O que um cidadão valoriza. A ordem é a que se vê na ficha.
@@ -68,6 +80,19 @@ class Regras:
     @cached_property
     def edificios(self) -> dict[str, TipoEdificio]:
         return {i: TipoEdificio(id=i, **d) for i, d in self.dados["edificios"].items()}
+
+    @cached_property
+    def melhorias(self) -> dict[str, Melhoria]:
+        """Cada linha de ``[melhorias]`` diz só os números que mudam."""
+        return {
+            i: Melhoria(
+                d["nome"], d["texto"], d["custo"], replace(self.edificios[i], **d.get("muda", {}))
+            )
+            for i, d in self.dados["melhorias"].items()
+        }
+
+    def dados_de(self, tipo: str, melhorado: bool = False) -> TipoEdificio:
+        return self.melhorias[tipo].dados if melhorado else self.edificios[tipo]
 
     @cached_property
     def perfis(self) -> dict[str, Perfil]:
@@ -134,6 +159,7 @@ LIMIARES = {
     "defice_grave": (0, 1),
     "trajecto_longo": (0, inf),
     "turnos_de_reserva": (0, inf),
+    "pouco_dinheiro": (0, inf),
     "interesse": (0, 1),
 }
 
@@ -148,6 +174,7 @@ def _validar_logica(logica: dict) -> None:
 
 INTEIROS_DO_MINIMAX = (
     "profundidade", "max_candidatas", "max_nos_minimax", "prazo_ms", "casas_por_tipo",
+    "max_melhorias", "turnos_do_dinheiro",
 )  # fmt: skip
 
 
@@ -160,7 +187,7 @@ def _validar_minimax(minimax: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, 1 ou mais")
     if minimax["max_nos_minimax"] < minimax["max_candidatas"]:
         raise ErroConfiguracao("ia.toml: max_nos_minimax tem de chegar para todas as candidatas")
-    for nome in ("peso_rio", "multa_saldo", "saida_minima"):
+    for nome in ("peso_rio", "multa_saldo", "saida_minima", "peso_dinheiro", "reserva"):
         valor = minimax.get(nome)
         if type(valor) not in (int, float) or not 0 <= valor < inf:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
@@ -273,7 +300,7 @@ def _validar_eventos(regras: Regras) -> None:
         onde = f"jogo.toml, evento {evento.id}"
         if type(evento.turnos) is not int or evento.turnos < 1:
             raise ErroConfiguracao(f"{onde}: turnos tem de ser um inteiro, 1 ou mais")
-        for nome in ("agua", "energia"):
+        for nome in ("agua", "energia", "solar"):
             if not _numero(getattr(evento, nome), 0, inf):
                 raise ErroConfiguracao(f"{onde}: {nome} tem de ser um número, 0 ou mais")
         if not _numero(evento.rio, -100, 100):
@@ -282,6 +309,19 @@ def _validar_eventos(regras: Regras) -> None:
             raise ErroConfiguracao(f"{onde}: não existe o edifício {min(estranhos)!r}")
     if type(regras["avisos"]["turnos"]) is not int or regras["avisos"]["turnos"] < 0:
         raise ErroConfiguracao("jogo.toml: turnos de [avisos] tem de ser um inteiro, 0 ou mais")
+
+
+def _validar_melhorias(regras: Regras) -> None:
+    """Uma melhoria com o nome de um campo trocado não mudava nada, e ninguém dava por isso."""
+    for id_, melhoria in regras["melhorias"].items():
+        onde = f"jogo.toml, melhoria {id_}"
+        if id_ not in regras.edificios:
+            raise ErroConfiguracao(f"{onde}: não existe esse edifício")
+        if type(melhoria.get("custo")) is not int or melhoria["custo"] < 1:
+            raise ErroConfiguracao(f"{onde}: custo tem de ser um inteiro, 1 ou mais")
+        estranhos = set(melhoria.get("muda", {})) - set(TipoEdificio.__dataclass_fields__)
+        if estranhos:
+            raise ErroConfiguracao(f"{onde}: não existe o campo {min(estranhos)!r}")
 
 
 def _validar_cidadaos(regras: Regras) -> None:
@@ -326,6 +366,7 @@ def carregar_regras() -> Regras:
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
+        _validar_melhorias(regras)
         _validar_eventos(regras)
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)

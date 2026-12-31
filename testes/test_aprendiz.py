@@ -22,7 +22,7 @@ from ecocity.aprendizagem.qlearning import Tabela, viver
 from ecocity.aprendizagem.situacao import QUANTAS, RESPOSTAS, Situacao, resumir
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.logica.conselheira import aconselhar
-from ecocity.nucleo.accoes import Construir, Poupar, accoes_legais
+from ecocity.nucleo.accoes import Construir, Melhorar, Poupar, accoes_legais
 from ecocity.nucleo.estado import Cidade
 from ecocity.nucleo.indicadores import ids
 from scripts.treinar_q import AVALIACAO, TREINO
@@ -69,6 +69,13 @@ def test_as_prioridades_cobrem_todos_os_edificios_uma_vez():
     assert sorted(tipos) == sorted(REGRAS.edificios)
 
 
+def tipo_da(estado, accao):
+    """O edifício que se constrói ou se melhora. ``None`` ao poupar."""
+    if isinstance(accao, Melhorar):
+        return estado.edificios[accao.casa].tipo
+    return getattr(accao, "tipo", None)
+
+
 def test_cumpre_a_area_com_o_que_a_logica_pede_e_sem_dinheiro_poupa():
     casas = [("habitacao", (6, 5)), ("habitacao", (6, 7))]
     estado = montar(casas, turno=4)
@@ -76,10 +83,11 @@ def test_cumpre_a_area_com_o_que_a_logica_pede_e_sem_dinheiro_poupa():
     for area in AREAS:
         accao = cumprir(estado, area, parecer)
         assert accao in accoes_legais(estado)
-        assert isinstance(accao, Poupar) or accao.tipo in PRIORIDADES[area]
+        tipo = tipo_da(estado, accao)
+        assert tipo is None or tipo in PRIORIDADES[area]
         pedidos = [c.tipo for c in parecer.a_construir if c.tipo in PRIORIDADES[area]]
         if pedidos:
-            assert accao.tipo == pedidos[0]
+            assert accao == Construir(pedidos[0], accao.casa)
     pobre = replace(estado, cidades=(Cidade(50), Cidade(600)))
     assert cumprir(pobre, "agua", aconselhar(pobre, 0, BASE)) == Poupar()
 
@@ -100,7 +108,7 @@ def test_segue_a_melhor_nota_e_a_ficha_diz_qual_foi():
         notas[AREAS.index(area)] = 9.0
         tabela.repor(resumir(CARENTE, 0).numero, notas, [3] * 7)
         registo = Aprendiz(BASE, tabela, 0).decidir(CARENTE)
-        assert registo.accao.tipo in PRIORIDADES[area]
+        assert tipo_da(CARENTE, registo.accao) in PRIORIDADES[area]
         assert registo.prioridade.area == area
         assert registo.prioridade.notas[area] == 9
         assert registo.prioridade.situacao == resumir(CARENTE, 0)

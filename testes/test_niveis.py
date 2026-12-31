@@ -11,7 +11,7 @@ from ecocity.configuracao import ErroConfiguracao, carregar
 from ecocity.csp.gerador import comecar, gerar_mundo
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo import niveis as modulo
-from ecocity.nucleo.accoes import accoes_legais, aplicar_accao
+from ecocity.nucleo.accoes import Poupar, accoes_legais, aplicar_accao
 from ecocity.nucleo.ambiente import rio_no_fim, rio_seguinte
 from ecocity.nucleo.estado import Cidade, Resultado
 from ecocity.nucleo.mapa import Zona
@@ -121,11 +121,9 @@ def test_o_mundo_tem_solucao_e_ela_cumpre_o_objectivo(estilo):
         # Joga-se outra vez a solução, só com as regras do jogo.
         estado, por_fazer = mundo.estado, list(mundo.solucao)
         while estado.resultado is None:
-            accao = next((a for a in por_fazer if a in accoes_legais(estado)), None)
-            if estado.jogador == 1 or accao is None:
-                accao = next(a for a in accoes_legais(estado) if type(a).__name__ == "Poupar")
-            else:
-                por_fazer.remove(accao)
+            accao = Poupar()
+            if estado.jogador == 0 and por_fazer and por_fazer[0] in accoes_legais(estado):
+                accao = por_fazer.pop(0)  # pela ordem: outra podia tapar o caminho a uma casa
             estado = aplicar_accao(estado, accao)
         assert not por_fazer
         assert ULTIMO.cumprido(estado, 0)

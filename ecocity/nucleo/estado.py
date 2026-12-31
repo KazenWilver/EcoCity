@@ -4,13 +4,14 @@ from dataclasses import dataclass, field
 
 from ecocity.nucleo.eventos import Evento
 from ecocity.nucleo.mapa import Casa
-from ecocity.nucleo.regras import Regras
+from ecocity.nucleo.regras import Regras, TipoEdificio
 
 
 @dataclass(frozen=True)
 class Edificio:
     tipo: str
     dono: int
+    melhorado: bool = False
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,15 @@ class Estado:
     def do_jogador(self, jogador: int) -> list[tuple[Casa, str]]:
         """Edifícios de um jogador como pares ``(casa, tipo)``."""
         return [(c, e.tipo) for c, e in self.edificios.items() if e.dono == jogador]
+
+    def dados(self, casa: Casa) -> TipoEdificio:
+        """Os números do edifício que está nesta casa, já com a melhoria, se a tiver."""
+        edificio = self.edificios[casa]
+        return self.regras.dados_de(edificio.tipo, edificio.melhorado)
+
+    def catalogo_de(self, jogador: int) -> dict[Casa, TipoEdificio]:
+        """Os números de cada edifício de um jogador."""
+        return {c: self.dados(c) for c, e in self.edificios.items() if e.dono == jogador}
 
     def livre(self, casa: Casa) -> bool:
         return casa not in self.edificios and casa not in self.estradas

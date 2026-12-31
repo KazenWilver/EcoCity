@@ -149,8 +149,8 @@ def test_orcamento_conta_com_a_receita_dos_turnos_de_espera():
     estado = montar_cidade([("clinica", (6, 5))])
     por_turno = receita(estado, 0)
     assert por_turno == -3
-    assert orcamento_previsto(estado, 0, 1) == 600
-    assert orcamento_previsto(estado, 0, 4) == 600 - 9
+    assert orcamento_previsto(estado, 0, 1) == 350
+    assert orcamento_previsto(estado, 0, 4) == 350 - 9
 
 
 def test_casas_preferidas_mantem_o_plano():

@@ -4,6 +4,7 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from math import prod
 
+from ecocity.nucleo.ambiente import poluicao_da_cidade
 from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.estado import Estado
 
@@ -43,7 +44,7 @@ def resumir(estado: Estado, jogador: int) -> Situacao:
     """A situação de uma cidade. Só usa números que o jogador também vê."""
     regras, contas = estado.regras, balanco(estado, jogador)
     limites = regras["qlearning"]
-    emissoes = sum(regras.edificios[tipo].poluicao for _, tipo in estado.do_jogador(jogador))
+    emissoes = poluicao_da_cidade(estado, jogador)
     fases = len(RESPOSTAS["fase"])
     return Situacao(
         (

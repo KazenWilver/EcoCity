@@ -5,7 +5,7 @@ from dataclasses import asdict
 
 from ecocity.logica.conhecimento import Base
 from ecocity.logica.conselheira import aconselhar
-from ecocity.nucleo.accoes import Accao, Construir, Demolir
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.indicadores import Indicadores, indicadores
 
@@ -42,10 +42,20 @@ ENTRADAS = (
 )
 
 
-def _grupo(accao: Accao) -> str:
+def _tipo(estado: Estado, accao: Accao) -> str | None:
+    """O edifício em que se gastou a jogada. Melhorar mostra o mesmo gosto que construir."""
     match accao:
         case Construir(tipo, _):
-            return AREA_DE[tipo]
+            return tipo
+        case Melhorar(casa):
+            return estado.edificios[casa].tipo
+    return None
+
+
+def _grupo(estado: Estado, accao: Accao) -> str:
+    match accao:
+        case Construir() | Melhorar():
+            return AREA_DE[_tipo(estado, accao)]
         case Demolir():
             return DEMOLIR
         case _:
@@ -66,22 +76,21 @@ class Historico:
     def observar(self, antes: Estado, accao: Accao, depois: Estado) -> None:
         """Conta uma jogada, de qualquer das cidades. No fim do turno, mede a cidade."""
         if antes.jogador == self.jogador:
-            grupo = _grupo(accao)
+            grupo = _grupo(antes, accao)
             self._jogadas[grupo] += 1
             if grupo in GOSTO_DE and not self._pedido(antes, accao):
                 self._gostos[GOSTO_DE[grupo]] += 1
         if antes.jogador == 1:
             self._medir(depois)
 
-    def _pedido(self, estado: Estado, accao: Construir) -> bool:
+    def _pedido(self, estado: Estado, accao: Accao) -> bool:
         parecer = aconselhar(estado, self.jogador, self.base)
-        return any(c.tipo == accao.tipo for c in parecer.a_construir)
+        return any(c.tipo == _tipo(estado, accao) for c in parecer.a_seguir)
 
     def _medir(self, estado: Estado) -> None:
-        catalogo = estado.regras.edificios
         self.turnos += 1
         self._saldo += estado.cidades[self.jogador].saldo
-        emissoes = (catalogo[tipo].poluicao for _, tipo in estado.do_jogador(self.jogador))
+        emissoes = (d.poluicao for d in estado.catalogo_de(self.jogador).values())
         self._poluicao += sum(e for e in emissoes if e > 0)
         notas = asdict(indicadores(estado, self.jogador))
         pior = min(notas, key=notas.get)

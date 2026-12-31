@@ -5,7 +5,7 @@ import pytest
 
 from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.cidadao import bairros
-from ecocity.nucleo.accoes import Construir, Poupar
+from ecocity.nucleo.accoes import Construir, Melhorar, Poupar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.indicadores import ids, indicadores
 from ecocity.nucleo.mapa import Casa
@@ -71,7 +71,7 @@ def test_a_mesma_semente_da_a_mesma_partida():
     assert _partida(7)[-1] != _partida(8)[-1]
 
 
-# Uma boa ordem para a cidade de referência da secção 3.3 do plano: ninguém chega a sair.
+# Os edifícios da cidade de referência da secção 3.3 do plano, todos no seu sítio.
 ORDEM = [
     ("parque", (4, 4)), ("habitacao", (4, 5)), ("habitacao", (5, 7)), ("industria", (0, 6)),
     ("parque_solar", (1, 7)), ("habitacao", (6, 5)), ("central_gasoleo", (0, 7)),
@@ -82,12 +82,23 @@ ORDEM = [
 ]  # fmt: skip
 
 
+# A melhor ordem que se encontrou com o dinheiro que há: sem tipo, é uma melhoria.
+JOGADAS = [
+    ("industria", (0, 6)), ("parque_solar", (1, 5)), ("habitacao", (6, 5)), ("habitacao", (4, 5)),
+    ("habitacao", (5, 7)), ("parque", (4, 4)), ("habitacao", (3, 5)), (None, (6, 5)),
+    ("escola", (6, 4)), ("habitacao", (4, 7)), ("paragem", (4, 3)), (None, (3, 5)),
+    ("clinica", (6, 8)), (None, (5, 7)), (None, (4, 3)), ("parque_solar", (1, 7)),
+    ("eta", (8, 5)), (None, (4, 4)), (None, (1, 7)), ("eta", (8, 7)),
+]  # fmt: skip
+
+
 class _SegueOrdem:
     def __init__(self):
-        self.falta = list(ORDEM)
+        self.falta = list(JOGADAS)
 
     def escolher(self, estado):
-        return Construir(*self.falta.pop(0))
+        tipo, casa = self.falta.pop(0)
+        return Construir(tipo, casa) if tipo else Melhorar(casa)
 
 
 class _Poupa:
@@ -97,7 +108,8 @@ class _Poupa:
 
 def test_cidade_de_referencia_completa_se_em_20_turnos():
     *_, final = jogar(REGRAS, (_SegueOrdem(), _Poupa()))
-    assert len(final.edificios) == 20
+    assert len(final.edificios) == 14
+    assert sum(e.melhorado for e in final.edificios.values()) == 6
     assert (final.resultado.motivo, final.resultado.vencedor) == ("Fim dos turnos", 0)
-    assert (len(final.cidades[0].moradores), final.cidades[0].sairam) == (24, 0)
-    assert ids(final, 0) == pytest.approx(92.8, abs=0.05)
+    assert (len(final.cidades[0].moradores), final.cidades[0].sairam) == (29, 0)
+    assert ids(final, 0) == pytest.approx(91.4, abs=0.05)

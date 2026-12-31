@@ -78,17 +78,13 @@ class Bairros:
         self.moradores = estado.cidades[jogador].moradores
         self.contas = balanco(estado, jogador)
         self.rede = rede_de(estado, jogador)
-        catalogo = estado.regras.edificios
+        self.dados = dados = estado.catalogo_de(jogador)
         # A ordem do mapa desempata por igual dos dois lados do rio.
         self.edificios = sorted(
             estado.do_jogador(jogador), key=lambda par: estado.regras.mapa.ordem(par[0])
         )
-        self.lugares = {
-            c: catalogo[t].moradores for c, t in self.edificios if catalogo[t].moradores
-        }
-        self._empregos = {
-            c: catalogo[t].empregos for c, t in self.edificios if catalogo[t].empregos
-        }
+        self.lugares = {c: dados[c].moradores for c, _ in self.edificios if dados[c].moradores}
+        self._empregos = {c: dados[c].empregos for c, _ in self.edificios if dados[c].empregos}
         self.agua_luz = (self.contas.cobertura_agua + self.contas.cobertura_energia) / 2
         self._locais: dict[Casa, tuple[float, float]] = {}
         self._trajectos: dict[Casa, list[tuple[Casa, str, Trajecto]]] = {}
@@ -96,7 +92,10 @@ class Bairros:
 
     def ha_perto(self, habitacao: Casa, tipo: str, limite: str) -> bool:
         maximo = self.estado.regras["distancias"][limite]
-        return any(t == tipo and distancia(habitacao, c) <= maximo for c, t in self.edificios)
+        return any(
+            t == tipo and distancia(habitacao, c) <= maximo + self.dados[c].alcance
+            for c, t in self.edificios
+        )
 
     def _local(self, habitacao: Casa) -> tuple[float, float]:
         if habitacao not in self._locais:
@@ -172,12 +171,13 @@ class Bairros:
 
     def _tudo_o_que_conta(self) -> tuple:
         """Se isto não mudou, os cidadãos decidem o mesmo. A satisfação não entra."""
-        estado, catalogo = self.estado, self.estado.regras.edificios
-        emissoes = ((casa, catalogo[e.tipo].poluicao) for casa, e in estado.edificios.items())
+        estado = self.estado
+        emissoes = ((casa, estado.dados(casa).poluicao) for casa in estado.edificios)
         return (
             self.agua_luz,
             [(c.perfil, c.habitacao) for c in self.moradores],
             self.edificios,
+            [c for c, _ in self.edificios if estado.edificios[c].melhorado],
             [(casa, quanto) for casa, quanto in emissoes if quanto],  # o ar vem das duas cidades
             None if estado.regras.estimar_trajectos else estado.estradas,
         )

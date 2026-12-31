@@ -1323,7 +1323,7 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 
 **Porquê.** Uma regra com `Falta(clinca, h)` está bem escrita, mas nunca dispara. Sem aviso, só se descobria na defesa.
 
-**Exemplo.** `conhecimento.toml: R33: não existe 'clinca'. Querias dizer clinica?`
+**Exemplo.** `conhecimento.toml: R40: não existe 'clinca'. Querias dizer clinica?`
 
 **Apagar uma regra não é um engano.** Sem a R1 ninguém conclui `ArPoluido`, mas o nome tem uma frase no ficheiro, por isso é conhecido. O jogo abre, e as regras que dependiam dela não disparam.
 
@@ -1341,7 +1341,7 @@ Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
 2. No turno seguinte, constrói uma habitação na casa (6, 5), duas casas à direita. Carrega em F4.
 3. A clínica está como **Urgente**. Clica nela: vês **R3, R2 e R1**, e o mapa realça a habitação e a indústria.
 4. Fecha o jogo. Em `config/conhecimento.toml`, põe um `#` antes da R1. Repete: a clínica passa de "Urgente" a "Convém", só porque lá vive um idoso.
-5. Tira o `#` e acrescenta, por baixo da R32: `R33 = "RiscoSaude(h) => Urgente(parque, h)"`. Repete: agora o parque também é urgente.
+5. Tira o `#` e acrescenta, por baixo da R38: `R40 = "RiscoSaude(h) => Urgente(parque, h)"`. Repete: agora o parque também é urgente.
 
 As casas contam-se a partir de 0, e o "Porquê?" mostra-as assim. Um teste repete estes passos com 10 sorteios diferentes do rival.
 

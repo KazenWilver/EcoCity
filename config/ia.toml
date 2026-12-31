@@ -11,9 +11,13 @@ max_candidatas = 8        # jogadas que compara em cada nível
 cortes_alfa_beta = true   # saltar ramos que já não podem ganhar
 max_nos_minimax = 250     # estados visitados até ficar com a resposta que já tem
 prazo_ms = 1200           # no jogo ao vivo, rede de segurança se o computador estiver lento
+max_melhorias = 2         # das candidatas, quantas podem ser melhorias
 casas_por_tipo = 2        # sítios diferentes para o mesmo edifício
 peso_rio = 0.1            # pontos por cada ponto de saúde do rio
 multa_saldo = 20          # pontos perdidos com saldo negativo
+peso_dinheiro = 0.02      # pontos por moeda que terá daqui a turnos_do_dinheiro
+turnos_do_dinheiro = 5
+reserva = 400             # daqui para cima, mais dinheiro já não vale nada
 saida_minima = 12         # casas livres que tem de deixar ao alcance da rua; a outra margem tem 11
 
 [equipa]                  # o parceiro do Salvar o Rio: quer subir a cidade mais fraca e o rio
@@ -45,6 +49,7 @@ ar_fraco = 70             # nota do ar de uma habitação, de 0 a 100: mal se fo
 poluicao_alta = 5         # emissões de uma cidade por turno: mal se forem mais
 defice_grave = 0.5        # parte da procura que é satisfeita: grave se for menos
 trajecto_longo = 12       # custo de um trajecto: longo a partir daqui
+pouco_dinheiro = 400      # moedas em caixa: pouco se for menos
 turnos_de_reserva = 3     # o dinheiro está a acabar se não durar isto
 interesse = 0.5           # um perfil precisa de um destino a partir deste valor
 

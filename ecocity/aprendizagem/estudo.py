@@ -13,7 +13,7 @@ from uuid import uuid4
 from ecocity.aprendizagem.historico import ENTRADAS, Historico
 from ecocity.configuracao import RAIZ
 from ecocity.logica.conhecimento import Base
-from ecocity.nucleo.accoes import Accao, Construir, Demolir
+from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar
 from ecocity.nucleo.estado import Estado
 from ecocity.nucleo.regras import Regras
 
@@ -55,6 +55,8 @@ def _escrever(accao: Accao) -> list:
     match accao:
         case Construir(tipo, casa):
             return ["construir", tipo, *casa]
+        case Melhorar(casa):
+            return ["melhorar", *casa]
         case Demolir(casa):
             return ["demolir", *casa]
         case _:

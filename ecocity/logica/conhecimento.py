@@ -15,7 +15,8 @@ FICHEIRO = "conhecimento"
 # Conclusões que são conselhos, da mais para a menos importante. O primeiro
 # argumento é um edifício do catálogo; o segundo é para quem é o conselho.
 URGENTE, EVITA, RECOMENDA, POUPA = "Urgente", "Evita", "Recomenda", "Poupa"
-CONSELHOS = (URGENTE, EVITA, RECOMENDA, POUPA)
+MELHORA = "Melhora"  # um edifício que já existe, em vez de um novo
+CONSELHOS = (URGENTE, EVITA, RECOMENDA, MELHORA, POUPA)
 
 
 @dataclass(frozen=True)

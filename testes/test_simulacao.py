@@ -11,7 +11,7 @@ FALIDA, SAUDAVEL = Cidade(-50, 3), Cidade(10)
 def test_turno_cobra_impostos_e_avanca():
     depois = viver_turno(habitada(HABITACAO))
     assert depois.turno == 2
-    assert [c.saldo for c in depois.cidades] == [600 + 3 * 4 - 1, 600]
+    assert [c.saldo for c in depois.cidades] == [350 + 4 * 2 - 1, 350]
 
 
 def test_saldo_negativo_conta_turnos_seguidos():

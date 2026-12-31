@@ -13,12 +13,13 @@ RIO_MORTO, FALENCIA, FIM_DOS_TURNOS = "O rio morreu", "Falência", "Fim dos turn
 
 
 def receita(estado: Estado, jogador: int) -> int:
-    """Moedas ganhas (ou perdidas) num turno: impostos menos manutenção, mais as festas."""
+    """Moedas ganhas (ou perdidas) num turno: impostos e rendimento, menos a manutenção."""
     cidade = bairros(estado, jogador)
     economia = estado.regras["economia"]
     return (
         economia["imposto_por_morador"] * cidade.contas.moradores
         + economia["imposto_por_empregado"] * cidade.empregados
+        + cidade.contas.rendimento
         - cidade.contas.manutencao
         + moedas(estado, jogador)
     )

@@ -7,12 +7,13 @@ from ecocity.nucleo.accoes import (
     AccaoIlegal,
     Construir,
     Demolir,
+    Melhorar,
     Poupar,
     accoes_legais,
     aplicar_accao,
 )
 from ecocity.nucleo.estado import Cidade, Resultado
-from testes.fabrica import INICIAL, REGRAS, montar
+from testes.fabrica import INICIAL, REGRAS, habitada, montar
 
 PRONTO = montar([("habitacao", (6, 5))], [("parque", (11, 0))])
 SEM_DINHEIRO = replace(PRONTO, cidades=(Cidade(45), Cidade(600)))
@@ -20,7 +21,7 @@ SEM_DINHEIRO = replace(PRONTO, cidades=(Cidade(45), Cidade(600)))
 
 def test_construir_paga_edificio_e_estrada():
     depois = aplicar_accao(INICIAL, Construir("parque_solar", (6, 3)))
-    assert depois.cidades[0].saldo == 600 - 160 - 10
+    assert depois.cidades[0].saldo == 350 - 160 - 10
     assert depois.edificios[(6, 3)].dono == 0
     assert len(depois.estradas - INICIAL.estradas) == 2
     assert (depois.jogador, depois.turno) == (1, 1)
@@ -87,7 +88,7 @@ def test_casa_sem_caminho_e_recusada():
 def test_accoes_legais_sao_exactamente_as_que_se_podem_aplicar(estado):
     todas = [Poupar()]
     for casa in [(x, y) for x in range(20) for y in range(12)]:
-        todas += [Demolir(casa), *(Construir(t, casa) for t in REGRAS.edificios)]
+        todas += [Demolir(casa), Melhorar(casa), *(Construir(t, casa) for t in REGRAS.edificios)]
 
     def aceite(accao):
         try:
@@ -97,3 +98,46 @@ def test_accoes_legais_sao_exactamente_as_que_se_podem_aplicar(estado):
         return True
 
     assert set(accoes_legais(estado)) == {a for a in todas if aceite(a)}
+
+
+# Melhorar
+
+
+def test_melhorar_paga_e_muda_os_numeros_so_daquele_edificio():
+    estado = habitada([("industria", (6, 5)), ("industria", (6, 7))])
+    depois = aplicar_accao(estado, Melhorar((6, 5)))
+    melhoria = REGRAS.melhorias["industria"]
+    assert depois.cidades[0].saldo == estado.cidades[0].saldo - melhoria.custo
+    assert depois.dados((6, 5)) == melhoria.dados
+    assert depois.dados((6, 7)) == REGRAS.edificios["industria"]
+    assert depois.estradas == estado.estradas
+
+
+def test_todos_os_edificios_se_melhoram_uma_so_vez():
+    assert set(REGRAS.melhorias) == set(REGRAS.edificios)
+    for tipo in REGRAS.edificios:
+        melhorado = aplicar_accao(habitada([(tipo, (6, 5))]), Melhorar((6, 5)))
+        melhorado = replace(melhorado, jogador=0)
+        assert melhorado.edificios[(6, 5)].melhorado
+        with pytest.raises(AccaoIlegal, match="já está melhorado"):
+            aplicar_accao(melhorado, Melhorar((6, 5)))
+
+
+def test_so_se_melhora_o_que_e_nosso_e_com_dinheiro():
+    estado = habitada([("escola", (6, 5))], [("escola", (13, 5))])
+    pobre = replace(estado, cidades=(Cidade(10), Cidade(10)))
+    for onde, casa, motivo in (
+        (estado, (13, 5), "adversário"),
+        (estado, (5, 5), "nenhum edifício"),
+        (pobre, (6, 5), "Custa 60 moedas e só tens 10"),
+    ):
+        with pytest.raises(AccaoIlegal, match=motivo):
+            aplicar_accao(onde, Melhorar(casa))
+
+
+def test_o_predio_enche_se_logo_e_demolir_leva_a_melhoria():
+    estado = habitada([("habitacao", (6, 5))], turno=5)
+    depois = aplicar_accao(estado, Melhorar((6, 5)))
+    assert (len(estado.cidades[0].moradores), len(depois.cidades[0].moradores)) == (4, 7)
+    limpo = aplicar_accao(replace(depois, jogador=0), Demolir((6, 5)))
+    assert (6, 5) not in limpo.edificios

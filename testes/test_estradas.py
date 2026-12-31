@@ -128,5 +128,5 @@ def test_o_algoritmo_configurado_decide_a_estrada_do_jogo():
     saldos = {
         a: aplicar_accao(com_pesquisa(INICIAL, a), jogada).cidades[0].saldo for a in PRIORIDADES
     }
-    assert saldos["a_estrela"] == saldos["ucs"] == 600 - 50 - 3 * 5
+    assert saldos["a_estrela"] == saldos["ucs"] == 350 - 50 - 3 * 5
     assert saldos["dfs"] < saldos["a_estrela"]
