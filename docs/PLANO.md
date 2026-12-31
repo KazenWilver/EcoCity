@@ -191,6 +191,8 @@ No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) 
 | 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
 | 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
+**Nota da Parte 7.** Com profundidade 2, o Minimax joga quase igual ao de Utilidade (`DECISOES.md`, 12.4). O rival usa 3. A profundidade de cada nível decide-se na Parte 10.
+
 ---
 
 ## 4. A Inteligência Artificial
@@ -571,13 +573,13 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Matéria:** Caps. I e II. O Minimax vem referido no enunciado mas não está nos slides disponíveis, por isso exige estudo próprio (Russell e Norvig).
 
 **Validação:**
-- [ ] Minimax com e sem cortes escolhe jogada com o **mesmo valor** em 200 estados
-- [ ] No jogo do galo, o mesmo código Minimax nunca perde
-- [ ] Em 200 partidas (100 sementes, lados trocados), o Minimax vence o Aleatório em 90 % ou mais e o de Utilidade em 60 % ou mais
-- [ ] A jogada do rival demora menos de 2 segundos
-- [ ] O Raio-X explica cada jogada e coincide com o que foi jogado
-- [ ] O exemplo do Raio-X em `DECISOES.md` passa a ser uma jogada real, com a semente indicada
-- [ ] Uma demonstração completa corre sem intervenção
+- [x] Minimax com e sem cortes escolhe jogada com o **mesmo valor** em 200 estados
+- [x] No jogo do galo, o mesmo código Minimax nunca perde
+- [x] Em 200 partidas (100 sementes, lados trocados), o Minimax vence o Aleatório em 90 % ou mais e o de Utilidade em 60 % ou mais
+- [x] A jogada do rival demora menos de 2 segundos
+- [x] O Raio-X explica cada jogada e coincide com o que foi jogado
+- [x] O exemplo do Raio-X em `DECISOES.md` passa a ser uma jogada real, com a semente indicada
+- [x] Uma demonstração completa corre sem intervenção
 
 **Commits previstos:** `feat(agentes): adiciona presidente reactivo` · `feat(pesquisa): adiciona Minimax` · `perf(pesquisa): adiciona cortes alfa-beta` · `feat(interface): adiciona modo demonstração` · `feat(interface): adiciona Raio-X da IA`
 

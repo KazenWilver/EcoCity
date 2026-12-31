@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 6 de 12: lógica, a conselheira Kianda. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival ainda joga ao acaso.
+Parte 7 de 12: rival e modo demonstração. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival usa a lógica, o CSP, o Minimax e o A\*, e o Raio-X mostra como chegou a cada jogada. Também se pode ver dois agentes a jogar sozinhos.
 
 ## Instalar e testar
 
@@ -24,7 +24,9 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
+No início escolhes entre jogar contra um de quatro agentes e ver uma demonstração.
+
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F11 muda para ecrã inteiro e Esc limpa a escolha. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
 
 Para ver uma partida na consola, sem janela:
 
@@ -48,6 +50,18 @@ Para medir as regras da Kianda e pôr os conselhos à prova:
 
 ```powershell
 .venv\Scripts\python -m scripts.medir_logica
+```
+
+Para pôr dois agentes a jogar sem janela, com os lados trocados:
+
+```powershell
+.venv\Scripts\python -m scripts.torneio minimax utilidade --sementes 20
+```
+
+Para medir os cortes alfa-beta:
+
+```powershell
+.venv\Scripts\python -m scripts.medir_minimax --cidades 40
 ```
 
 Para só jogar, basta instalar `requirements.txt`.
