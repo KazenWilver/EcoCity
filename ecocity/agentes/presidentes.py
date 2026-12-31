@@ -6,6 +6,7 @@ from ecocity.agentes.aleatorio import Aleatorio
 from ecocity.agentes.reactivo import Reactivo
 from ecocity.agentes.registo import Agente
 from ecocity.agentes.rival import Minimax, Utilidade
+from ecocity.aprendizagem.modelo import Modelo
 from ecocity.logica.conhecimento import Base
 
 # Do mais simples ao mais completo: nome e o que faz.
@@ -17,13 +18,18 @@ AGENTES = {
 }
 
 
-def criar(agente: str, base: Base, semente: int | str, max_ms: float = inf) -> Agente:
-    """Um presidente novo. Só o Aleatório usa a semente.
+def criar(
+    agente: str, base: Base, semente: int | str, max_ms: float = inf, modelo: Modelo | None = None
+) -> Agente:
+    """Um presidente novo. A semente serve ao Aleatório e aos níveis mais fracos do Minimax.
 
     ``max_ms`` limita o tempo de quem compara jogadas. Sem ele, joga sempre igual.
+    ``modelo`` reconhece o estilo do adversário. Só serve a quem imagina as jogadas dele.
     """
     if agente == "aleatorio":
         return Aleatorio(semente)
     if agente == "reactivo":
         return Reactivo(base)
-    return {"utilidade": Utilidade, "minimax": Minimax}[agente](base, max_ms)
+    if agente == "utilidade":
+        return Utilidade(base, max_ms)
+    return Minimax(base, max_ms, modelo, semente)

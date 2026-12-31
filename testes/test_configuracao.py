@@ -147,3 +147,32 @@ def test_engano_no_rival_da_erro_claro(monkeypatch, seccao, campo, valor, motivo
     monkeypatch.setattr(regras, "carregar", ficheiros.get)
     with pytest.raises(ErroConfiguracao, match=motivo):
         regras.carregar_regras()
+
+
+@pytest.mark.parametrize(
+    ("caminho", "valor", "motivo"),
+    [
+        (("desafio", "inicio"), 2, "inicio tem de ser um número"),
+        (("desafio", "curva"), [], "curva tem de ser uma lista"),
+        (("niveis",), {}, "pelo menos um nível"),
+        (("niveis", "calmo", "sobe"), 0.1, "nível calmo: os campos são"),
+        (("niveis", "normal", "folga"), -1, "nível normal: folga"),
+        (("niveis", "forte", "profundidade"), 0, "nível forte: profundidade"),
+        (("niveis", "forte", "desce"), 0.70, "sobe tem de ser maior que desce"),
+        (("niveis", "forte", "sobe"), 0.30, "sobe tem de ser maior que desce"),
+        (("missoes", "turnos"), 0, "turnos tem de ser um inteiro"),
+        (("missoes", "subida"), [30, 10], "subida tem de ser"),
+        (("missoes", "teto"), 120, "teto tem de ser um número"),
+    ],
+)
+def test_engano_na_adaptacao_da_erro_claro(monkeypatch, caminho, valor, motivo):
+    ia = carregar("ia")
+    *pais, campo = caminho
+    seccao = ia
+    for nome in pais:
+        seccao = seccao[nome]
+    seccao[campo] = valor
+    ficheiros = {"jogo": carregar("jogo"), "ia": ia}
+    monkeypatch.setattr(regras, "carregar", ficheiros.get)
+    with pytest.raises(ErroConfiguracao, match=motivo):
+        regras.carregar_regras()

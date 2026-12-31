@@ -5,9 +5,10 @@ from dataclasses import astuple
 import pygame
 
 from ecocity.agentes.cidadao import Opcao
-from ecocity.interface import icones, kianda, raio_x, tema
+from ecocity.interface import estilo, icones, kianda, raio_x, tema
 from ecocity.interface.disposicao import (
     AJUDA,
+    ESTILO,
     INDICADORES,
     INICIO,
     PESQUISA,
@@ -16,20 +17,10 @@ from ecocity.interface.disposicao import (
     linha_do_plano,
 )
 from ecocity.interface.planeamento import Planeamento
-from ecocity.interface.sessao import HUMANO, RIVAL, Ficha, Sessao
+from ecocity.interface.sessao import AREAS, HUMANO, RIVAL, Ficha, Sessao
 from ecocity.nucleo.ambiente import rio_seguinte
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import DESEJOS, EMPREGO
-
-NOMES = (
-    "Habitação",
-    "Transportes",
-    "Água",
-    "Energia",
-    "Espaços verdes",
-    "Qualidade de vida",
-)
-
 
 NOMES_DESEJOS = {
     "trajecto": "Trajecto",
@@ -121,9 +112,20 @@ def _contas(sessao: Sessao) -> tuple[str, ...]:
     )
 
 
-def indicadores(ecra: pygame.Surface, sessao: Sessao) -> None:
+def _botao_estilo(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
+    if sessao.demo:
+        return
+    cor = tema.CONTORNO if ESTILO.collidepoint(rato) else tema.PAINEL_CLARO
+    pygame.draw.rect(ecra, cor, ESTILO, border_radius=5)
+    texto = "F5: a tua carta" if sessao.estudo else "F5: o teu estilo e a missão"
+    tema.escrever(ecra, texto, ESTILO.center, 13, negrito=True, ancora="center")
+
+
+def indicadores(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     area = INDICADORES
     tema.moldura(ecra, area, "Índice de Desenvolvimento (IDS)")
+    _botao_estilo(ecra, sessao, rato)
+    missao = sessao.acompanhamento.missao if sessao.acompanhamento else None
     colunas = (area.right - 78, area.right - 14)
     for x, jogador, nome in zip(colunas, (HUMANO, RIVAL), sessao.nomes.curtos, strict=True):
         cor = tema.JOGADORES[jogador]
@@ -133,16 +135,23 @@ def indicadores(ecra: pygame.Surface, sessao: Sessao) -> None:
 
     notas = [astuple(resumo.indicadores) for resumo in sessao.resumos]
     pior = min(notas[HUMANO])
-    linhas = zip(NOMES, _contas(sessao), *notas, strict=True)
-    for i, (nome, conta, minha, dele) in enumerate(linhas):
+    linhas = zip(AREAS.items(), _contas(sessao), *notas, strict=True)
+    for i, ((id_, nome), conta, minha, dele) in enumerate(linhas):
         y = area.y + 54 + 33 * i
         fraco = minha == pior and sessao.resumos[HUMANO].ids > 0
         cor = tema.DESTAQUE if fraco else tema.TEXTO
         tema.escrever(ecra, nome, (area.x + 14, y - 2), 14, cor, True)
-        tema.escrever(ecra, conta, (area.x + 14, y + 14), 12, tema.TEXTO_FRACO)
+        em_missao = missao is not None and missao.area == id_
+        if em_missao:
+            conta = f"missão: {missao.alvo} até ao turno {missao.prazo}"
+        letra = tema.DESTAQUE if em_missao else tema.TEXTO_FRACO
+        tema.escrever(ecra, conta, (area.x + 14, y + 14), 12, letra)
         barra = pygame.Rect(area.x + 204, y + 2, 114, 9)
         _barra(ecra, barra, minha, tema.JOGADORES[HUMANO])
         _barra(ecra, barra.move(0, 13), dele, tema.JOGADORES[RIVAL])
+        if em_missao:
+            alvo = barra.x + round(barra.w * missao.alvo / 100)
+            pygame.draw.line(ecra, tema.DESTAQUE, (alvo, barra.y - 3), (alvo, barra.bottom + 2), 2)
         for x, nota in zip(colunas, (minha, dele), strict=True):
             tema.escrever(ecra, f"{nota:.0f}", (x, y + 12), 16, cor, ancora="midright")
             cor = tema.TEXTO
@@ -335,11 +344,13 @@ def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         texto = "Esc: fechar plano"
     elif sessao.conversa:
         texto = "Esc: voltar" if sessao.conversa.abertos else "Esc: fechar"
+    elif sessao.ver_estilo:
+        texto = "F5: ver Raio-X"
     tema.escrever(ecra, texto, PESQUISA.center, 13, negrito=True, ancora="center")
 
 
 def painel(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
-    """Ficha do cidadão, "Onde construir?" (F3), Kianda (F4), pesquisa (F2) ou Raio-X do rival."""
+    """Ficha do cidadão, "Onde construir?" (F3), Kianda (F4), estilo (F5), pesquisa (F2), Raio-X."""
     if ficha := sessao.ficha():
         _ficha(ecra, sessao, ficha)
     elif sessao.planeamento:
@@ -348,6 +359,8 @@ def painel(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> Non
         kianda.porque(ecra, sessao.conversa, rato)
     elif sessao.conversa:
         kianda.conselhos(ecra, sessao, rato)
+    elif sessao.ver_estilo:
+        estilo.desenhar(ecra, sessao)
     elif sessao.ver_pesquisa:
         _pesquisa(ecra, sessao, casa)
     else:

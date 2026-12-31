@@ -48,3 +48,73 @@ interesse = 0.5           # um perfil precisa de um destino a partir deste valor
 alfa = 0.2                # taxa de aprendizagem
 gama = 0.95               # peso do futuro
 epsilon = 0.15            # exploração
+
+[estilo]                  # reconhecer como joga uma pessoa
+registos = [5, 10, 15]    # turnos completos em que se tira um exemplo para o treino
+confianca = 0.5           # abaixo desta certeza, o rival e as missões ignoram a previsão
+
+# Os quatro estilos. O treino, o rival e as missões lêem a mesma tabela.
+# Favoritos: edifícios que o estilo prefere. Descura: os dois indicadores
+# que mais caem em relação ao Equilibrado, medidos nas partidas de treino.
+# Carta: o que lê quem aceita jogar uma partida para o estudo.
+
+[estilos.industrialista]
+nome = "Industrialista"
+favoritos = ["industria", "comercio", "central_gasoleo"]
+descura = ["agua", "espacos_verdes"]
+carta = "Queres uma cidade rica. Para ti, primeiro estão os empregos, o comércio e a energia barata."
+
+[estilos.ecologista]
+nome = "Ecologista"
+favoritos = ["parque", "parque_solar", "reciclagem"]
+descura = ["agua", "habitacao"]
+carta = "Queres uma cidade limpa. Para ti, primeiro estão o ar, o rio e a energia que não polui."
+
+[estilos.social]
+nome = "Social"
+favoritos = ["escola", "clinica", "paragem"]
+descura = ["energia", "habitacao"]
+carta = "Queres uma cidade para as pessoas. Para ti, primeiro estão a escola, a saúde e os transportes."
+
+[estilos.equilibrado]
+nome = "Equilibrado"
+favoritos = []
+descura = []
+carta = "Queres uma cidade sem pontos fracos. Para ti, primeiro está sempre o que faz mais falta."
+
+[desafio]                 # D, de 0 a 1: quanto o rival se esforça contra ti
+inicio = 0.5
+passo = 0.05              # quanto muda no fim de cada turno
+margem = 5                # pontos de IDS acima ou abaixo da curva até D mudar
+# IDS médio dos jogadores simulados no fim de cada turno, com o mapa vazio no começo.
+# Sai de scripts/gerar_dados.py.
+curva = [13, 24, 35, 44, 49, 53, 58, 60, 62, 64, 65, 65, 65, 66, 66, 66, 66, 66, 66, 67]
+
+# Do mais fraco ao mais forte. Sobe para um nível quando D chega a "sobe",
+# e só desce quando D cai abaixo de "desce". Com um só limite, saltava a toda a hora.
+# Folga: pontos que o rival aceita perder. Sorteia uma das jogadas que não passam disso.
+
+[niveis.calmo]
+nome = "Calmo"
+profundidade = 2
+folga = 10
+
+[niveis.normal]
+nome = "Normal"
+profundidade = 2
+folga = 3
+sobe = 0.40
+desce = 0.25
+
+[niveis.forte]
+nome = "Forte"
+profundidade = 3
+folga = 0
+sobe = 0.70
+desce = 0.55
+
+[missoes]                 # subir uma área que o estilo do jogador costuma descurar
+primeira = 5              # turnos completos antes da primeira
+turnos = 5                # prazo de cada uma
+subida = [10, 30]         # pontos que se pede: com D a 0 e com D a 1
+teto = 95                 # o alvo nunca passa disto

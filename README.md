@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 7 de 12: rival e modo demonstração. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival usa a lógica, o CSP, o Minimax e o A\*, e o Raio-X mostra como chegou a cada jogada. Também se pode ver dois agentes a jogar sozinhos.
+Parte 8 de 12: classificador e adaptação. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival usa a lógica, o CSP, o Minimax e o A\*, e o Raio-X mostra como chegou a cada jogada. Também se pode ver dois agentes a jogar sozinhos. Um modelo treinado reconhece o teu estilo de jogo: o rival conta com ele, o desafio ajusta-se a ti e recebes missões na área que costumas descurar.
 
 ## Instalar e testar
 
@@ -26,7 +26,7 @@ Para jogar:
 
 No início escolhes entre jogar contra um de quatro agentes e ver uma demonstração.
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F11 muda para ecrã inteiro e Esc limpa a escolha. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F5 mostra o teu estilo, o desafio e a missão, F11 muda para ecrã inteiro e Esc limpa a escolha. As setas ← e → mostram as decisões anteriores da IA. Na demonstração, Espaço faz pausa e → faz uma jogada. Com `--semente 7`, a partida pode repetir-se.
 
 Para ver uma partida na consola, sem janela:
 
@@ -64,6 +64,28 @@ Para medir os cortes alfa-beta:
 .venv\Scripts\python -m scripts.medir_minimax --cidades 40
 ```
 
+Para gerar os dados e treinar o modelo do estilo:
+
+```powershell
+.venv\Scripts\python -m scripts.gerar_dados
+```
+
+```powershell
+.venv\Scripts\python -m scripts.treinar
+```
+
+Para medir a adaptação ao jogador:
+
+```powershell
+.venv\Scripts\python -m scripts.medir_adaptacao previsao
+```
+
+"Ajudar o estudo", na janela inicial, grava uma partida jogada com uma carta secreta, só depois de a pessoa aceitar. Para testar o modelo com essas partidas:
+
+```powershell
+.venv\Scripts\python -m scripts.avaliar_pessoas
+```
+
 Para só jogar, basta instalar `requirements.txt`.
 
 ## Pastas
@@ -74,6 +96,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | `config/` | Regras do jogo (`jogo.toml`), parâmetros da IA (`ia.toml`), regras da Kianda (`conhecimento.toml`) e janela (`interface.toml`) |
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
+| `dados/`, `modelos/` | Partidas simuladas e o modelo treinado com elas |
 | `docs/` | Plano e, mais tarde, relatório |
 
 ## Inteligência Artificial

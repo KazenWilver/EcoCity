@@ -3,9 +3,11 @@
 import pygame
 
 from ecocity.agentes.presidentes import AGENTES
+from ecocity.aprendizagem.perfil import PerfilDoJogador
 from ecocity.interface import tema
 from ecocity.interface.demonstracao import Escolhas
 from ecocity.interface.disposicao import ALTURA, LARGURA
+from ecocity.interface.estilo import estrela
 
 CAIXA = pygame.Rect(0, 0, 840, 500)
 CAIXA.center = (LARGURA // 2, ALTURA // 2)
@@ -13,6 +15,7 @@ ESQUERDA = pygame.Rect(CAIXA.x + 28, CAIXA.y + 96, 378, 330)
 DIREITA = ESQUERDA.move(406, 0)
 
 JOGAR, DEMONSTRAR, AJUDA, SAIR = "jogar", "demonstrar", "ajuda", "sair"
+ESTUDO = "estudo"
 SEMENTE = "semente"
 
 
@@ -39,9 +42,10 @@ def _dispor() -> dict[tuple, pygame.Rect]:
         botoes[quem, -1], botoes[quem, 1] = antes, depois
     for nome, lado in ((JOGAR, ESQUERDA), (DEMONSTRAR, DIREITA)):
         botoes[(nome,)] = pygame.Rect(lado.x + 14, lado.bottom - 60, lado.w - 28, 46)
-    for i, nome in enumerate((AJUDA, SAIR)):
-        x = CAIXA.x + 28 if i == 0 else CAIXA.right - 28 - 140
-        botoes[(nome,)] = pygame.Rect(x, CAIXA.bottom - 54, 140, 34)
+    y = CAIXA.bottom - 54
+    botoes[(AJUDA,)] = pygame.Rect(CAIXA.x + 28, y, 140, 34)
+    botoes[(ESTUDO,)] = pygame.Rect(CAIXA.centerx - 95, y, 190, 34)
+    botoes[(SAIR,)] = pygame.Rect(CAIXA.right - 28 - 140, y, 140, 34)
     return botoes
 
 
@@ -118,7 +122,20 @@ def _demonstrar(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
     _botao(ecra, DEMONSTRAR, "Ver demonstração", True, rato)
 
 
-def desenhar(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
+def _perfil(ecra: pygame.Surface, perfil: PerfilDoJogador) -> None:
+    """O que ficou das outras partidas, se já houve alguma."""
+    if not perfil.partidas and not perfil.estrelas:
+        return
+    fim = (CAIXA.right - 28, CAIXA.y + 24)
+    rect = tema.escrever(ecra, str(perfil.estrelas), fim, 20, negrito=True, ancora="topright")
+    estrela(ecra, (rect.x - 18, rect.centery), 11, tema.DESTAQUE)
+    vitorias = "vitória" if perfil.vitorias == 1 else "vitórias"
+    texto = f"{perfil.vitorias} {vitorias} em {perfil.partidas}"
+    fim = (CAIXA.right - 28, rect.bottom + 3)
+    tema.escrever(ecra, texto, fim, 13, tema.TEXTO_FRACO, ancora="topright")
+
+
+def desenhar(ecra: pygame.Surface, escolhas: Escolhas, rato, perfil: PerfilDoJogador) -> None:
     veu = pygame.Surface(ecra.get_size(), pygame.SRCALPHA)
     veu.fill((8, 18, 21, 190))
     ecra.blit(veu, (0, 0))
@@ -128,9 +145,11 @@ def desenhar(ecra: pygame.Surface, escolhas: Escolhas, rato) -> None:
     tema.escrever(ecra, "EcoCity", (x, y), 32, tema.DESTAQUE, True, "midtop")
     texto = "Duas cidades e um rio. Ganha a mais equilibrada."
     tema.escrever(ecra, texto, (x, y + 44), 16, tema.TEXTO_FRACO, ancora="midtop")
+    _perfil(ecra, perfil)
     for lado in (ESQUERDA, DIREITA):
         pygame.draw.rect(ecra, tema.FUNDO, lado, border_radius=10)
     _jogar(ecra, escolhas, rato)
     _demonstrar(ecra, escolhas, rato)
     _botao(ecra, AJUDA, "Como se joga", False, rato)
+    _botao(ecra, ESTUDO, "Ajudar o estudo", False, rato)
     _botao(ecra, SAIR, "Sair", False, rato)
