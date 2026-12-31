@@ -93,6 +93,29 @@ def _pesquisa(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa
         pygame.draw.lines(ecra, tema.DESTAQUE, False, centros, 3)
 
 
+def _plano(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    """Casas riscadas do edifício em foco e o lugar de cada edifício do plano."""
+    plano = sessao.planeamento
+    veu = pygame.Surface((disposicao.lado, disposicao.lado), pygame.SRCALPHA)
+    for casa, motivo in plano.motivos.items():
+        if casa not in plano.casas:
+            cor = tema.RESTRICOES.get(motivo)
+            veu.fill((*cor, 150) if cor else SOMBRA)
+            ecra.blit(veu, disposicao.rect_casa(casa))
+    ruas = plano.proposta.plano.ruas
+    novas = {rua for casa in plano.casas for rua in ruas[casa]}
+    ligadas = sessao.estado.estradas.union(novas, plano.casas)
+    for rua in novas:
+        _estrada(ecra, disposicao, rua, ligadas, tema.DESTAQUE)
+    for i, (tipo, casa) in enumerate(zip(plano.tipos, plano.casas, strict=False)):
+        rect = disposicao.rect_casa(casa)
+        ecra.blit(icones.edificio(tipo, HUMANO, disposicao.lado, 215), rect)
+        cor = tema.DESTAQUE if i == plano.foco else tema.TEXTO
+        pygame.draw.rect(ecra, cor, rect, 3, border_radius=4)
+        pygame.draw.circle(ecra, tema.FUNDO, (rect.x + 8, rect.y + 8), 9)
+        tema.escrever(ecra, str(i + 1), (rect.x + 8, rect.y + 8), 13, cor, True, "center")
+
+
 def _previsao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, casa: Casa) -> None:
     previsao = sessao.prever(casa)
     rect = disposicao.rect_casa(casa)
@@ -164,6 +187,8 @@ def desenhar(
         pygame.draw.rect(ecra, tema.TEXTO, rect, 3, border_radius=8)
     _caminho_seguido(ecra, disposicao, sessao)
     _cidadaos(ecra, disposicao, sessao, passeio)
+    if sessao.planeamento:
+        _plano(ecra, disposicao, sessao)
     if sessao.escolha:
         _destacar_legais(ecra, disposicao, sessao)
     if casa and sessao.escolha and not sessao.ver_pesquisa:

@@ -7,9 +7,9 @@ import pytest
 
 from ecocity.interface import janelas, mapa, menu
 from ecocity.interface.app import App
-from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA
+from ecocity.interface.disposicao import AJUDA, ALTURA, LARGURA, PESQUISA, linha_do_plano
 from ecocity.interface.icones import icone
-from ecocity.interface.sessao import DEMOLIR, HUMANO, POUPAR, Sessao
+from ecocity.interface.sessao import DEMOLIR, HUMANO, PLANEAR, POUPAR, Sessao
 from testes.fabrica import REGRAS, espelhar, habitada
 from testes.test_partida import ORDEM
 
@@ -78,6 +78,38 @@ def test_ver_a_pesquisa_no_mapa_nao_muda_a_partida(ecra):
     assert app.sessao.estado == antes
 
 
+def test_planear_e_construir_com_o_rato(ecra):
+    app = nova_app()
+    comecar(app)
+    clicar(app, app.disposicao.botoes[PLANEAR].center)
+    app.desenhar(ecra)
+    for tipo in ("industria", "escola", "habitacao"):
+        clicar(app, app.disposicao.botoes[tipo].center)
+        app.desenhar(ecra)
+    plano = app.sessao.planeamento
+    clicar(app, linha_do_plano(0).center)
+    assert plano.foco == 0
+    for x in range(REGRAS.mapa.colunas):  # todas as explicações se desenham
+        app.rato = app.disposicao.rect_casa((x, 5)).center
+        app.desenhar(ecra)
+    casa = plano.casas[2]
+    clicar(app, app.disposicao.rect_casa(casa).center)
+    assert app.sessao.estado.edificios[casa].tipo == "habitacao"
+    assert plano.tipos == ["industria", "escola"]
+
+
+def test_plano_sem_solucao_desenha_se(ecra):
+    app = nova_app()
+    comecar(app)
+    app.processar(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_F3))
+    for tipo in ("parque_solar", "escola", "clinica", "parque_solar"):
+        clicar(app, app.disposicao.botoes[tipo].center)
+    app.desenhar(ecra)
+    assert app.sessao.planeamento.conselhos()
+    app.processar(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE))
+    assert app.sessao.planeamento is None
+
+
 def test_casas_e_posicoes_correspondem():
     disposicao = nova_app().disposicao
     for x in range(REGRAS.mapa.colunas):
@@ -90,7 +122,7 @@ def test_casas_e_posicoes_correspondem():
 
 def test_todos_os_botoes_tem_icone_e_explicacao(ecra):
     app = nova_app()
-    assert set(app.disposicao.botoes) == {*REGRAS.edificios, DEMOLIR, POUPAR}
+    assert set(app.disposicao.botoes) == {*REGRAS.edificios, PLANEAR, DEMOLIR, POUPAR}
     for escolha in app.disposicao.botoes:
         assert icone(escolha, 40).get_size() == (40, 40)
         assert len(menu.dica_edificio(app.sessao, escolha)) > 1
@@ -117,7 +149,8 @@ def test_clicar_em_qualquer_sitio_nunca_falha(ecra, semente):
         elif sorte < 0.95:
             app.processar(pygame.event.Event(pygame.MOUSEMOTION, pos=posicao))
         else:
-            tecla = acaso.choice((pygame.K_F1, pygame.K_F2, pygame.K_ESCAPE, pygame.K_a))
+            teclas = (pygame.K_F1, pygame.K_F2, pygame.K_F3, pygame.K_ESCAPE, pygame.K_a)
+            tecla = acaso.choice(teclas)
             app.processar(pygame.event.Event(pygame.KEYDOWN, key=tecla))
         acabou_antes = app.sessao.acabou
         app.passar_tempo(acaso.randrange(0, 900))

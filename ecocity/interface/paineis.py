@@ -6,7 +6,15 @@ import pygame
 
 from ecocity.agentes.cidadao import Opcao
 from ecocity.interface import icones, tema
-from ecocity.interface.disposicao import AJUDA, INDICADORES, PESQUISA, RAIO_X, TOPO
+from ecocity.interface.disposicao import (
+    AJUDA,
+    INDICADORES,
+    PESQUISA,
+    RAIO_X,
+    TOPO,
+    linha_do_plano,
+)
+from ecocity.interface.planeamento import Planeamento
 from ecocity.interface.sessao import HUMANO, RIVAL, Ficha, Sessao
 from ecocity.nucleo.ambiente import rio_seguinte
 from ecocity.nucleo.mapa import Casa
@@ -36,6 +44,16 @@ VERBOS = {
     "parque": "Ir ao parque",
 }
 MAX_OPCOES = 5  # as que cabem na ficha
+MAX_CONSELHOS = 2  # os que cabem no plano
+
+AJUDAS_CSP = {"mrv": "MRV", "forward_checking": "FC", "ac3": "AC-3"}
+NOMES_RESTRICOES = {
+    "poluicao": "Poluição",
+    "servico": "Serviço",
+    "agua": "Água",
+    "espaco": "Espaço",
+    "orcamento": "Dinheiro",
+}
 
 ALGORITMOS = {"bfs": "BFS", "dfs": "DFS", "ucs": "UCS", "gulosa": "Gulosa", "a_estrela": "A*"}
 
@@ -245,6 +263,70 @@ def _ficha(ecra: pygame.Surface, sessao: Sessao, ficha: Ficha) -> None:
     tema.escrever(ecra, texto, (area.x + 14, y + 19), 13, tema.TEXTO_FRACO)
 
 
+def _plano(ecra: pygame.Surface, plano: Planeamento) -> None:
+    """O Raio-X do CSP: domínios, solução, trabalho da procura e casas riscadas."""
+    area = RAIO_X
+    _moldura(ecra, area, "Onde construir?")
+    x, y = area.x + 14, area.y + 38
+    if not plano.tipos:
+        texto = (
+            f"Escolhe em baixo até {plano.opcoes['max_edificios']} edifícios. O plano procura uma "
+            "casa para cada um, de forma a cumprir todas as regras ao mesmo tempo."
+        )
+        for i, linha in enumerate(tema.partir(texto, area.w - 28, 14)):
+            tema.escrever(ecra, linha, (x, y + 20 * i), 14, tema.TEXTO_FRACO)
+        return
+
+    csp, resposta = plano.proposta.plano, plano.proposta.resposta
+    colunas = [area.x + dx for dx in (290, 352, 418)]
+    tema.escrever(ecra, "Edifício", (x, y), 13, tema.TEXTO_FRACO)
+    for coluna, titulo in zip(colunas, ("Possíveis", "Casa", "Moedas"), strict=True):
+        tema.escrever(ecra, titulo, (coluna, y), 13, tema.TEXTO_FRACO, ancora="topright")
+    for i in range(len(plano.tipos)):
+        linha, em_foco = linha_do_plano(i), i == plano.foco
+        if em_foco:
+            pygame.draw.rect(ecra, tema.PAINEL_CLARO, linha, border_radius=5)
+        cor = tema.DESTAQUE if em_foco else tema.TEXTO
+        tema.escrever(ecra, f"{i + 1}. {plano.nome(i)}", (x, linha.y + 1), 14, cor, em_foco)
+        casa = plano.casas[i] if plano.casas else None
+        valores = (
+            str(len(csp.problema.dominios[i])),
+            f"{casa}" if casa else "—",
+            str(csp.custos[i][casa]) if casa else "—",
+        )
+        for coluna, valor in zip(colunas, valores, strict=True):
+            tema.escrever(ecra, valor, (coluna, linha.y + 1), 14, cor, em_foco, "topright")
+
+    y = linha_do_plano(len(plano.tipos)).y + 4
+    if plano.casas:
+        texto = f"Total: {csp.custo(plano.casas)} de {tema.moedas(csp.orcamento)} previstas"
+        tema.escrever(ecra, texto, (x, y), 14)
+        y += 19
+    elif resposta.desistiu:
+        tema.escrever(ecra, "Desisti: não sei se há solução.", (x, y), 14, tema.RECUSA, True)
+        y += 19
+    else:
+        conselhos = plano.conselhos()
+        texto = "Não há solução. Podes " + "; ou ".join(conselhos[:MAX_CONSELHOS]) + "."
+        if len(conselhos) > MAX_CONSELHOS:
+            texto += f" Há mais {len(conselhos) - MAX_CONSELHOS} formas."
+        if not conselhos:
+            texto = "Não há solução, nem a relaxar regras: faltam casas livres."
+        for linha in tema.partir(texto, area.w - 28, 13):
+            tema.escrever(ecra, linha, (x, y), 13, tema.RECUSA)
+            y += 17
+    ligadas = [n for a, n in AJUDAS_CSP.items() if plano.opcoes[a]] or ["nenhuma"]
+    texto = f"{resposta.nos} nós, {resposta.retrocessos} retrocessos. Ajudas: {', '.join(ligadas)}"
+    tema.escrever(ecra, texto, (x, y), 13, tema.TEXTO_FRACO)
+
+    x_cor, y = x, area.bottom - 22
+    for familia, quantas in plano.contar_motivos():
+        pygame.draw.rect(ecra, tema.RESTRICOES[familia], (x_cor, y + 3, 11, 11), border_radius=2)
+        texto = f"{NOMES_RESTRICOES[familia]} {quantas}"
+        rect = tema.escrever(ecra, texto, (x_cor + 15, y), 12)
+        x_cor = rect.right + 10
+
+
 def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     sobre = PESQUISA.collidepoint(rato)
     cor = tema.CONTORNO if sobre else tema.PAINEL_CLARO
@@ -252,13 +334,17 @@ def _botao_pesquisa(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     texto = "F2: ver Raio-X" if sessao.ver_pesquisa else "F2: ver pesquisa"
     if sessao.seguido:
         texto = "Esc: fechar ficha"
+    elif sessao.planeamento:
+        texto = "Esc: fechar plano"
     tema.escrever(ecra, texto, PESQUISA.center, 13, negrito=True, ancora="center")
 
 
 def raio_x(ecra: pygame.Surface, sessao: Sessao, casa: Casa | None, rato) -> None:
-    """Ficha do cidadão seguido, pesquisa da estrada (F2) ou Raio-X do rival."""
+    """Ficha do cidadão, "Onde construir?" (F3), pesquisa da estrada (F2) ou Raio-X do rival."""
     if ficha := sessao.ficha():
         _ficha(ecra, sessao, ficha)
+    elif sessao.planeamento:
+        _plano(ecra, sessao.planeamento)
     elif sessao.ver_pesquisa:
         _pesquisa(ecra, sessao, casa)
     else:
