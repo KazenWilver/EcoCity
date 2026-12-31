@@ -618,7 +618,7 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] O mesmo código aprende a grelha 5 × 5 do professor e chega ao objectivo em 8 passos
 - [x] A curva de recompensa média sobe e estabiliza
 - [x] Depois do treino, vence a versão sem treino em 70 % ou mais de 200 partidas com sementes novas: 72 % (margem de erro de 65 a 78)
-- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 13
+- [ ] O relatório indica a percentagem dos 216 estados que foi visitada. O número já existe, 72 % (`DECISOES.md`, 14.10); o relatório é a Parte 14
 
 **Commits previstos:** `feat(aprendizagem): discretiza estado` · `feat(aprendizagem): adiciona Q-learning` · `test(aprendizagem): valida grelha do tutorial` · `feat(agentes): adiciona presidente Q-learning`
 
@@ -667,7 +667,22 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 - [x] Todos os recursos externos constam de `CREDITOS.md`, com licença que permite usá-los
 - [x] O executável leva as imagens e passa no ensaio, com o rival noutro processo
 
-### Parte 13: relatório, defesa e entrega
+### Parte 13: jogo vivo
+
+**Objectivo:** corrigir o que as experiências mostraram fraco e dar vida à cidade.
+
+**Inclui:** código dividido; melhorias de edifícios, rendimento da indústria, chuva e neve; desafio face ao rival; classificador com dados novos; rival que pensa na tua vez; casas que evoluem, dia e noite, mapas de calor; resultados animados; opções, gráfico final, estrelas e dificuldade.
+
+**Validação:**
+- [ ] Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos 25 % das cidades vencedoras
+- [ ] Menos partidas do jogador fraco acabam com o rival na força máxima do que as 14 em 100 medidas
+- [ ] O classificador foi testado uma só vez, com sementes nunca usadas
+- [ ] O Salvar o Rio já não se ganha sempre: a pessoa simulada passa entre 40 e 70 %
+- [ ] Modelos treinados e as sete experiências repetidas com as regras novas
+- [ ] 60 imagens por segundo com os efeitos todos, e tudo legível com "menos movimento"
+- [ ] O executável passa no ensaio
+
+### Parte 14: relatório, defesa e entrega
 
 **Objectivo:** entregar e defender sem surpresas.
 

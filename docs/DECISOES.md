@@ -32,7 +32,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 15. [Parte 10: níveis, equilíbrio e acabamento](#15-parte-10-níveis-equilíbrio-e-acabamento)
 16. [Parte 11: experiências](#16-parte-11-experiências)
 17. [Parte 12: auditoria e mundo visual](#17-parte-12-auditoria-e-mundo-visual)
-18. [Resumo para rever antes da defesa](#18-resumo-para-rever-antes-da-defesa)
+18. [Parte 13: jogo vivo](#18-parte-13-jogo-vivo)
+19. [Resumo para rever antes da defesa](#19-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -2427,7 +2428,7 @@ Antes do relatório, o jogo inteiro foi revisto contra a grelha de avaliação. 
 | Lógica | Motor próprio, "Porquê?" | Nada em falta |
 | Aprendizagem | Três modelos, Q-learning | F1 de 0,76, abaixo da meta: assumido (13.5) |
 | Interface e funcionamento | Níveis, guia, guardar | Janela pequena, mapa preso, desenhos simples, solavancos enquanto o rival pensa |
-| Testes e relatório | Testes e sete experiências | O relatório, na Parte 13 |
+| Testes e relatório | Testes e sete experiências | O relatório, na última parte |
 
 **O que ficou por resolver, e porquê.** O F1 de 0,76 depende dos dados simulados: subi-lo à força seria ajustar o modelo ao teste. E falta o teste com pessoas, que só se faz com pessoas.
 
@@ -2555,7 +2556,94 @@ Ao mudar de aproximação, o chão novo pinta-se de uma vez: 17 a 73 ms, uma só
 
 ---
 
-## 18. Resumo para rever antes da defesa
+## 18. Parte 13: jogo vivo
+
+Esta parte melhora o que já existia em seis frentes: gráficos, movimento, regras, IA, menu e dificuldade. Ao contrário da Parte 12, **mexe nas regras**: por isso os modelos foram treinados outra vez e as experiências repetidas.
+
+| Ficheiro | O que faz |
+|---|---|
+| `config/jogo.toml`, `[melhorias.*]` | O que cada edifício ganha quando é melhorado |
+| `ecocity/nucleo/accoes.py` | A acção nova, `Melhorar(casa)` |
+| `ecocity/interface/fichas.py`, `mensagens.py`, `previsoes.py`, `nomes.py`, `abertos.py` | O que antes estava tudo em `sessao.py` |
+| `ecocity/interface/vista.py`, `teclado.py`, `cliques.py`, `montra.py`, `janela.py` | O que antes estava tudo em `app.py` |
+
+### 18.1 Dividir os ficheiros grandes 📝
+
+**O que é.** `sessao.py` tinha 1101 linhas e `app.py` 738. Passaram a grupos de ficheiros, cada um com um só assunto.
+
+**Porquê.** Na defesa pedem-te para abrir um módulo. Um ficheiro com um assunto explica-se em dois minutos.
+
+**Como se fez sem risco.** Primeiro só se mudou o código de sítio, e os 1056 testes passaram sem mudar o que verificam. As regras novas vieram depois, noutro commit.
+
+### 18.2 Melhorar um edifício 📝
+
+**O que é.** Uma acção nova: `Melhorar(casa)`. Custa moedas e uma jogada, mas não gasta terreno nem estrada. Cada edifício melhora uma vez.
+
+**Porquê.** As partidas acabavam com 700 a 800 moedas por gastar, e nenhum vencedor construía indústria. O que faltava não era dinheiro: eram jogadas e motivos. Uma melhoria dá um uso ao dinheiro.
+
+**Exemplo.** Uma indústria polui 6. Melhorada, passa a Fábrica limpa e polui 1. A habitação passa a Prédio e leva mais gente no mesmo sítio.
+
+**Alcance.** A escola, a clínica, a paragem e o parque melhorados servem casas mais longe.
+
+**Rejeitado.** Três ou quatro níveis por edifício: mais números para decorar, sem outra ideia nova.
+
+**Pergunta provável.** "Porque não é só um edifício novo?" Porque não ocupa terreno. Num distrito cheio, é a única forma de crescer.
+
+### 18.3 A indústria rende dinheiro 📝
+
+**O que é.** Alguns edifícios têm **rendimento**: moedas por turno, além dos impostos.
+
+**Porquê.** A indústria poluía 6 e só dava empregos, que o comércio também dá. Agora há uma escolha com dois lados: dinheiro cedo contra ar e rio.
+
+**Critério, escrito antes de medir.** Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos um quarto das cidades que vencem.
+
+### 18.4 Chuva e neve 📝
+
+**O que é.** Dois eventos novos. A chuva enche o rio e tapa o sol. A neve quase pára os painéis solares e gela parte da água.
+
+**Porquê.** Até aqui o painel solar era sempre a melhor escolha. Agora depender só dele tem um risco, como na realidade.
+
+**A neve em Luanda é fictícia.** Está no jogo livre, com aviso, porque ensina a mesma coisa de forma mais forte.
+
+**Ligação à IA.** O campo `solar` multiplica só a energia renovável. A Kianda percebe-o pelo aviso, e o rival também, um turno antes.
+
+### 18.5 O desafio compara-te com o rival 📝
+
+**O que é.** O desafio D sobe quando estás à frente do rival e desce quando estás atrás. Antes comparava-te com uma curva média.
+
+**Porquê.** Na experiência 7, 14 de 100 partidas de um jogador fraco acabaram com o rival na força máxima. A curva dizia "está acima da média" mesmo quando ele perdia.
+
+**Quando ainda se usa a curva.** Contra rivais que não mudam de força, como o Aleatório. Ganhar a esse não prova nada.
+
+### 18.6 Um classificador com dados novos 📝
+
+**O que é.** O classificador reconhecia só 47 de 120 Equilibrados. Tem agora entradas novas, sobre a ordem dos conselhos, e partidas novas.
+
+**A regra que se cumpriu.** As entradas escolhem-se sem olhar para o teste. O teste tem sementes nunca usadas e vê-se uma só vez.
+
+### 18.7 O rival pensa na tua vez 📝
+
+**O que é.** Enquanto escolhes, o rival estuda a cidade noutro processo. Quando jogas, já traz contas feitas.
+
+**Porquê.** O tempo em que decides era tempo perdido. É a ideia de *pondering*, dos programas de xadrez.
+
+### 18.8 Dificuldade e estrelas 📝
+
+**O que é.** No jogo livre escolhes Fácil, Normal, Difícil ou Adaptativo. Em cada nível ganhas até três estrelas: passar, passar com 10 pontos de folga em todas as metas, e passar sem abrir a Kianda.
+
+**Porquê.** Passar um nível deixava de haver razão para o repetir. A terceira estrela pede que uses o que aprendeste.
+
+### 18.9 O que se vê e o que se move 📝
+
+**O que é.** As casas mostram quantas pessoas têm e se estão bem; há dia e noite; o tempo vê-se; e cada jogada mostra o seu efeito em cima do edifício.
+
+**Porquê.** São as mesmas regras, agora à vista: a causa e o efeito lêem-se no mapa, e não só nos números.
+
+**Menos movimento.** Nas opções, quem enjoa ou se distrai desliga as animações.
+
+---
+
+## 19. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
