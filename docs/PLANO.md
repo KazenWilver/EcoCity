@@ -674,12 +674,12 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** código dividido; melhorias de edifícios, rendimento da indústria, chuva e neve; desafio face ao rival; classificador com dados novos; rival que pensa na tua vez (medido e recusado); casas que evoluem, dia e noite, mapas de calor; resultados animados; opções, gráfico final, estrelas e dificuldade.
 
 **Validação:**
-- [ ] Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos 25 % das cidades vencedoras
-- [ ] Menos partidas do jogador fraco acabam com o rival na força máxima do que as 14 em 100 medidas
-- [ ] O classificador foi testado uma só vez, com sementes nunca usadas
-- [ ] O Salvar o Rio já não se ganha sempre: a pessoa simulada passa entre 40 e 70 %
-- [ ] Modelos treinados e as sete experiências repetidas com as regras novas
-- [ ] 60 imagens por segundo com os efeitos todos, e tudo legível com "menos movimento"
+- [ ] Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos 25 % das cidades vencedoras. **Não cumprido:** indústria em 20 %, e três edifícios abaixo de 2 % (`DECISOES.md`, 18.3)
+- [x] Menos partidas do jogador fraco acabam com o rival na força máxima do que as 14 em 100 medidas: são 10
+- [x] O classificador foi testado uma só vez, com sementes nunca usadas
+- [x] O Salvar o Rio já não se ganha sempre: a pessoa simulada passa entre 40 e 70 % (62 %)
+- [x] Modelos treinados e as sete experiências repetidas com as regras novas
+- [x] 60 imagens por segundo com os efeitos todos, e tudo legível com "menos movimento"
 - [ ] O executável passa no ensaio
 
 ### Parte 14: relatório, defesa e entrega

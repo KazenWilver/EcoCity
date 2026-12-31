@@ -1545,6 +1545,8 @@ Os pesos estão em `ia.toml`, em `[minimax]`.
 
 ### 12.14 O que medimos ✅
 
+**Mudou na Parte 13.** Estes números são da economia antiga. Os actuais estão nas secções 16.8 e 16.11: o Minimax vence o Utilidade em 71 %, e os cortes poupam 59 %.
+
 **Torneios.** Cada linha são 200 partidas: 100 começos, cada um jogado dos dois lados.
 
 | Quem | Contra | Vence | Margem de erro (95 %) | IDS médio |
@@ -1778,6 +1780,8 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 **Os resultados com pessoas aparecem à parte**, com `python -m scripts.avaliar_pessoas`, e não entram no treino. **Ainda não há nenhuma partida de pessoas.** É o que falta para saber se o modelo funciona fora da simulação.
 
 ### 13.11 O que medimos ✅
+
+**Mudou na Parte 13.** Estes números são da economia antiga. Os actuais estão na secção 16.12.
 
 **O jogo reage ao jogador?** 20 partidas por linha contra o Minimax, com o mapa vazio no começo:
 
@@ -2315,12 +2319,13 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ![E3](figuras/e3_cortes.png)
 
-**Resposta: 71 % (± 2) dos estados a 3 jogadas, sem mudar a decisão.** O valor da jogada foi igual nas 200 cidades, nas três profundidades. Quanto mais fundo, mais se poupa: 0, 55 e 71 %.
+**Resposta: 59 % (± 3) dos estados a 3 jogadas, sem mudar a decisão.** O valor da jogada foi igual nas 200 cidades, nas três profundidades. Quanto mais fundo, mais se poupa: 0, 45 e 59 %. Quando há 8 jogadas para comparar, a poupança é de 68 %.
 
 **O que não correu bem.**
 
-- A média esconde casos maus. Em 6 das 200 cidades poupou-se menos de 40 %, e em 2 não se poupou nada. Nessas 2, o adversário só tinha uma resposta possível. Sem alternativas, não há nada para cortar.
-- Em 17 % das cidades, 3 jogadas à frente pedem mais de 250 estados mesmo com cortes. É o limite do jogo. Aí o rival fica com a resposta de 2 jogadas.
+- A média esconde casos maus. Em 33 das 200 cidades poupou-se menos de 40 %, e em 16 não se poupou nada. São cidades com pouco dinheiro, que só têm duas ou três jogadas possíveis. Sem alternativas, não há nada para cortar.
+- Com a economia antiga poupava-se 71 %. O dinheiro contado deixa menos jogadas para comparar, e por isso menos para cortar.
+- Em 11 % das cidades, 3 jogadas à frente pedem mais de 250 estados mesmo com cortes. É o limite do jogo. Aí o rival fica com a resposta de 2 jogadas.
 
 ### 16.9 E4: que técnica de CSP mais ajuda? ✅
 
@@ -2362,22 +2367,23 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 | Agente | Vence, no total | Milésimos de segundo por jogada |
 |---|:-:|:-:|
-| Minimax | 86,5 % | 764 |
-| Utilidade | 71,9 % | 48 |
-| Q-learning | 54,5 % | 4 |
-| Reactivo | 35,8 % | 4 |
-| Aleatório | 0 % | não medido |
+| Minimax | 87,1 % | 721 |
+| Utilidade | 73,4 % | 52 |
+| Q-learning | 48,8 % | 4 |
+| Reactivo | 35,8 % | 5 |
+| Aleatório | 2,2 % | não medido |
 
-**O que mostra.** Pensar mais dá mais vitórias. O Q-learning é a excepção interessante: vence o Reactivo em 73,5 % e demora o mesmo que ele, porque já pensou durante o treino.
+**O que mostra.** Pensar mais dá mais vitórias. O Q-learning é a excepção interessante: vence o Reactivo em 61 % e demora o mesmo que ele, porque já pensou durante o treino.
 
 **A curva de aprendizagem** está na secção 14.10. Sai do mesmo comando.
 
 **O que não correu bem.**
 
-- **Vencer mais não é jogar muito melhor.** O Minimax vence o Utilidade em 64 %, mas só por 0,8 pontos de IDS (± 0,4). Demora 16 vezes mais por jogada.
-- **O intervalo de Wilson é um pouco optimista.** As duas partidas do mesmo começo parecem-se. Contando uma média por começo, os 64 % têm ± 8,2, e não ± 7. A conclusão mantém-se: o limite de baixo é 55,8 %.
-- **O Aleatório é um adversário fraco demais.** Vai à falência em cerca de metade das partidas. Vencê-lo prova pouco.
-- **Os tempos** foram medidos com nove processos ao mesmo tempo. No jogo, uma jogada do Minimax demora 0,3 a 0,5 segundos (secção 12.14).
+- **Vencer mais não é jogar muito melhor.** O Minimax vence o Utilidade em 71 %, por 3,8 pontos de IDS (± 1,7). Demora 14 vezes mais por jogada. Com a economia antiga a diferença era só de 0,8: com o dinheiro contado, olhar em frente vale mais.
+- **O Reactivo e o Q-learning vão à falência** em cerca de 8 % dos começos. Pagam primeiro a água e a luz, e já não lhes chega para as casas.
+- **O intervalo de Wilson é um pouco optimista.** As duas partidas do mesmo começo parecem-se. Contando uma média por começo, os 71 % têm ± 7,5, e não ± 6,2. A conclusão mantém-se: o limite de baixo é 63,5 %.
+- **O Aleatório é um adversário fraco demais.** Vai à falência em mais de um quarto das partidas. Vencê-lo prova pouco.
+- **Os tempos** foram medidos com dez processos ao mesmo tempo. No jogo, uma jogada do Minimax demora 0,3 a 0,5 segundos (secção 12.14).
 
 **Pergunta provável.** *"Porque não fazer mais partidas, para ter menos margem?"* Para cortar a margem para metade é preciso o quádruplo das partidas. A ordem dos agentes já está decidida com 200.
 
@@ -2385,28 +2391,28 @@ As afirmações do relatório passam a ter números, margens de erro e gráficos
 
 ![E7](figuras/e7_adaptacao.png)
 
-**Resposta: sim, ajuda quem joga pior e não facilita a quem joga bem. Mas ajuda pouco.** São 600 partidas contra o Minimax, 100 por linha. A margem é o IDS do jogador menos o do rival.
+**Resposta: sim. Aproxima os três jogadores do rival, e mais quem joga pior.** São 600 partidas contra o Minimax, 100 por linha. A margem é o IDS do jogador menos o do rival.
 
-| Jogador simulado | D no fim | Sem adaptação | Com adaptação | Diferença |
-|---|:-:|:-:|:-:|:-:|
-| Fraco | 0,19 | −47,4 | −41,1 | **+6,3 ± 2,4** |
-| Médio | 0,56 | −29,1 | −26,3 | **+2,8 ± 1,7** |
-| Forte | 0,98 | −13,2 | −14,2 | −1,0 ± 1,2 |
+| Jogador simulado | D no fim | Sem adaptação | Com adaptação | Diferença | Vence sem | Vence com |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|
+| Fraco | 0,15 | −31,0 | −18,0 | **+13,0 ± 1,6** | 5 % | **23 %** |
+| Médio | 0,31 | −18,7 | −8,6 | **+10,1 ± 2,1** | 14 % | **32 %** |
+| Forte | 0,44 | −13,0 | −6,9 | **+6,1 ± 2,3** | 3 % | **31 %** |
 
-**Como ler.** Nos dois primeiros a diferença passa a margem de erro. No Forte não: jogar com ou sem adaptação dá o mesmo. É o que se quer, porque o rival já está na força máxima em 98 das 100 partidas.
+**Como ler.** Nos três, a diferença passa a margem de erro. A ajuda é o dobro para o Fraco, que é quem mais precisa.
 
-**Porque se compara partida a partida.** As margens dos dois Fracos, −47,4 ± 5,0 e −41,1 ± 5,2, tocam-se. Mas é o mesmo jogador, com a mesma semente, nas duas. Ao subtrair cada par, a sorte comum desaparece e o efeito vê-se: melhorou em 83 das 100 partidas.
+**Porque melhorou em relação à Parte 11.** Antes o Fraco perdia as 100 partidas. Mudaram duas coisas: o `D` compara-te com o rival, e o Calmo engana-se mais (secção 18.5).
 
-**As missões** também acompanham o jogador. O alvo médio é 40 para o Fraco, 64 para o Médio e 85 para o Forte. São cumpridas 31 a 37 % das vezes por jogadores que não sabem que elas existem.
+**Porque se compara partida a partida.** É o mesmo jogador, com a mesma semente, nas duas. Ao subtrair cada par, a sorte comum desaparece e o efeito vê-se: o Fraco melhorou em 95 das 100 partidas.
+
+**As missões** também acompanham o jogador. O alvo médio é 23 para o Fraco, 34 para o Médio e 43 para o Forte.
 
 **O que não correu bem.**
 
-- **Aproximar não é ganhar.** O Fraco perde as 100 partidas, com ou sem adaptação. O Médio vence 1 nos dois casos e o Forte vence 2 com adaptação.
-- **O desafio engana-se às vezes.** Em 14 das 100 partidas do Fraco, o rival acaba na força máxima. O `D` compara o jogador com uma curva média, e não com o rival.
-- **Com 20 partidas parecia maior.** A secção 13.11 dava +6,9 ao Fraco e +5,4 ao Médio. Com 100 partidas são +6,3 e +2,8. Estes são os números a dizer na defesa.
+- **O rival ainda ganha mais vezes.** Com adaptação, os três jogadores vencem entre 23 e 32 %. O equilíbrio seria perto de 50 %.
+- **As missões cumprem-se pouco:** 18, 15 e 3 %. Os jogadores simulados não sabem que elas existem, mas o Forte devia cumprir mais por acaso. Podem ser difíceis demais para quem joga bem.
+- **O desafio ainda se engana,** mas menos: em 10 das 100 partidas do Fraco o rival acaba na força máxima. Antes eram 14.
 - São jogadores simulados. Se uma pessoa sente a diferença, só o teste com pessoas o diz.
-
-**O que se faria a seguir.** Uma folga maior no Calmo, como a dos níveis (secção 15.1), aproximava mais o jogador fraco.
 
 ### 16.13 Para mostrar na defesa ✅
 
@@ -2626,21 +2632,21 @@ Esta parte melhora o que já existia em seis frentes: gráficos, movimento, regr
 
 **Critério, escrito antes de medir.** Nenhum edifício abaixo de 2 % das construções dos vencedores, e indústria em pelo menos um quarto das cidades que vencem.
 
-**O que medimos.** Cada agente contra si próprio: 40 partidas do Minimax e 60 do Utilidade.
+**O que medimos.** Cada agente contra si próprio, em 60 partidas.
 
 | Medida | Minimax | Utilidade | Meta |
 |---|:-:|:-:|:-:|
-| Cidades vencedoras com indústria | **29 %** | 17 % | 25 % |
-| Indústria, nas construções | 2,4 % | 1,2 % | 2 % |
-| Central a gasóleo | 1,4 % | 0,6 % | 2 % |
-| Centro de reciclagem | 0,5 % | 1,2 % | 2 % |
-| Moedas por gastar no fim | 554 | 511 | – |
+| Cidades vencedoras com indústria | **20 %** | 10 % | 25 % |
+| Indústria, nas construções | 1,7 % | 0,7 % | 2 % |
+| Central a gasóleo | 1,4 % | 1,5 % | 2 % |
+| Centro de reciclagem | 0,0 % | 1,5 % | 2 % |
+| Moedas por gastar no fim | 522 | 502 | – |
 
-**A meta cumpriu-se só em parte.** Antes, nenhum vencedor construía indústria. Agora o Minimax constrói-a em mais de um quarto das cidades. Mas a central a gasóleo e a reciclagem continuam raras. O parque solar dá energia sem poluir, e o parque limpa o ar por metade do preço da reciclagem. Ficaram assim: servem para comparar e aprender.
+**A meta não se cumpriu, mas melhorou muito.** Antes, nenhum vencedor construía indústria. Agora o Minimax constrói-a numa em cada cinco cidades. A central a gasóleo e a reciclagem continuam raras: o parque solar dá energia sem poluir, e o parque limpa o ar por metade do preço da reciclagem. Ficaram assim: servem para comparar e aprender. Mudar mais os preços obrigava a treinar tudo outra vez.
 
 **Um defeito que o torneio apanhou.** Em 13 de 200 partidas, o Utilidade acabou com IDS 0. A cidade começava sem casas, e a lógica pedia primeiro água e luz. Sem gente o IDS é sempre 0, por isso nenhuma jogada parecia melhor do que poupar, e poupava até ao fim. Agora, numa cidade sem casas, a habitação entra sempre nas jogadas que o Utilidade e o Minimax comparam. O Reactivo e o Q-learning seguem a lógica à letra e ainda podem falir nesses começos.
 
-**O dinheiro por gastar** desceu de 700 a 800 para cerca de 550. Ainda sobra.
+**O dinheiro por gastar** desceu de 700 a 800 para cerca de 500. Ainda sobra.
 
 ### 18.4 Chuva e neve ✅
 
