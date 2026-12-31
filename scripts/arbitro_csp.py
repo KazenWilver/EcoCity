@@ -58,7 +58,9 @@ def erros(estado: Estado, jogador: int, tipos: list[str], casas: list[Casa]) -> 
     return falhas
 
 
-def resolver_com_ortools(estado: Estado, jogador: int, tipos: list[str]) -> list[Casa] | None:
+def resolver_com_ortools(
+    estado: Estado, jogador: int, tipos: list[str], longe: int = LONGE
+) -> list[Casa] | None:
     """O mesmo problema com variáveis de 0 ou 1: o edifício ``i`` fica na casa ``c``?"""
     ruas = {
         casa: rua
@@ -82,12 +84,12 @@ def resolver_com_ortools(estado: Estado, jogador: int, tipos: list[str]) -> list
                 modelo.add(x[i, c] == 0)
             if tipo in POLUENTES | SENSIVEIS:
                 inimigos = SENSIVEIS if tipo in POLUENTES else POLUENTES
-                if any(e.tipo in inimigos and distancia(c, d) < LONGE
+                if any(e.tipo in inimigos and distancia(c, d) < longe
                        for d, e in estado.edificios.items()):  # fmt: skip
                     modelo.add(x[i, c] == 0)
                 for j, outro in enumerate(tipos):
                     if outro in inimigos:
-                        perto = [x[j, d] for d in ruas if distancia(c, d) < LONGE]
+                        perto = [x[j, d] for d in ruas if distancia(c, d) < longe]
                         modelo.add_at_most_one([x[i, c], *perto])
             if tipo in PERTO and all(distancia(c, h) > PERTO[tipo] for h in habitacoes):
                 servem = [
