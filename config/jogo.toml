@@ -15,6 +15,19 @@ colunas_rio = 2
 linha_ponte = 6           # a contar de 0
 avenida = 3               # casas de rua já feitas em cada distrito
 
+# Tamanhos do jogo livre. Cada um diz só o que muda; os níveis usam sempre o normal.
+[tamanhos.normal]
+nome = "Normal"
+texto = "20 × 12 casas, 20 turnos"
+
+[tamanhos.grande]
+nome = "Grande"
+texto = "30 × 18 casas, 35 turnos"
+
+[tamanhos.grande.muda]
+mapa = { colunas = 30, linhas = 18, colunas_distrito = 13, linha_ponte = 9, avenida = 4 }
+partida = { turnos = 35 }
+
 [economia]
 saldo_inicial = 600
 imposto_por_morador = 3
