@@ -44,10 +44,15 @@ trajecto_longo = 12       # custo de um trajecto: longo a partir daqui
 turnos_de_reserva = 3     # o dinheiro está a acabar se não durar isto
 interesse = 0.5           # um perfil precisa de um destino a partir deste valor
 
-[qlearning]
-alfa = 0.2                # taxa de aprendizagem
-gama = 0.95               # peso do futuro
-epsilon = 0.15            # exploração
+[qlearning]               # o presidente que aprende sozinho; mudar isto obriga a treinar outra vez
+alfa = 0.02               # quanto cada experiência muda uma nota, no mínimo
+gama = 0.95               # peso do futuro: com 0, só conta o turno seguinte
+epsilon = [1.0, 0.5]      # exploração: no começo do treino e a partir de meio
+partidas = 2400           # do treino
+ronda = 60                # partidas jogadas com a mesma tabela
+castigo = 100             # pontos que perde com a falência ou com a morte do rio
+dinheiro = [100, 200]     # moedas: pouco, algum e muito
+poluicao = [1, 6]         # emissões da cidade: nenhuma, poucas e muitas
 
 [estilo]                  # reconhecer como joga uma pessoa
 registos = [5, 10, 15]    # turnos completos em que se tira um exemplo para o treino
