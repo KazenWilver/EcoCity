@@ -1,0 +1,134 @@
+"""A Kianda: percebe a cidade, deduz o que está mal e explica cada conselho."""
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+
+from ecocity.logica.conhecimento import CONSELHOS, RECOMENDA, URGENTE, Base
+from ecocity.logica.motor import Inferencia, encadear
+from ecocity.logica.percepcao import Factos, cidade, perceber
+from ecocity.logica.termos import Atomo, Termo
+from ecocity.nucleo.estado import Estado
+from ecocity.nucleo.mapa import Casa
+
+
+@dataclass(frozen=True)
+class Conselho:
+    """O que fazer com um tipo de edifício. Cada facto é um sítio que o justifica."""
+
+    grau: str  # Urgente, Evita, Recomenda ou Poupa
+    tipo: str
+    factos: tuple[Atomo, ...]
+
+
+@dataclass(frozen=True)
+class Porque:
+    """Um ramo da explicação: um facto e aquilo de que ele depende."""
+
+    facto: Atomo
+    frase: str
+    regra: str | None  # ``None``: não foi deduzido, foi percebido
+    outras_razoes: int
+    ramos: tuple["Porque", ...]
+
+    @property
+    def altura(self) -> int:
+        """Quantas regras seguidas foram precisas."""
+        return 1 + max(r.altura for r in self.ramos) if self.ramos else 0
+
+
+_CONTRACOES = {
+    ("de", "a"): "da", ("de", "o"): "do", ("em", "a"): "na", ("em", "o"): "no",
+    ("a", "a"): "à", ("a", "o"): "ao",
+}  # fmt: skip
+
+
+def _contrair(frase: str) -> str:
+    """``em a habitação`` passa a ``na habitação``."""
+    return re.sub(r"\b(de|em|a) (a|o)\b", lambda m: _CONTRACOES[m.group(1, 2)], frase)
+
+
+@dataclass(frozen=True)
+class Parecer:
+    """O que a Kianda pensa de uma cidade num momento."""
+
+    estado: Estado
+    jogador: int
+    base: Base
+    percebidos: Factos
+    saber: Inferencia
+    conselhos: tuple[Conselho, ...]
+
+    @property
+    def urgentes(self) -> int:
+        return sum(c.grau == URGENTE for c in self.conselhos)
+
+    def nome(self, termo: Termo) -> str:
+        """Como se diz um argumento: uma casa pelo edifício que lá está."""
+        if isinstance(termo, tuple):
+            tipo = self.estado.edificios[termo].tipo
+            artigo, _, resto = self._nome_do_tipo(tipo).partition(" ")
+            return f"{artigo.removeprefix('um') or 'o'} {resto} {termo}"
+        if termo == cidade(self.jogador):
+            return "a tua cidade"
+        if termo == cidade(1 - self.jogador):
+            return "a cidade do rival"
+        return self._nome_do_tipo(termo)
+
+    def _nome_do_tipo(self, tipo: str) -> str:
+        catalogo = self.estado.regras.edificios
+        return self.base.nomes.get(tipo, catalogo[tipo].nome if tipo in catalogo else tipo)
+
+    def dizer(self, facto: Atomo) -> str:
+        """O facto numa frase, com a medida entre parênteses. Sem frase, fica como está."""
+        modelo = self.base.frases.get(facto.predicado)
+        if modelo is None:
+            return str(facto)
+        frase = _contrair(modelo.format(*map(self.nome, facto.termos)))
+        medida = self.percebidos.get(facto)
+        return f"{frase} ({medida})" if medida else frase
+
+    def porque(self, facto: Atomo) -> Porque:
+        """A árvore que justifica um facto, até aos números da cidade."""
+        prova = self.saber.prova(facto)
+        return Porque(
+            facto=facto,
+            frase=self.dizer(facto),
+            regra=prova.regra.id if prova else None,
+            outras_razoes=len(self.saber.provas[facto]) - 1 if prova else 0,
+            ramos=tuple(self.porque(p) for p in prova.premissas) if prova else (),
+        )
+
+    def casas(self, facto: Atomo) -> set[Casa]:
+        """As casas do mapa de que a explicação fala."""
+        por_ver, casas = [self.porque(facto)], set()
+        while por_ver:
+            ramo = por_ver.pop()
+            casas.update(t for t in ramo.facto.termos if isinstance(t, tuple))
+            por_ver += ramo.ramos
+        return casas
+
+
+def _juntar_conselhos(estado: Estado, jogador: int, saber: Inferencia) -> tuple[Conselho, ...]:
+    """Um conselho por edifício e grau. Se é urgente, já não se diz que convém."""
+    juntos: dict[tuple[str, str], list[Atomo]] = defaultdict(list)
+    vizinha = cidade(1 - jogador)
+    for facto in saber.conclusoes:
+        if facto.predicado in CONSELHOS:
+            tipo, alvo = facto.termos
+            if tipo in estado.regras.edificios and alvo != vizinha:
+                juntos[facto.predicado, tipo].append(facto)
+    ordem = sorted(juntos, key=lambda c: (CONSELHOS.index(c[0]), -len(juntos[c])))
+    return tuple(
+        Conselho(grau, tipo, tuple(juntos[grau, tipo]))
+        for grau, tipo in ordem
+        if grau != RECOMENDA or (URGENTE, tipo) not in juntos
+    )
+
+
+def aconselhar(estado: Estado, jogador: int, base: Base) -> Parecer:
+    """O agente lógico completo: perceber, deduzir e aconselhar."""
+    percebidos = perceber(estado, jogador)
+    saber = encadear(percebidos, base.regras)
+    conselhos = _juntar_conselhos(estado, jogador, saber)
+    return Parecer(estado, jogador, base, percebidos, saber, conselhos)

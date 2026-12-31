@@ -1,0 +1,118 @@
+# Base de conhecimento da Kianda. Ver docs/DECISOES.md, secção 11.
+#
+# Uma regra:  nome = "Premissa(x) e Premissa(x, y) => Conclusao(y)"
+#   - uma só letra minúscula é uma variável; tudo o resto é um nome fixo
+#   - o que a percepção sabe dizer está em ecocity/logica/percepcao.py
+#   - conselhos: Urgente(t, x), Recomenda(t, x), Evita(t, d) e Poupa(t, d)
+#
+# Letras usadas:  h habitação   f edifício que polui   d cidade   v cidade vizinha
+#                 t edifício a construir   s serviço   p perfil de cidadão   r recurso
+
+[regras]
+# Ar e saúde
+R1 = "ArFraco(h) e Perto(h, f) e Poluente(f) => ArPoluido(h)"
+R2 = "ArPoluido(h) e Falta(parque, h) => RiscoSaude(h)"
+R3 = "RiscoSaude(h) e Falta(clinica, h) => Urgente(clinica, h)"
+
+# Energia e rio: as duas do plano que juntam áreas diferentes
+R4 = "Defice(energia, d) e PoluicaoAlta(d) => Recomenda(parque_solar, d)"
+R5 = "Defice(agua, d) e RioDegradado(rio) => Recomenda(parque, rio)"
+
+# Mais ar e saúde
+R6 = "ArPoluido(h) e Vive(idoso, h) => RiscoSaude(h)"
+R7 = "RiscoSaude(h) e Falta(parque, h) => Recomenda(parque, h)"
+
+# Mais energia e água
+R8 = "Defice(energia, d) e RioDesce(rio) => Recomenda(parque_solar, d)"
+R9 = "Defice(energia, d) e PodePagar(parque_solar, d) => Recomenda(parque_solar, d)"
+R10 = "Defice(energia, d) e Caro(parque_solar, d) e PoluicaoBaixa(d) e RioEstavel(rio) => Recomenda(central_gasoleo, d)"
+R11 = "Defice(agua, d) => Recomenda(eta, d)"
+R12 = "Grave(r, d) e Recomenda(t, d) e Produz(t, r) => Urgente(t, d)"
+
+# Rio partilhado
+R13 = "PoluicaoAlta(d) e RioDesce(rio) => Prejudica(d, rio)"
+R14 = "Prejudica(d, rio) e Emite(t) => Evita(t, d)"
+R15 = "Prejudica(d, rio) => Recomenda(reciclagem, d)"
+R16 = "Prejudica(v, rio) e Vizinha(v, d) => Recomenda(parque, rio)"
+R17 = "Prejudica(d, rio) e RioDegradado(rio) => RioEmPerigo(rio)"
+R18 = "RioEmPerigo(rio) => Urgente(parque, rio)"
+
+# Emprego e dinheiro
+R19 = "Defice(emprego, d) => Recomenda(comercio, d)"
+R20 = "Grave(emprego, d) e PoluicaoBaixa(d) e RioEstavel(rio) => Recomenda(industria, d)"
+R21 = "PerdeDinheiro(d) e Defice(emprego, d) => Urgente(comercio, d)"
+R22 = "PerdeDinheiro(d) e DinheiroAcaba(d) => RiscoFalencia(d)"
+R23 = "RiscoFalencia(d) e Defice(alojamento, d) => Urgente(habitacao, d)"
+
+# Habitação e serviços
+R24 = "Defice(alojamento, d) e Suficiente(energia, d) e Suficiente(agua, d) => Recomenda(habitacao, d)"
+R25 = "Vive(p, h) e Precisa(p, s) e Falta(s, h) => MalServido(h, s)"
+R26 = "MalServido(h, s) => Recomenda(s, h)"
+R27 = "MalServido(h, s) e Descontente(h) => Urgente(s, h)"
+
+# Transportes
+R28 = "TrajectoLongo(h) e Falta(paragem, h) => Recomenda(paragem, h)"
+R29 = "TrajectoLongo(h) e Falta(paragem, h) e Descontente(h) => Urgente(paragem, h)"
+
+# Um conselho sobre outro conselho
+R30 = "Urgente(t, x) e Caro(t, d) e GanhaDinheiro(d) => Poupa(t, d)"
+
+# Como se diz cada facto. {0} é o primeiro argumento, {1} o segundo.
+[frases]
+ArFraco = "o ar de {0} é fraco"
+Perto = "a poluição de {1} chega a {0}"
+Poluente = "{0} polui"
+Falta = "{1} não tem {0} perto"
+Vive = "vive {0} em {1}"
+Precisa = "{0} precisa de {1}"
+Descontente = "há moradores descontentes em {0}"
+TrajectoLongo = "há moradores de {0} com um trajecto longo"
+Defice = "falta {0}"
+Grave = "a falta de {0} é grave"
+Suficiente = "há {0} que chega"
+Produz = "{0} dá {1}"
+Emite = "{0} polui"
+PoluicaoAlta = "{0} polui muito"
+PoluicaoBaixa = "{0} polui pouco"
+RioDesce = "{0} está a perder saúde"
+RioEstavel = "{0} não está a perder saúde"
+RioDegradado = "{0} está degradado e dá menos água"
+Caro = "{0} custa mais do que há em caixa"
+PodePagar = "há dinheiro para {0}"
+PerdeDinheiro = "{0} perde dinheiro"
+GanhaDinheiro = "{0} ganha dinheiro"
+DinheiroAcaba = "o dinheiro está a acabar"
+Vizinha = "{0} e {1} partilham o rio"
+ArPoluido = "o ar de {0} está poluído"
+RiscoSaude = "há risco de saúde em {0}"
+Prejudica = "{0} está a prejudicar {1}"
+RioEmPerigo = "{0} está em perigo"
+RiscoFalencia = "{0} arrisca a falência"
+MalServido = "quem vive em {0} precisa de {1}"
+Urgente = "é urgente construir {0} para {1}"
+Recomenda = "convém construir {0} para {1}"
+Evita = "convém evitar {0}"
+Poupa = "convém poupar para {0}"
+
+# O nome de cada coisa dentro de uma frase.
+[nomes]
+habitacao = "uma habitação"
+comercio = "um comércio"
+industria = "uma indústria"
+central_gasoleo = "uma central a gasóleo"
+parque_solar = "um parque solar"
+eta = "uma estação de água"
+parque = "um parque ou mangal"
+escola = "uma escola"
+clinica = "uma clínica"
+paragem = "uma paragem"
+reciclagem = "um centro de reciclagem"
+energia = "energia"
+agua = "água"
+emprego = "emprego"
+alojamento = "alojamento"
+rio = "o rio"
+estudante = "um estudante"
+trabalhador = "um trabalhador"
+idoso = "um idoso"
+familia = "uma família"
