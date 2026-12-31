@@ -248,7 +248,7 @@ def test_o_parecer_do_rival_e_o_espelho_do_teu():
 
 @pytest.mark.parametrize("semente", range(10))
 def test_a_demonstracao_da_defesa(semente):
-    """Os passos de docs/DECISOES.md, secção 11.12. Não dependem do sorteio do rival."""
+    """Os passos de docs/DECISOES.md, secção 11.11. Não dependem do sorteio do rival."""
 
     def jogar_com(mudar) -> Parecer:
         dados = carregar("conhecimento")

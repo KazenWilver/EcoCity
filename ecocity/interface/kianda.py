@@ -53,7 +53,7 @@ def conselhos(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
     )
     pagina, paginas = sessao.conversa.pagina + 1, sessao.conversa.paginas
     if paginas > 1:
-        texto = f"Página {pagina} de {paginas}. Clica aqui para ver a seguinte. {texto}"
+        texto = f"Página {pagina} de {paginas}. Clica aqui para ver a seguinte."
     _rodape(ecra, texto, rato, clicavel=paginas > 1)
 
 
