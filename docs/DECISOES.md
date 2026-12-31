@@ -25,7 +25,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 8. [Parte 3: pesquisa de caminhos](#8-parte-3-pesquisa-de-caminhos)
 9. [Parte 4: cidadãos autónomos](#9-parte-4-cidadãos-autónomos)
 10. [Parte 5: CSP, plano urbano](#10-parte-5-csp-plano-urbano)
-11. [Resumo para rever antes da defesa](#11-resumo-para-rever-antes-da-defesa)
+11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
+12. [Resumo para rever antes da defesa](#12-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -41,6 +42,12 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **IDS** | A pontuação da cidade, de 0 a 100 |
 | **Facto** | Uma verdade sobre a cidade, por exemplo "falta energia" |
 | **Regra** | "Se isto e aquilo, então aquilo outro" |
+| **Premissa** | O que uma regra exige para se aplicar: a parte do "se" |
+| **Conclusão** | O facto novo que uma regra dá: a parte do "então" |
+| **Predicado** | O nome de um facto: em `Falta(clinica, h)` é `Falta` |
+| **Variável** | Uma letra que serve para qualquer coisa: em `Falta(clinica, h)` é `h` |
+| **Unificação** | Descobrir por que valores se trocam as variáveis para dois factos ficarem iguais |
+| **Base de conhecimento** | Os factos e as regras que o agente lógico tem |
 | **Restrição** | Uma condição que não se pode violar |
 | **Heurística** | Uma estimativa rápida de quanto falta |
 | **Nó** | Um ponto da pesquisa. No mapa, é uma casa |
@@ -325,22 +332,26 @@ Este `w` é o parâmetro a mudar ao vivo na defesa. A [secção 8.7](#87-o-que-m
 
 Os pormenores e as medições estão na [secção 10](#10-parte-5-csp-plano-urbano).
 
-### 4.5 Lógica: a conselheira Kianda 📝
+### 4.5 Lógica: a conselheira Kianda ✅
 
 **O que é.** Um conjunto de factos e regras. O motor aplica as regras até não haver nada de novo. Chama-se **encadeamento para a frente**.
 
 **Porquê.** Um número diz *quanto*. A lógica diz *porquê*, em frases que se entendem.
 
-**Exemplo.** Ao carregar em "Porquê?", lê-se de baixo para cima:
+**Exemplo.** Ao carregar em "Porquê?", lê-se de cima para baixo, juntando as linhas com "porque":
 
 ```text
-É urgente uma clínica na casa h1
- └─ porque h1 tem risco de saúde e não tem clínica perto        (R3)
-     └─ porque o ar é poluído e não há verde perto              (R2)
-         └─ porque há uma indústria a menos de 3 casas          (R1)
+É urgente construir uma clínica para a habitação            (R3)
+ ├─ porque há risco de saúde na habitação                   (R2)
+ │   ├─ porque o ar da habitação é poluído                  (R1)
+ │   │   └─ porque uma indústria a 2 casas emite 6 por turno
+ │   └─ e não há um parque a 3 casas ou menos
+ └─ e não há uma clínica a 6 casas ou menos
 ```
 
 **Pergunta provável.** *"Porque não usar simples `if`?"* Com `if`, o conhecimento fica preso no código. Aqui as regras estão num ficheiro à parte: acrescenta-se uma sem mexer no motor. E o motor guarda o caminho, por isso sabe explicar-se.
+
+Os pormenores e as medições estão na [secção 11](#11-parte-6-lógica-a-conselheira-kianda).
 
 ### 4.6 Aprendizagem 1: reconhecer o estilo do jogador 📝
 
@@ -1139,7 +1150,189 @@ Um teste confirma os números dos passos 1, 3 e 4.
 
 ---
 
-## 11. Resumo para rever antes da defesa
+## 11. Parte 6: lógica, a conselheira Kianda
+
+A lógica responde a uma pergunta do jogo: **o que está mal na cidade, porquê, e que edifício ajuda?** O motor é código nosso.
+
+| Ficheiro | O que faz |
+|---|---|
+| `config/conhecimento.toml` | As regras e as frases. É aqui que se acrescenta conhecimento |
+| `ecocity/logica/termos.py` | Factos, variáveis e unificação. Não conhece o jogo |
+| `ecocity/logica/motor.py` | Encadeamento para a frente, com a prova de cada facto. Não conhece o jogo |
+| `ecocity/logica/conhecimento.py` | Lê o ficheiro de regras e apanha os enganos |
+| `ecocity/logica/percepcao.py` | Transforma os números da cidade em factos |
+| `ecocity/logica/conselheira.py` | A Kianda: junta tudo, dá conselhos e monta o "Porquê?" |
+| `ecocity/interface/conversa.py` | O que está aberto no painel: a lista ou uma explicação |
+| `ecocity/interface/kianda.py` | Desenha o painel |
+
+É o **agente lógico** do Capítulo IV, com as mesmas quatro peças:
+
+| Slides | No EcoCity |
+|---|---|
+| Percepção | `percepcao.py` |
+| Base de conhecimento | `conhecimento.toml` mais os factos do turno |
+| Motor de inferência | `motor.py` |
+| Acção | O conselho que a Kianda dá |
+
+### 11.1 Uma regra é uma linha de texto ✅
+
+**O que é.** Cada regra escreve-se assim, em `conhecimento.toml`:
+
+```toml
+R3 = "RiscoSaude(h) e Falta(clinica, h) => Urgente(clinica, h)"
+```
+
+**Como se lê.** Uma só letra minúscula é uma **variável**. Tudo o resto é um nome fixo. Aqui, `h` é uma habitação qualquer e `clinica` é sempre a clínica.
+
+**Porquê.** É quase igual ao que se escreve no quadro. E acrescentar uma regra é acrescentar uma linha.
+
+**Rejeitado.** Regras em Python: obrigavam a mexer no código. Símbolos `∧` e `→` no ficheiro: não estão no teclado.
+
+### 11.2 A unificação trata os dois lados por igual ✅
+
+**O que é.** `unificar(a, b)` devolve as trocas que tornam dois factos iguais, ou "não dá".
+
+| Um lado | Outro lado | Resultado |
+|---|---|---|
+| `Ensina(x, IA)` | `Ensina(João, IA)` | `x = João` |
+| `Defice(energia, d)` | `Defice(agua, d1)` | não dá: `energia` ≠ `agua` |
+| `Gosta(x, x)` | `Gosta(Ana, Rui)` | não dá: `x` não pode ser os dois |
+
+**Limitação.** Um argumento é uma variável ou um nome, nunca outro termo com parênteses. Não faz falta no jogo e é o que garante que o motor pára (secção 11.4).
+
+### 11.3 O motor trabalha por voltas ✅
+
+**O que é.** Em cada volta, o motor experimenta todas as regras com os factos que já tem. No fim da volta, junta os factos novos. Pára quando uma volta não dá nada de novo.
+
+**Exemplo.** Os três passos da clínica, com uma habitação `h1`:
+
+| Volta | Regra | Facto novo |
+|:-:|---|---|
+| 1 | R1 | `ArPoluido(h1)` |
+| 2 | R2 | `RiscoSaude(h1)` |
+| 3 | R3 | `Urgente(clinica, h1)` |
+| 4 | nenhuma | pára |
+
+**Porquê para a frente e não para trás.** Para trás parte de uma pergunta: "é urgente uma clínica?". A Kianda não sabe que pergunta fazer. Quer saber **tudo** o que está mal, por isso parte dos factos.
+
+### 11.4 O motor pára sempre ✅
+
+**O que é.** Mesmo com regras em círculo, como `A(x) => B(x)` e `B(x) => A(x)`, o motor termina.
+
+**Porquê.** Uma regra nunca inventa nomes. Todas as variáveis da conclusão têm de aparecer nas premissas, e o leitor do ficheiro recusa as outras. Com nomes finitos há um número finito de factos. Cada volta junta pelo menos um, por isso acabam.
+
+**A explicação também não anda em círculo.** Guarda-se a volta em que cada facto nasceu. A primeira prova de um facto só usa factos de voltas anteriores. É essa que se segue em cada ramo.
+
+**Um facto pode ter várias razões.** O motor guarda todas, com a mais curta primeiro. O risco de saúde pode vir de não haver um parque (R2) e de lá viver um idoso (R6). O painel diz "e por mais 1 razão", e um clique mostra-a. Resolver só uma razão pode não chegar.
+
+### 11.5 A percepção transforma números em factos ✅
+
+**O que é.** Um limiar separa "está mal" de "está bem". Cada facto guarda a medida que o justifica.
+
+```text
+Números:  a cidade produz 10 de energia e gasta 14
+Facto:    Defice(energia, d1)      medida: "produz 10, gasta 14"
+```
+
+**Porquê guardar a medida.** O "Porquê?" acaba sempre em números que se vêem no ecrã. Quem duvida pode confirmar.
+
+**Os limiares estão em `ia.toml`, em `[logica]`.** As distâncias são as de `jogo.toml`: a Kianda usa as mesmas que os cidadãos.
+
+**Também percebe o catálogo.** `Produz(eta, agua)`, `Emite(industria)` e `Precisa(idoso, clinica)` são verdade em qualquer partida. É a pequena **ontologia** do jogo: o que existe e como se relaciona. Graças a ela, a R12 serve para a energia, a água, o alojamento e o emprego.
+
+### 11.6 Sem negação dentro do motor ✅
+
+**O que é.** Não há "não" nas regras. Quando a falta de algo importa, a percepção cria um facto com nome próprio: `Falta(clinica, h)`, `PoluicaoBaixa(d)`, `RioEstavel(rio)`.
+
+**Porquê.** Com "não", juntar um facto podia tornar falsa uma conclusão já tirada. Assim, um facto novo só pode dar **mais** conclusões. O resultado não depende da ordem das regras.
+
+### 11.7 Quatro tipos de conselho ✅
+
+| Conclusão | Quer dizer |
+|---|---|
+| `Urgente(t, x)` | Constrói `t` já; é para `x` |
+| `Recomenda(t, x)` | Construir `t` ajuda `x` |
+| `Evita(t, d)` | Agora, `t` faz mal à cidade `d` |
+| `Poupa(t, d)` | `t` é urgente, mas ainda não há dinheiro |
+
+**`t` é sempre um edifício do catálogo.** Na Parte 7, o rival usa estes conselhos para escolher os tipos que entram no CSP.
+
+**A ordem da lista.** Primeiro os urgentes, depois o que evitar, o que convém e para que poupar. Em cada grupo, vem primeiro o que afecta a cidade toda; depois, o que serve mais habitações.
+
+**A Kianda não se contradiz.** Nunca diz "constrói" e "evita" para o mesmo edifício. As regras que o recomendam exigem `PoluicaoBaixa`; as que o evitam exigem `PoluicaoAlta`. Um teste confirma-o em 12 partidas ao acaso.
+
+### 11.8 Mudou em relação ao plano ✅
+
+- **R1 ganhou uma premissa, `ArFraco(h)`.** O plano dizia que uma indústria perto chega para o ar ser poluído. No jogo, um parque ou uma reciclagem ao lado podem limpar esse ar. Sem a medida, a Kianda podia dizer uma coisa falsa.
+- **`SemVerde(h)` e `SemClinica(h)` passaram a `Falta(parque, h)` e `Falta(clinica, h)`.** Assim, uma só regra com uma variável serve para todos os serviços.
+- **`mangal` passou a `parque`,** o nome do edifício no catálogo. O conselho diz se é para o rio.
+
+### 11.9 Enganos no ficheiro dão erro claro ✅
+
+**O que é.** Ao abrir o jogo, o ficheiro é verificado: forma da regra, número de argumentos, e se cada nome existe.
+
+**Porquê.** Uma regra com `Falta(clinca, h)` está bem escrita, mas nunca dispara. Sem aviso, só se descobria na defesa.
+
+**Exemplo.** `conhecimento.toml: R31: não existe 'clinca'. Querias dizer clinica?`
+
+**Apagar uma regra não é um engano.** Sem a R1 ninguém conclui `ArPoluido`, mas o nome tem uma frase no ficheiro, por isso é conhecido. O jogo abre, e as regras que dependiam dela não disparam.
+
+### 11.10 O painel da Kianda ✅
+
+**O que é.** O botão "Kianda" (F4) abre a lista de conselhos. Um clique num conselho mostra o "Porquê?". O mapa realça as casas de que a explicação fala. O número no botão diz quantos edifícios são urgentes.
+
+**Como se lê o "Porquê?".** Cada linha é verdade porque são verdade as que tem por baixo. À direita está a regra. As linhas apagadas são o que a percepção viu, com a medida. Se a explicação não couber, os ramos de baixo dobram-se em "[…]" e abrem-se com um clique.
+
+**Porquê não falar sem ser chamada.** A decisão é do jogador. O número chama a atenção sem interromper.
+
+### 11.11 Para mostrar na defesa ✅
+
+1. Abre o jogo. Constrói uma indústria na casa (4, 5): quinta coluna e sexta linha, a contar da esquerda e de cima.
+2. No turno seguinte, constrói uma habitação na casa (6, 5), duas casas à direita. Carrega em F4.
+3. A clínica está como **Urgente**. Clica nela: vês **R3, R2 e R1**, e o mapa realça a habitação e a indústria.
+4. Fecha o jogo. Em `config/conhecimento.toml`, põe um `#` antes da R1. Repete: a clínica passa de "Urgente" a "Convém", só porque lá vive um idoso.
+5. Tira o `#` e acrescenta, por baixo da R30: `R31 = "RiscoSaude(h) => Urgente(parque, h)"`. Repete: agora o parque também é urgente.
+
+As casas contam-se a partir de 0, e o "Porquê?" mostra-as assim. Um teste repete estes passos com 10 sorteios diferentes do rival.
+
+### 11.12 O que medimos nesta parte ✅
+
+**Está certo?** O motor prova `Mortal(Sócrates)` e `Criminoso(West)`, os exemplos das aulas. Em 300 bases de regras ao acaso, muitas em círculo, dá o mesmo que a força bruta. A força bruta troca as variáveis por todos os nomes possíveis.
+
+**Os conselhos são bons?** 100 partidas contra o Aleatório, com `python -m scripts.medir_logica --partidas 100`. Um jogador de teste faz sempre o primeiro conselho que consegue pagar.
+
+| Quem joga | IDS médio | Vitórias |
+|---|--:|--:|
+| Segue a Kianda | **79,8** | 100 de 100 |
+| Aleatório | 11,9 | 49 de 100 |
+
+Com outra semente deu 80,6 contra 13,5. **O adversário é fraco.** Isto mostra que os conselhos fazem sentido, não que ganhem a um bom jogador.
+
+**Quanto trabalha?** Em 2294 cidades dessas partidas:
+
+| Medida | Média | Máximo |
+|---|--:|--:|
+| Factos percebidos | 53,3 | 101 |
+| Conclusões | 10,2 | 53 |
+| Voltas que deram factos novos | 2,2 | 4 |
+| Tempo, em milésimos de segundo | 0,5 (mediana) | 8,1 |
+
+**Quatro regras nunca dispararam:** R5, R17, R18 e R21. Precisam de um rio degradado ou de uma cidade a perder dinheiro por falta de emprego. A jogar ao acaso isso não apareceu. Os testes montam essas cidades e confirmam que disparam.
+
+**Pergunta provável.** *"Porque não usar só a lógica para jogar?"* Ela sabe que tipo de edifício falta, mas não onde o pôr nem o que o adversário fará. É por isso que vêm a seguir o CSP e o Minimax.
+
+**Pergunta provável.** *"E se um limiar estiver errado?"* A conclusão sai errada, mas vê-se logo: o "Porquê?" mostra a medida. A lógica não tem meio-termo: um ar de 69 é fraco e um de 70 não é.
+
+**Limitações a assumir.**
+
+- Só sabe o que está nas regras. As regras e os limiares são escolhidos por nós.
+- Não há graus de certeza: um facto é verdade ou não é.
+- Os conselhos olham para hoje. Não avisam que já faltam poucos turnos para um edifício compensar.
+- O preço não inclui a estrada, porque depende da casa.
+
+---
+
+## 12. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
@@ -1147,7 +1340,7 @@ Um teste confirma os números dos passos 1, 3 e 4.
 | A\* | Por onde passa a estrada? | Óptimo e orientado | Guarda muitos pontos em memória |
 | Minimax | Que jogada resiste ao adversário? | Há dois lados opostos | Vê poucas jogadas à frente |
 | CSP | Onde é permitido construir? | 85 milhões de hipóteses | Pode não haver solução |
-| Lógica | O que está mal e porquê? | Explica-se | Só sabe o que está nas regras |
+| Lógica | O que está mal e porquê? | Explica-se, e acrescenta-se uma regra sem programar | Só sabe o que está nas regras |
 | Classificador | Como joga esta pessoa? | O estilo não se vê directamente | Dados sobretudo simulados |
 | Q-learning | Que prioridade rende no futuro? | O efeito chega tarde | A cidade é resumida em 216 situações |
 

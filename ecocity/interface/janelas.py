@@ -70,7 +70,7 @@ def ajuda(ecra: pygame.Surface, sessao: Sessao, rato) -> None:
         (
             "Para começar",
             "Sem habitações ninguém vive na cidade, e o IDS fica a zero. "
-            "Clica numa habitação para ver o que falta a quem lá vive.",
+            "Se não souberes o que fazer, pergunta à Kianda (F4).",
         ),
     ):
         tema.escrever(ecra, titulo, (CAIXA.x + 36, y), 17, negrito=True)

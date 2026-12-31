@@ -3,13 +3,17 @@
 import pygame
 
 from ecocity.configuracao import carregar
-from ecocity.interface import janelas, mapa, menu, paineis, tema
+from ecocity.interface import janelas, kianda, mapa, menu, paineis, tema
+from ecocity.interface.conversa import POR_PAGINA, Conversa
 from ecocity.interface.disposicao import (
     AJUDA,
     ALTURA,
     LARGURA,
     PESQUISA,
+    RAIO_X,
+    SEGUINTE,
     Disposicao,
+    linha_do_conselho,
     linha_do_plano,
 )
 from ecocity.interface.passeio import Passeio
@@ -51,6 +55,8 @@ class App:
             self.sessao.alternar_pesquisa()
         elif tecla == pygame.K_F3:
             self.sessao.alternar_plano()
+        elif tecla == pygame.K_F4:
+            self.sessao.alternar_kianda()
         elif tecla == pygame.K_ESCAPE:
             if self.ajuda_aberta:
                 self.ajuda_aberta = False
@@ -60,12 +66,13 @@ class App:
                 self._largar()
 
     def _largar(self) -> None:
-        """Limpa a escolha do menu; se não houver nenhuma, fecha a ficha. No plano, recua."""
+        """Limpa a escolha do menu; se não houver, fecha a ficha ou recua na Kianda e no plano."""
         if self.sessao.planeamento:
             self.sessao.recuar_plano()
             return
         if self.sessao.escolha is None:
             self.sessao.seguir(None)
+            self.sessao.recuar_kianda()
         self.sessao.cancelar()
 
     def _clicar(self, posicao: tuple[int, int]) -> None:
@@ -87,12 +94,16 @@ class App:
                 self.sessao.seguir(None)
             elif self.sessao.planeamento:
                 self.sessao.alternar_plano()
+            elif self.sessao.conversa:
+                self.sessao.recuar_kianda()
             else:
                 self.sessao.alternar_pesquisa()
         elif escolha := self.disposicao.botao_em(posicao):
             self.sessao.escolher(escolha)
         elif (i := self._linha_do_plano_em(posicao)) is not None:
             self.sessao.planeamento.focar(i)
+        elif self.sessao.conversa and RAIO_X.collidepoint(posicao):
+            self._clicar_na_kianda(self.sessao.conversa, posicao)
         elif quem := self._cidadao_em(posicao):
             self.sessao.seguir(quem)
         elif casa := self.disposicao.casa_em(posicao):
@@ -108,6 +119,19 @@ class App:
         plano = self.sessao.planeamento
         linhas = range(len(plano.tipos)) if plano else ()
         return next((i for i in linhas if linha_do_plano(i).collidepoint(posicao)), None)
+
+    def _clicar_na_kianda(self, conversa: Conversa, posicao: tuple[int, int]) -> None:
+        if SEGUINTE.collidepoint(posicao):
+            conversa.seguinte()
+        elif not conversa.abertos:
+            for i in range(POR_PAGINA):
+                if linha_do_conselho(i).collidepoint(posicao):
+                    conversa.abrir_conselho(i)
+        else:
+            for linha in kianda.linhas_do_porque(conversa):
+                if linha.rect.collidepoint(posicao):
+                    conversa.aprofundar(linha.facto)
+                    return
 
     def passar_tempo(self, ms: int) -> None:
         if not self.ajuda_aberta:

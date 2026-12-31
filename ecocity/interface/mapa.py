@@ -160,6 +160,17 @@ def _caminho_seguido(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessa
         pygame.draw.rect(ecra, tema.DESTAQUE, rect, 3, border_radius=8)
 
 
+def _explicacao(ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao) -> None:
+    """Realça as casas de que a Kianda está a falar. A vermelho, as que poluem."""
+    estado = sessao.estado
+    for casa in sessao.conversa.casas:
+        polui = estado.regras.edificios[estado.edificios[casa].tipo].poluicao > 0
+        cor = tema.RESTRICOES["poluicao"] if polui else tema.DESTAQUE
+        rect = disposicao.rect_casa(casa)
+        pygame.draw.rect(ecra, tema.FUNDO, rect.inflate(4, 4), 6, border_radius=9)
+        pygame.draw.rect(ecra, cor, rect.inflate(2, 2), 4, border_radius=8)
+
+
 def _cidadaos(
     ecra: pygame.Surface, disposicao: Disposicao, sessao: Sessao, passeio: Passeio
 ) -> None:
@@ -189,6 +200,8 @@ def desenhar(
     _cidadaos(ecra, disposicao, sessao, passeio)
     if sessao.planeamento:
         _plano(ecra, disposicao, sessao)
+    if sessao.conversa:
+        _explicacao(ecra, disposicao, sessao)
     if sessao.escolha:
         _destacar_legais(ecra, disposicao, sessao)
     if casa and sessao.escolha and not sessao.ver_pesquisa:

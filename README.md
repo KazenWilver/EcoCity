@@ -6,7 +6,7 @@ Projecto final da disciplina de Inteligência Artificial, ISPTEC. Tema n.º 16.
 
 ## Estado
 
-Parte 5 de 12: CSP, plano urbano. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. O rival ainda joga ao acaso.
+Parte 6 de 12: lógica, a conselheira Kianda. Já se joga uma partida completa com o rato. A estrada de cada edifício é escolhida pelo A\*, cada morador decide para onde vai e se fica na cidade, e o botão "Onde construir?" coloca até 4 edifícios de uma vez, sem violar as regras. A Kianda deduz o que está mal na cidade, aconselha e explica porquê. O rival ainda joga ao acaso.
 
 ## Instalar e testar
 
@@ -24,7 +24,7 @@ Para jogar:
 .venv\Scripts\python -m ecocity
 ```
 
-Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
+Clica numa habitação ou num cidadão para ver a sua ficha. F1 abre a ajuda, F2 mostra a pesquisa da estrada no mapa, F3 abre o "Onde construir?", F4 pergunta à Kianda, F11 muda para ecrã inteiro e Esc limpa a escolha. Com `--semente 7`, o sorteio do rival pode repetir-se.
 
 Para ver uma partida na consola, sem janela:
 
@@ -44,6 +44,12 @@ Para medir as técnicas de satisfação de restrições:
 .venv\Scripts\python -m scripts.comparar_csp
 ```
 
+Para medir as regras da Kianda e pôr os conselhos à prova:
+
+```powershell
+.venv\Scripts\python -m scripts.medir_logica
+```
+
 Para só jogar, basta instalar `requirements.txt`.
 
 ## Pastas
@@ -51,7 +57,7 @@ Para só jogar, basta instalar `requirements.txt`.
 | Pasta | Conteúdo |
 |---|---|
 | `ecocity/` | Código do jogo, um subpacote por módulo |
-| `config/` | Regras do jogo (`jogo.toml`), parâmetros da IA (`ia.toml`) e janela (`interface.toml`) |
+| `config/` | Regras do jogo (`jogo.toml`), parâmetros da IA (`ia.toml`), regras da Kianda (`conhecimento.toml`) e janela (`interface.toml`) |
 | `testes/` | Testes automáticos |
 | `scripts/` | Treino, torneios e experiências |
 | `docs/` | Plano e, mais tarde, relatório |
