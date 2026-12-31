@@ -153,11 +153,11 @@ def esperada(registo: RegistoDecisao) -> str:
 
 
 def valor(avaliada: Avaliada) -> str:
-    """Com "≤" se um corte só provou o máximo que a jogada podia valer."""
+    """Com "até" se um corte só provou o máximo que a jogada podia valer."""
     if abs(avaliada.valor) > DERROTA / 2:
         return "ganha" if avaliada.valor > 0 else "perde"
     numero = tema.numero(avaliada.valor).replace("-", "−")
-    return numero if avaliada.exacto else f"≤ {numero}"
+    return numero if avaliada.exacto else f"até {numero}"
 
 
 def trabalho(registo: RegistoDecisao) -> str:

@@ -139,7 +139,7 @@ def test_o_nome_de_qualquer_jogada_cabe_na_tabela(partidas):
     for accao in [*accoes, Poupar()]:
         texto = raio_x.abreviar(registo, accao)
         # Entre o começo da linha e o valor mais largo, à direita da coluna.
-        assert 14 + _largura(texto, negrito=True) <= 232 - _largura("≤ −99,9")
+        assert 14 + _largura(texto, negrito=True) <= 232 - _largura("até −99,9")
         assert 246 + _largura(texto) <= RAIO_X.w
 
 
