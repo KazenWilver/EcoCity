@@ -88,6 +88,31 @@ nome = "Família"
 pesos = { trajecto = 0.15, ar_verde = 0.25, servicos = 0.25, emprego = 0.15, agua_luz = 0.20 }
 destinos = { emprego = 1.0, escola = 0.8, parque = 0.6, comercio = 0.5 }
 
+# Eventos: chegam às duas cidades ao mesmo tempo. Só alguns níveis os têm (niveis.toml).
+# agua e energia multiplicam o que se produz; rio são pontos por turno; moedas, por edifício.
+
+[avisos]
+turnos = 1                # com quantos turnos de antecedência se anuncia um evento
+
+[eventos.seca]
+nome = "Seca"
+texto = "As estações dão metade da água e o rio perde saúde."
+turnos = 3
+agua = 0.5
+rio = -3
+
+[eventos.avaria]
+nome = "Avaria na rede"
+texto = "Chega só 60 % da energia que se produz."
+turnos = 2
+energia = 0.6
+
+[eventos.festa]
+nome = "Festa do bairro"
+texto = "Cada parque e cada comércio rende 15 moedas por turno."
+turnos = 2
+moedas = { parque = 15, comercio = 15 }
+
 [ids]
 peso_media = 0.7
 peso_minimo = 0.3

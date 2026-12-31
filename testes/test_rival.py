@@ -116,10 +116,23 @@ def test_utilidade_escolhe_o_maior_ids_e_so_olha_um_passo():
         registo = criar("utilidade", BASE, 0).decidir(estado)
         assert registo.analise.profundidade == 1
         raiz = replace(estado, regras=REGRAS.estimadas)
+        depois = [aplicar_accao(raiz, a.jogada) for a in registo.analise.avaliadas]
+        # A cidade 1 ainda espera pela jogada da outra para ver o fim do dia.
+        depois = [aplicar_accao(e, Poupar()) if e.jogador == 1 else e for e in depois]
+        assert registo.analise.melhor.valor == max(ids(e, estado.jogador) for e in depois)
+
+
+@pytest.mark.parametrize("agente", ["utilidade", "minimax"])
+def test_os_dois_lados_avaliam_a_cidade_a_mesma_hora(agente):
+    """Num mapa em espelho, jogar primeiro ou depois tem de dar as mesmas notas."""
+    regras = com_minimax(profundidade=1)
+    for semente in range(6):
+        inicio = replace(cenario_sorteado(REGRAS, semente), regras=regras)
         notas = [
-            ids(aplicar_accao(raiz, a.jogada), estado.jogador) for a in registo.analise.avaliadas
+            sorted(a.valor for a in criar(agente, BASE, 0).decidir(estado).analise.avaliadas)
+            for estado in (inicio, replace(inicio, jogador=1))
         ]
-        assert registo.analise.melhor.valor == max(notas)
+        assert notas[0] == pytest.approx(notas[1])
 
 
 @pytest.mark.parametrize(("profundidade", "quantas"), [(2, 16), (3, 3)])

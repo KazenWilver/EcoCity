@@ -16,6 +16,10 @@ peso_rio = 0.1            # pontos por cada ponto de saúde do rio
 multa_saldo = 20          # pontos perdidos com saldo negativo
 saida_minima = 12         # casas livres que tem de deixar ao alcance da rua; a outra margem tem 11
 
+[equipa]                  # o parceiro do Salvar o Rio: quer subir a cidade mais fraca e o rio
+peso_rio = 0.5            # pontos por cada ponto de saúde do rio
+multa_saldo = 20          # por cada cidade com saldo negativo
+
 [sitios]                  # pontos de uma casa, para o rival tentar primeiro as melhores
 perto = 0.2               # perde por casa de distância média: habitações ao resto, e o resto a elas
 servir = 1.0              # por habitação que ainda não tinha este serviço, e por serviço perto

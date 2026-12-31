@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from ecocity.nucleo.eventos import Evento
 from ecocity.nucleo.mapa import Casa
 from ecocity.nucleo.regras import Regras
 
@@ -49,6 +50,7 @@ class Estado:
     estradas: frozenset[Casa]
     rio: float
     resultado: Resultado | None = None
+    eventos: tuple[Evento, ...] = ()  # a agenda de toda a partida
     # Contas já feitas sobre este estado. Um estado novo começa sempre sem nenhuma.
     memo: dict = field(default_factory=dict, init=False, repr=False, compare=False)
     # O último dia calculado de cada cidade. Passa para o estado seguinte, porque muitas

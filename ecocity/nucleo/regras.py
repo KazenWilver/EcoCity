@@ -5,6 +5,7 @@ from functools import cached_property
 from math import inf, isclose
 
 from ecocity.configuracao import ErroConfiguracao, carregar
+from ecocity.nucleo.eventos import TipoEvento
 from ecocity.nucleo.mapa import Mapa
 from ecocity.pesquisa.caminhos import PRIORIDADES
 
@@ -71,6 +72,15 @@ class Regras:
     @cached_property
     def perfis(self) -> dict[str, Perfil]:
         return {i: Perfil(id=i, **d) for i, d in self.dados["perfis"].items()}
+
+    @cached_property
+    def eventos(self) -> dict[str, TipoEvento]:
+        return {i: TipoEvento(id=i, **d) for i, d in self.dados["eventos"].items()}
+
+    def com(self, mudancas: dict[str, dict]) -> "Regras":
+        """Regras novas, com alguns números trocados. As outras ficam como estavam."""
+        trocadas = {s: self.dados[s] | valores for s, valores in mudancas.items()}
+        return Regras(self.dados | trocadas, self.estimar_trajectos)
 
     @property
     def turnos(self) -> int:
@@ -150,6 +160,12 @@ def _validar_minimax(minimax: dict) -> None:
         valor = minimax.get(nome)
         if type(valor) not in (int, float) or not 0 <= valor < inf:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, 0 ou mais")
+
+
+def _validar_equipa(equipa: dict) -> None:
+    for nome in ("peso_rio", "multa_saldo"):
+        if not _numero(equipa.get(nome), 0, inf):
+            raise ErroConfiguracao(f"ia.toml: {nome} de [equipa] tem de ser um número, 0 ou mais")
 
 
 # O que torna um sítio bom para um edifício. Ver ecocity/agentes/candidatas.py.
@@ -248,6 +264,22 @@ def _validar_qlearning(qlearning: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser [menor, maior]")
 
 
+def _validar_eventos(regras: Regras) -> None:
+    for evento in regras.eventos.values():
+        onde = f"jogo.toml, evento {evento.id}"
+        if type(evento.turnos) is not int or evento.turnos < 1:
+            raise ErroConfiguracao(f"{onde}: turnos tem de ser um inteiro, 1 ou mais")
+        for nome in ("agua", "energia"):
+            if not _numero(getattr(evento, nome), 0, inf):
+                raise ErroConfiguracao(f"{onde}: {nome} tem de ser um número, 0 ou mais")
+        if not _numero(evento.rio, -100, 100):
+            raise ErroConfiguracao(f"{onde}: rio vai de -100 a 100")
+        if estranhos := set(evento.moedas) - set(regras.edificios):
+            raise ErroConfiguracao(f"{onde}: não existe o edifício {min(estranhos)!r}")
+    if type(regras["avisos"]["turnos"]) is not int or regras["avisos"]["turnos"] < 0:
+        raise ErroConfiguracao("jogo.toml: turnos de [avisos] tem de ser um inteiro, 0 ou mais")
+
+
 def _validar_cidadaos(regras: Regras) -> None:
     """Os pesos somam 1, para a utilidade ficar entre 0 e 1. Os nomes têm de existir."""
     for perfil in regras.perfis.values():
@@ -267,7 +299,7 @@ def _validar_cidadaos(regras: Regras) -> None:
 
 SECCOES_DE_IA = (
     "pesquisa", "csp", "logica", "minimax", "sitios", "estilo", "estilos", "desafio", "forcas",
-    "missoes", "qlearning",
+    "missoes", "qlearning", "equipa",
 )  # fmt: skip
 # Os campos de ``Indicadores``, que não se podem importar daqui sem um ciclo.
 INDICADORES = (
@@ -282,6 +314,7 @@ def carregar_regras() -> Regras:
     _validar_logica(seccoes["logica"])
     _validar_minimax(seccoes["minimax"])
     _validar_sitios(seccoes["sitios"])
+    _validar_equipa(seccoes["equipa"])
     _validar_qlearning(seccoes["qlearning"])
     regras = Regras(carregar("jogo") | seccoes)
     try:
@@ -289,6 +322,7 @@ def carregar_regras() -> Regras:
         custos = [regras["ligacao"][c] for c in ("rua", "casa_nova")]
         custos += [regras["trajectos"][c] for c in ("rua", "rua_servida", "maximo")]
         _validar_cidadaos(regras)
+        _validar_eventos(regras)
         _validar_csp(regras["csp"], regras)
         _validar_estilos(regras)
         _validar_desafio(regras)

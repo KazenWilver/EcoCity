@@ -15,6 +15,7 @@ from ecocity.logica.conhecimento import Base
 from ecocity.logica.conselheira import aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Poupar, aplicar_accao
 from ecocity.nucleo.estado import Estado
+from ecocity.nucleo.eventos import conhecidos
 from ecocity.nucleo.indicadores import combinar, indicadores
 from ecocity.nucleo.simulacao import receita
 
@@ -203,7 +204,7 @@ class Objectivo(JogadorDeEstilo):
     def _com_estilo(self, estado: Estado, sitios: Sitios) -> Accao:
         obras = [self._construir(tipo, sitios) for tipo in estado.regras.edificios]
         jogadas = [obra for obra in obras if obra] + [Poupar()]
-        raiz = replace(estado, regras=estado.regras.estimadas, dias={})
+        raiz = replace(estado, regras=estado.regras.estimadas, dias={}, eventos=conhecidos(estado))
         eu = estado.jogador
         valores = [_valorizar(self.estilo, aplicar_accao(raiz, j), eu) for j in jogadas]
         melhor = max(valores)

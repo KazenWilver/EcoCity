@@ -1,6 +1,7 @@
 """Poluição do ar, que depende da distância, e saúde do rio, que tem memória."""
 
 from ecocity.nucleo.estado import Estado
+from ecocity.nucleo.eventos import activos
 from ecocity.nucleo.mapa import Casa, Zona, distancia
 
 
@@ -47,5 +48,6 @@ def rio_seguinte(estado: Estado) -> float:
         regras["recuperacao"]
         + regras["recuperacao_mangal"] * mangais
         - regras["dano_poluicao"] * poluicao_total(estado)
+        + sum(evento.rio for evento in activos(estado))
     )
     return min(100.0, max(0.0, estado.rio + variacao))
