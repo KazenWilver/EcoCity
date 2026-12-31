@@ -270,8 +270,8 @@ def test_a_demonstracao_da_defesa(semente):
     assert clinica not in sem_r1.saber
     assert "clinica" in tipos(sem_r1, RECOMENDA)  # porque lá vive um idoso
 
-    com_r31 = jogar_com(lambda regras: regras.update(R31="RiscoSaude(h) => Urgente(parque, h)"))
-    assert "parque" in tipos(com_r31, URGENTE)
+    com_r33 = jogar_com(lambda regras: regras.update(R33="RiscoSaude(h) => Urgente(parque, h)"))
+    assert "parque" in tipos(com_r33, URGENTE)
 
 
 def test_primeiro_o_que_afecta_a_cidade_toda():

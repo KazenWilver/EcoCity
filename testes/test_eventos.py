@@ -6,6 +6,7 @@ import pytest
 
 from ecocity.agentes.presidentes import criar
 from ecocity.logica.conhecimento import carregar_base
+from ecocity.logica.conselheira import aconselhar
 from ecocity.nucleo.accoes import Poupar, aplicar_accao
 from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.eventos import PRIMEIRO, Evento, anunciados, conhecidos, marcar
@@ -73,3 +74,19 @@ def test_a_ia_nao_espreita_a_agenda():
         a, b = (criar(agente, base, 1).decidir(e) for e in (estado, com_segredo))
         assert a.accao == b.accao
         assert a.analise == b.analise
+
+
+def test_a_kianda_avisa_um_turno_antes_e_so_se_nao_houver_sobra():
+    base = carregar_base(REGRAS)
+    casas = [("habitacao", (x, 5)) for x in (3, 4, 5, 6)]
+    justa = habitada([*casas, ("eta", (7, 4)), ("central_gasoleo", (0, 0))], turno=5)
+    seca = (Evento("seca", 6, 8),)
+
+    def pede_agua(estado):
+        return "eta" in [c.tipo for c in aconselhar(estado, 0, base).a_construir]
+
+    assert not pede_agua(justa)
+    assert pede_agua(replace(justa, eventos=seca))
+    assert not pede_agua(replace(justa, turno=4, eventos=seca))  # ainda ninguém sabe
+    folgada = habitada([("habitacao", (6, 5)), ("eta", (7, 4))], turno=5, eventos=seca)
+    assert not pede_agua(folgada)
