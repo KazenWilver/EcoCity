@@ -6,13 +6,17 @@ from itertools import product
 import pytest
 
 from ecocity.csp.problema import Problema, Restricao, binaria
-from ecocity.csp.resolvedor import resolver
+from ecocity.csp.resolvedor import resolver, verificar_futuras
 
 FRONTEIRAS = [
     ("WA", "NT"), ("WA", "SA"), ("NT", "SA"), ("NT", "Q"), ("SA", "Q"),
     ("SA", "NSW"), ("SA", "V"), ("Q", "NSW"), ("NSW", "V"),
 ]  # fmt: skip
 CORES = ("vermelho", "verde", "azul")
+
+# Todas as formas de ligar e desligar as ajudas.
+COMBINACOES = [{"mrv": mrv, "forward_checking": fc} for mrv, fc in product((False, True), repeat=2)]
+SIMPLES, COMPLETO = COMBINACOES[0], COMBINACOES[-1]
 
 
 def diferentes(a, b):
@@ -47,14 +51,16 @@ def problema_ao_acaso(acaso):
     return Problema(dominios, tuple(restricoes))
 
 
-def test_australia_com_3_cores_tem_solucao():
-    solucao = resolver(australia(CORES)).solucao
+@pytest.mark.parametrize("ajudas", COMBINACOES)
+def test_australia_com_3_cores_tem_solucao(ajudas):
+    solucao = resolver(australia(CORES), **ajudas).solucao
     assert len(solucao) == 7
     assert all(solucao[a] != solucao[b] for a, b in FRONTEIRAS)
 
 
-def test_australia_com_2_cores_e_impossivel():
-    resposta = resolver(australia(CORES[:2]))
+@pytest.mark.parametrize("ajudas", COMBINACOES)
+def test_australia_com_2_cores_e_impossivel(ajudas):
+    resposta = resolver(australia(CORES[:2]), **ajudas)
     assert resposta.solucao is None
     assert not resposta.desistiu  # viu tudo: está provado
 
@@ -65,15 +71,40 @@ def test_exemplo_dos_slides_com_4_cores():
     assert not problema.violadas(solucao)
 
 
-def test_encontra_solucao_so_quando_a_forca_bruta_encontra():
+@pytest.mark.parametrize("ajudas", COMBINACOES)
+def test_encontra_solucao_so_quando_a_forca_bruta_encontra(ajudas):
     acaso, com_solucao = random.Random(5), 0
     for _ in range(300):
         problema = problema_ao_acaso(acaso)
         certas = solucoes_por_forca_bruta(problema)
-        solucao = resolver(problema).solucao
+        solucao = resolver(problema, **ajudas).solucao
         assert solucao in certas if certas else solucao is None
         com_solucao += bool(certas)
     assert 60 < com_solucao < 240  # os dois casos foram bem testados
+
+
+def test_forward_checking_do_exemplo_dos_slides():
+    """Se A = vermelho, então B e C perdem o vermelho. D não é vizinho de A."""
+    problema = mapa(["AB", "AC", "BD"], "ABCD", CORES)
+    dominios = verificar_futuras(problema, {"A": "vermelho"}, problema.dominios, "A")
+    assert dominios == {"A": CORES, "B": ("verde", "azul"), "C": ("verde", "azul"), "D": CORES}
+
+
+def test_mrv_escolhe_a_variavel_com_menos_valores():
+    """C só aceita um valor. Sem MRV, A fica com ele e é preciso voltar atrás."""
+    problema = mapa(["AC", "BC"], "ABC", CORES)
+    problema = Problema(problema.dominios | {"C": ("vermelho",)}, problema.restricoes)
+    com = resolver(problema, mrv=True, forward_checking=False)
+    sem = resolver(problema, mrv=False, forward_checking=False)
+    assert list(com.solucao) == ["C", "A", "B"]
+    assert (com.retrocessos, sem.retrocessos) == (0, 5)
+
+
+def test_ajudas_gastam_menos_nos_em_media():
+    acaso = random.Random(8)
+    problemas = [problema_ao_acaso(acaso) for _ in range(200)]
+    nos = [sum(resolver(p, **ajudas).nos for p in problemas) for ajudas in (SIMPLES, COMPLETO)]
+    assert nos[1] < nos[0] / 2
 
 
 def test_desistir_nao_e_o_mesmo_que_nao_haver_solucao():
