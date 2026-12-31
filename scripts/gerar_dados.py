@@ -13,7 +13,7 @@ from pathlib import Path
 from statistics import mean
 from time import perf_counter
 
-from ecocity.aprendizagem.dados import FICHEIRO, NUMEROS, guardar, jogar_partida
+from ecocity.aprendizagem.dados import FICHEIRO, NUMEROS, guardar, jogar_partida, sortear_comeco
 from ecocity.logica.conhecimento import carregar_base
 from ecocity.nucleo.regras import carregar_regras
 
@@ -44,8 +44,12 @@ def main(argumentos: Iterable[str] | None = None) -> None:
     print(f"{len(partidas)} partidas, {total} exemplos em {opcoes.ficheiro} ({segundos:.0f} s)")
 
     turnos = carregar_regras().turnos
-    curva = [mean(n[t] for _, n in partidas if len(n) > t) for t in range(turnos)]
-    print("IDS médio por turno, para [desafio] em ia.toml:")
+    # Uma pessoa começa sempre com o mapa vazio: só essas partidas servem de comparação.
+    vazias = [
+        n for numero, (_, n) in zip(numeros, partidas, strict=True) if sortear_comeco(numero)[1]
+    ]
+    curva = [mean(n[t] for n in vazias if len(n) > t) for t in range(turnos)]
+    print(f"IDS médio por turno em {len(vazias)} partidas, para [desafio] em ia.toml:")
     print([round(v) for v in curva])
 
 

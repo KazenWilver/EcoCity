@@ -52,19 +52,25 @@ def classificar_partida(numero: int, estilos: list[str]) -> tuple[str, str, str]
     return conjunto, familia, estilos[numero % len(estilos)]
 
 
+def sortear_comeco(numero: int) -> tuple[int, bool]:
+    """Em que cidade joga e se o mapa começa vazio.
+
+    Contra uma pessoa começa vazio; na demonstração, com alguns edifícios.
+    """
+    acaso = random.Random(f"partida-{numero}")
+    return acaso.randrange(2), acaso.random() < 0.5
+
+
 def jogar_partida(regras: Regras, base: Base, numero: int) -> tuple[list[Exemplo], list[float]]:
     """Os exemplos de uma partida e, à parte, o IDS do jogador em cada turno."""
     conjunto, familia, estilo = classificar_partida(numero, list(regras["estilos"]))
-    acaso = random.Random(f"partida-{numero}")
-    lado = acaso.randrange(2)
+    lado, vazio = sortear_comeco(numero)
     presidentes = [
         FAMILIAS[familia](estilo, base, f"estilo-{numero}"),
         criar(ADVERSARIO, base, numero),
     ]
     if lado:
         presidentes.reverse()
-    # Contra uma pessoa o mapa começa vazio; na demonstração, com alguns edifícios.
-    vazio = acaso.random() < 0.5
     estado = estado_inicial(regras) if vazio else cenario_sorteado(regras, numero)
 
     historico, exemplos, notas = Historico(lado, base), [], []
