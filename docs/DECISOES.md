@@ -30,7 +30,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
 14. [Parte 9: Q-learning](#14-parte-9-q-learning)
 15. [Parte 10: níveis, equilíbrio e acabamento](#15-parte-10-níveis-equilíbrio-e-acabamento)
-16. [Resumo para rever antes da defesa](#16-resumo-para-rever-antes-da-defesa)
+16. [Parte 11: experiências](#16-parte-11-experiências)
+17. [Resumo para rever antes da defesa](#17-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -2213,7 +2214,61 @@ A meta era ficar até 55 %, e os dois valores cumprem-na. Mas a margem de erro p
 
 ---
 
-## 16. Resumo para rever antes da defesa
+## 16. Parte 11: experiências
+
+As afirmações do relatório passam a ter números, margens de erro e gráficos que qualquer pessoa pode repetir.
+
+| Ficheiro | O que faz |
+|---|---|
+| `scripts/experiencias/__main__.py` | O comando único |
+| `scripts/experiencias/comum.py` | Margens de erro, tabelas e estilo dos gráficos |
+| `scripts/experiencias/e1_…` a `e7_…` | Uma experiência cada |
+| `docs/resultados/dados/` | As medições em bruto, um CSV por experiência |
+| `docs/resultados/RESULTADOS.md` | As tabelas, feitas pelo programa |
+| `docs/figuras/` | Os gráficos |
+
+### 16.1 Medir e desenhar são dois passos 📝
+
+**O que é.** Primeiro medem-se os casos e guarda-se cada um numa linha de um CSV. Depois as tabelas e os gráficos fazem-se só a partir dos CSV.
+
+**Porquê.** Medir demora minutos; desenhar demora segundos. Corrigir a legenda de um gráfico não obriga a jogar 2000 partidas outra vez. E quem duvidar de uma média pode abrir o CSV e refazer a conta.
+
+**Exemplo.** `python -m scripts.experiencias` mede e desenha tudo. `python -m scripts.experiencias e1 e4` repete só duas. `python -m scripts.experiencias --desenhar` não mede nada.
+
+**Pergunta provável.** *"Como sei que a tabela não foi escrita à mão?"* Apaga `RESULTADOS.md` e corre o comando com `--desenhar`. Sai igual.
+
+### 16.2 Todos resolvem os mesmos problemas 📝
+
+**O que é.** Em cada experiência, todos os concorrentes recebem as mesmas estradas, cidades, planos ou começos. A semente está escrita no código e aparece na tabela.
+
+**Porquê.** Se cada um tivesse os seus casos, a diferença podia ser sorte. Com os mesmos casos, compara-se caso a caso.
+
+### 16.3 Cada número leva a sua margem 📝
+
+| O que se mede | Margem usada | Porquê |
+|---|---|---|
+| Média (nós, IDS, margem de pontos) | Intervalo a 95 %: média ± 1,96 × desvio ÷ √n | A média de muitos casos comporta-se bem |
+| Percentagem (vitórias, acertos) | Intervalo de Wilson a 95 % | Continua certo perto de 0 % e de 100 % |
+| F1 macro | *Bootstrap*: sorteiam-se os exemplos 1000 vezes e vê-se quanto o F1 muda | O F1 não tem uma fórmula simples para a margem |
+| Tempo | Mediana e percentil 90 | Uma pausa do Windows estraga uma média, mas não uma mediana |
+
+**Exemplo.** 128 vitórias em 200 são 64 %. O intervalo de Wilson vai de 57 a 70 %. Como 50 % fica de fora, a vantagem não é sorte.
+
+### 16.4 Os nós contam mais do que o tempo 📝
+
+**O que é.** O trabalho de uma pesquisa mede-se em nós. O tempo aparece ao lado, só como informação.
+
+**Porquê.** Os nós são sempre iguais, em qualquer computador. O tempo muda com o computador e com o que ele estiver a fazer.
+
+### 16.5 Os resultados maus também entram 📝
+
+**O que é.** Cada experiência tem uma parte "O que não correu bem".
+
+**Porquê.** Um relatório em que tudo resulta não convence. Assumir o limite antes de perguntarem mostra que se percebe o método.
+
+---
+
+## 17. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
