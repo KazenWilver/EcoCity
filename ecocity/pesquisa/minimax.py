@@ -38,7 +38,7 @@ class Avaliada:
 class Analise:
     """O que a pesquisa concluiu e o trabalho que teve."""
 
-    avaliadas: tuple[Avaliada, ...]  # da melhor para a pior; a primeira é a escolhida
+    avaliadas: tuple[Avaliada, ...]  # da melhor para a pior; a primeira é a melhor
     profundidade: int  # a última que se completou
     nos: int  # estados visitados, com os das profundidades menores
     cortados: int  # ramos que nem se abriram
@@ -90,13 +90,16 @@ class _Procura:
                 break
         return melhor, escolhida
 
-    def raiz(self, estado: Any, jogadas: Sequence, profundidade: int) -> list[Avaliada]:
+    def raiz(
+        self, estado: Any, jogadas: Sequence, profundidade: int, folga: float
+    ) -> list[Avaliada]:
         avaliadas, alfa = [], -inf
         for jogada in jogadas:
             filho = self._filho(estado, jogada)
-            valor, resposta = self._valor(filho, profundidade - 1, alfa, inf)
+            limite = alfa - folga  # abaixo disto, a jogada já não interessa
+            valor, resposta = self._valor(filho, profundidade - 1, limite, inf)
             # A uma jogada de distância não há nada para cortar: o valor é sempre exacto.
-            exacto = valor > alfa or not self.cortes or profundidade == 1
+            exacto = valor > limite or not self.cortes or profundidade == 1
             avaliadas.append(Avaliada(jogada, valor, exacto, resposta))
             alfa = max(alfa, valor)
         # Com o mesmo valor, primeiro as exactas: só essas podem ser a escolhida.
@@ -111,12 +114,14 @@ def minimax(
     cortes: bool = True,
     max_nos: float = inf,
     max_ms: float = inf,
+    folga: float = 0,
 ) -> Analise:
     """A melhor jogada para quem joga em ``estado``, que tem de ser quem maximiza.
 
     Procura a 1 jogada, depois a 2, até ``profundidade``. Cada volta ordena a seguinte.
     Se os nós ou o tempo acabarem a meio de uma volta, fica a resposta da anterior.
     Só com ``max_ms`` é que a resposta depende da rapidez do computador.
+    ``folga`` dá também o valor exacto das jogadas que perdem menos do que isso.
     """
     comeco = perf_counter()
     procura = _Procura(jogo, cortes, max_nos)
@@ -124,7 +129,7 @@ def minimax(
     avaliadas, completa = [], 0
     for nivel in range(1, profundidade + 1):
         try:
-            avaliadas = procura.raiz(estado, jogadas, nivel)
+            avaliadas = procura.raiz(estado, jogadas, nivel, folga)
         except _SemTempo:
             break
         completa = nivel
