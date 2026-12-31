@@ -144,7 +144,7 @@ O Raio-X é um painel ao lado do mapa. Mostra **como o rival chegou à jogada**,
 
 ### 3.2 A ideia em seis perguntas
 
-O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica responde a uma.
+Escolher uma jogada é responder a seis perguntas, por esta ordem. Cada técnica responde a uma.
 
 | # | Pergunta | Quem responde | Exemplo de resposta |
 |:-:|---|---|---|
@@ -155,7 +155,7 @@ O rival faz sempre as mesmas seis perguntas, por esta ordem. Cada técnica respo
 | 5 | Que jogada resiste à melhor resposta dele? | Minimax | Parque solar |
 | 6 | Por onde passa a estrada? | A\* | Pela direita, 2 casas |
 
-**A pergunta 2 ainda não está no jogo.** O Q-learning chega na Parte 9. A pergunta 4 só se faz quando o adversário é uma pessoa.
+**A pergunta 2 e a pergunta 5 são de rivais diferentes.** O rival Q-learning responde à 2 com a sua tabela e não compara jogadas. O rival Minimax compara todas as áreas na 5, por isso não precisa da 2. A pergunta 4 só se faz quando o adversário é uma pessoa.
 
 **Porquê esta ordem.** Cada passo reduz o trabalho do seguinte. A lógica escolhe os tipos de edifício. O CSP elimina os sítios proibidos. Assim, o Minimax só compara poucas jogadas, todas válidas.
 
@@ -391,7 +391,7 @@ Os pormenores e as medições estão na [secção 11](#11-parte-6-lógica-a-cons
 
 Os pormenores e as medições estão na [secção 13](#13-parte-8-classificador-e-adaptação).
 
-### 4.7 Aprendizagem 2: o rival que treina sozinho (Q-learning) 📝
+### 4.7 Aprendizagem 2: o rival que treina sozinho (Q-learning) ✅
 
 **O que é.** Uma tabela com uma nota para cada par "situação e prioridade". O rival joga muitas partidas e corrige as notas.
 
@@ -404,7 +404,13 @@ nova nota = nota + α × (recompensa + γ × melhor nota seguinte − nota)
 
 **Porquê uma tabela e não uma rede.** Resumimos a cidade em 216 situações, com 7 prioridades. São 1512 notas: cabem numa tabela que se pode abrir e ler.
 
-**Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Constrói barato e poluente e paga-o mais tarde.
+**Quem escolhe entre quê.** A lógica diz em que áreas falta algo. A tabela diz qual vem primeiro.
+
+**Resultado.** Em 200 partidas com começos novos, vence **72 %** contra ele próprio sem treino.
+
+**Pergunta provável.** *"O que acontece se γ for 0?"* O rival só pensa no lucro imediato. Medimos: contra o Reactivo vence 74 %, em vez de 87 % com γ = 0,95.
+
+Os pormenores e as medições estão na [secção 14](#14-parte-9-q-learning).
 
 ### 4.8 Adaptação: o desafio ajusta-se ✅
 
@@ -1368,7 +1374,7 @@ O rival deixa de jogar ao acaso. Junta a lógica, o CSP, o Minimax e o A\* numa 
 | `ecocity/agentes/candidatas.py` | As jogadas que vale a pena comparar |
 | `ecocity/agentes/reactivo.py` | O agente reactivo |
 | `ecocity/agentes/rival.py` | Os agentes Utilidade e Minimax, e o valor de um estado |
-| `ecocity/agentes/presidentes.py` | A lista dos agentes que se podem escolher |
+| `ecocity/agentes/presidentes.py` | A lista dos agentes que se podem escolher (na Parte 9 juntou-se o Q-learning) |
 | `ecocity/nucleo/cenario.py` | Um começo diferente para cada semente |
 | `ecocity/interface/demonstracao.py` | Pausa, passo, velocidade e escolha dos agentes |
 | `ecocity/interface/comandos.py` | A barra da demonstração |
@@ -1778,7 +1784,7 @@ O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares 
 | `ecocity/agentes/aprendiz.py` | O presidente que usa a tabela |
 | `scripts/treinar_q.py` | Treina, mostra a curva e cria `modelos/q.json` |
 
-### 14.1 A cidade resume-se em seis perguntas 📝
+### 14.1 A cidade resume-se em seis perguntas ✅
 
 | Pergunta | Respostas |
 |---|---|
@@ -1795,9 +1801,9 @@ O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares 
 
 **Porquê estes limites.** Com menos de 100 moedas não se paga quase nada. Com 200 paga-se tudo, incluindo a estrada. Uma indústria emite 6. Estão em `ia.toml`, em `[qlearning]`.
 
-**Limitação.** Duas cidades diferentes podem cair na mesma situação. A tabela não vê, por exemplo, se já há escola.
+**Limitação.** Duas cidades diferentes podem cair na mesma situação. A tabela não vê, por exemplo, se já há escola. Isto causou o problema da secção 14.3.
 
-### 14.2 Sete prioridades, e não 500 jogadas 📝
+### 14.2 Sete prioridades, e não 500 jogadas ✅
 
 | Prioridade | Edifícios |
 |---|---|
@@ -1811,16 +1817,25 @@ O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares 
 
 **Porquê.** 216 × 7 = 1512 notas. Com 500 jogadas eram mais de 100 mil, e quase todas ficavam por experimentar.
 
-### 14.3 Da prioridade ao edifício 📝
+### 14.3 Só se escolhe entre as áreas em que falta algo ✅
 
-1. A **tabela** diz a área. Por exemplo, energia.
-2. A **lógica** diz o edifício dentro da área: primeiro o que a Kianda pede, nunca o que ela manda evitar.
-3. As **regras do CSP** e os pontos de cada casa dizem onde. Também não se tranca (secção 12.8).
-4. O **A\*** faz a estrada.
+**Mudou durante a parte.** Na primeira versão, o rival podia escolher sempre qualquer das sete áreas. Construía paragens umas atrás das outras: em "tudo bem, a meio da partida", a melhor nota era a da mobilidade, e a situação não diz que já há paragens.
 
-**Se não houver dinheiro para essa área, poupa.** Assim o rival também aprende quando vale a pena esperar.
+**O que é.** Primeiro fala a lógica: em que áreas pede algum edifício? A tabela só escolhe entre essas. Se a lógica não pedir nada, pode escolher todas.
 
-### 14.4 A recompensa 📝
+**Da prioridade ao edifício:**
+
+1. A **lógica** diz as áreas em que falta algo.
+2. A **tabela** escolhe uma. Por exemplo, energia.
+3. A **lógica** diz o edifício dentro da área: primeiro o que a Kianda pede, nunca o que ela manda evitar.
+4. As **regras do CSP** e os pontos de cada casa dizem onde. Também não se tranca (secção 12.8).
+5. O **A\*** faz a estrada.
+
+**Se não puder pagar nada dessa área, poupa.**
+
+**Pergunta provável.** *"Então quem joga é a lógica?"* A lógica diz o que falta. Não diz o que vem primeiro. É isso que a tabela aprende, e é o que separa o rival treinado do rival sem treino: os dois têm a mesma lógica.
+
+### 14.4 A recompensa ✅
 
 ```text
 recompensa = (vantagem depois do turno) − (vantagem antes do turno)
@@ -1833,30 +1848,35 @@ vantagem   = IDS do rival − IDS do adversário
 
 **Porquê a variação e não só a vitória no fim.** Uma vitória só se sabe passados 20 turnos. Era difícil descobrir que jogada a deu.
 
-### 14.5 Como treina 📝
+### 14.5 Como treina ✅
 
 - **Adversário:** o Reactivo. Joga razoavelmente e é rápido.
 - **Começos:** metade com o mapa vazio, como contra uma pessoa, e metade com o começo sorteado do torneio. Joga nas duas cidades.
-- **Exploração:** com probabilidade ε, escolhe uma prioridade ao acaso. ε começa alto e desce até 0,05.
-- **Rondas:** várias partidas jogam-se ao mesmo tempo, com a mesma tabela. No fim da ronda, a tabela aprende com todas, sempre pela mesma ordem. O resultado não depende do número de processos.
+- **Exploração:** com probabilidade ε, escolhe uma área ao acaso. ε começa em 1 e desce até 0,5 a meio do treino. No jogo é zero.
+- **Taxa de aprendizagem:** α começa em 1 e desce com as visitas (1, 1/2, 1/3…), até 0,02. As primeiras notas são a média do que aconteceu, e uma partida estranha já não estraga uma nota com mil visitas.
+- **2400 partidas, em rondas de 60:** as partidas de uma ronda jogam-se ao mesmo tempo, com a mesma tabela. No fim da ronda, a tabela aprende com todas, sempre pela mesma ordem. O resultado não depende do número de processos.
 - **Do fim para o princípio:** cada partida estuda-se a começar pela última jogada. Assim, o que aconteceu no fim chega ao começo numa só partida.
-- **Sementes próprias:** as do treino não aparecem na avaliação nem no torneio.
+- **Sementes próprias:** as do treino não aparecem na avaliação nem no torneio. Um teste confirma-o.
+
+**Porque é que ε não desce até quase zero.** Experimentámos com 0,1. Em 50 começos sorteados vencia 33 vezes o Reactivo, e com 0,5 vencia 46. Uma situação junta várias cidades, e a nota é a média delas. Quando o rival deixa de explorar, passa a ver outras cidades, a média muda e as notas andam às voltas. Com ε alto, a mistura é estável. Como o Q-learning é *off-policy*, aprende a melhor escolha mesmo a explorar metade das vezes.
 
 **Pergunta provável.** *"Isto ainda é Q-learning?"* Sim. A fórmula é a mesma. O Q-learning pode aprender com jogadas feitas antes, por outra versão da tabela. Chama-se aprendizagem *off-policy*.
 
-### 14.6 A curva mede-se sem exploração 📝
+### 14.6 A curva mede-se sem exploração ✅
 
 **O que é.** De tantas em tantas partidas, o treino pára. O rival joga partidas de avaliação com ε = 0, sempre as mesmas.
 
 **Porquê.** Durante o treino, ε desce. As recompensas subiam só por haver menos jogadas ao acaso, mesmo sem aprender nada.
 
-### 14.7 O mesmo código resolve a grelha do professor 📝
+**Um erro que corrigimos.** No início, metade das partidas de avaliação começava com o mapa vazio. Sem exploração e contra o Reactivo, que não usa o acaso, eram sempre **a mesma partida**. Um só jogo valia metade da nota, e a curva dava saltos. Agora são 50 começos sorteados, cada um jogado dos dois lados, e um teste confirma que são todos diferentes.
+
+### 14.7 O mesmo código resolve a grelha do professor ✅
 
 **O que é.** Um teste usa `qlearning.py` na grelha 5 × 5 do mini tutorial, com os mesmos obstáculos, recompensas e parâmetros. Tem de chegar ao objectivo em 8 passos, o mínimo possível.
 
 **Porquê.** Ali sabe-se a resposta certa. É a mesma ideia do jogo do galo no Minimax (secção 12.2).
 
-### 14.8 Durante o jogo já não aprende 📝
+### 14.8 Durante o jogo já não aprende ✅
 
 **O que é.** A tabela fica em `modelos/q.json`. O jogo só a lê.
 
@@ -1864,9 +1884,79 @@ vantagem   = IDS do rival − IDS do adversário
 
 **Sem o ficheiro,** todas as notas valem zero. Em caso de empate, sorteia. Joga como antes do treino, e o Raio-X di-lo.
 
-### 14.9 No Raio-X 📝
+### 14.9 No Raio-X ✅
 
-O painel mostra a situação da cidade, as sete notas e quantas vezes o rival experimentou a escolhida.
+**Exemplo real.** Demonstração, cidade 1 Q-learning, cidade 2 Reactivo, **semente 7**, turno 6:
+
+```text
+Problema    Falta energia (produz 10, gasta 11)
+            Regra R9: convém
+Prioridade  Viu: começo da partida, muito dinheiro
+            falta energia
+Energia      9,5        Verde       nada em falta
+Serviços     5,0        Habitação   nada em falta
+Emprego      3,5        Água        nada em falta
+Mobilidade   nada em falta
+Situação 181 de 216. Treinou Energia 184 vezes aqui.
+```
+
+**Como ler.** A nota é a vantagem que o rival espera ganhar daqui para a frente, com o futuro a valer um pouco menos. Energia dá 9,5 e emprego 3,5, **por isso** constrói primeiro o parque solar.
+
+**"Nada em falta"** é uma área em que a lógica não pediu nada. **"Por experimentar"** é uma escolha que o treino nunca fez nesta situação.
+
+### 14.10 O que medimos ✅
+
+**A curva**, em 100 partidas contra o Reactivo, sem exploração:
+
+![Curva de aprendizagem](figuras/curva_q.png)
+
+| Partidas de treino | Recompensa média | Vence |
+|:-:|:-:|:-:|
+| 0 | −10,1 ± 7,4 | 47 % |
+| 240 | −11,2 ± 9,9 | 67 % |
+| 720 | +3,6 ± 2,1 | 82 % |
+| 1200 | +4,2 ± 2,1 | 82 % |
+| 2400 | +3,6 ± 2,1 | 77 % |
+
+Sobe até às 720 partidas e depois fica entre +2,5 e +4,2. As diferenças entre esses pontos cabem na margem de erro.
+
+**Situações visitadas:** 156 das 216 (**72 %**). Das 60 que nunca viu, 36 são de cidades com pouco dinheiro. Quem segue a lógica raramente lá chega. Das 1512 notas, 572 foram experimentadas (38 %), porque a lógica só abre algumas áreas em cada situação.
+
+**Torneios**, 200 partidas por linha, com sementes que o treino não viu:
+
+| Quem | Contra | Vence | Margem de erro (95 %) | IDS médio |
+|---|---|:-:|:-:|:-:|
+| Q-learning | Q-learning sem treino | **72 %** | 65,4 a 77,8 | 90,6 contra 80,9 |
+| Q-learning | Aleatório | **99 %** | 96,4 a 99,7 | 87,7 contra 19,4 |
+| Q-learning | Reactivo | **73,5 %** | 67,0 a 79,1 | 91,0 contra 89,8 |
+| Sem treino | Reactivo | 52 % | 45,1 a 58,8 | 83,0 contra 89,1 |
+| Utilidade | Q-learning | **59 %** | 52,1 a 65,6 | 92,3 contra 91,1 |
+| Minimax | Q-learning | **88,5 %** | 83,3 a 92,2 | 93,8 contra 91,3 |
+
+**Como ler.** O treino levou-o de 52 % para 73,5 % contra o Reactivo. Fica atrás do Utilidade e do Minimax, que comparam jogadas na hora. Em troca, decide em 5 milésimos de segundo: o trabalho já foi feito no treino.
+
+**A assumir na defesa.** 72 % passa a meta de 70 %, mas a margem de erro vai de 65 a 78. Parte da força do rival sem treino vem da lógica, que os dois usam.
+
+**O futuro conta?** Uma experiência à parte: as mesmas 1800 partidas, com exploração total, e só γ diferente:
+
+| γ | Recompensa | Vence ao Reactivo |
+|:-:|:-:|:-:|
+| 0 | +0,4 ± 2,9 | 74 % |
+| 0,5 | +3,0 ± 2,2 | 81 % |
+| 0,95 | +3,9 ± 2,1 | 87 % |
+
+A tendência é clara nas vitórias. Nas recompensas, as margens de erro ainda se tocam.
+
+**Para repetir:** `python -m scripts.treinar_q` treina outra vez e confirma que a tabela sai igual à guardada. Demora cerca de 2 minutos. `python -m scripts.torneio qlearning sem_treino --sementes 100` repete o torneio.
+
+### 14.11 Para mostrar na defesa ✅
+
+1. Corre `python -m scripts.treinar_q --partidas 600`. Demora menos de um minuto. A curva sobe à vista de todos. Este treino curto não substitui a tabela do jogo.
+2. Abre `modelos/q.json`. Cada linha é uma situação, com sete notas e sete contagens.
+3. Vê a demonstração Q-learning contra Reactivo e pára numa jogada. O Raio-X mostra as notas.
+4. Muda o nome de `modelos/q.json` e repete. O Raio-X diz "sorteou a área".
+
+**Pergunta provável.** *"Porque não aprende contra o Minimax?"* Uma decisão do Minimax demora cerca de 100 vezes mais do que uma do Reactivo. O treino passava de minutos a horas.
 
 ---
 
@@ -1880,6 +1970,6 @@ O painel mostra a situação da cidade, as sete notas e quantas vezes o rival ex
 | CSP | Onde é permitido construir? | 85 milhões de hipóteses | Pode não haver solução |
 | Lógica | O que está mal e porquê? | Explica-se, e acrescenta-se uma regra sem programar | Só sabe o que está nas regras |
 | Classificador | Como joga esta pessoa? | O estilo não se vê directamente | Dados simulados; F1 de cerca de 0,76, abaixo da meta de 0,80 |
-| Q-learning | Que prioridade rende no futuro? | O efeito chega tarde | A cidade é resumida em 216 situações |
+| Q-learning | Que prioridade rende no futuro? | O efeito chega tarde | A cidade é resumida em 216 situações; precisa da lógica para não se repetir |
 
 **Se te bloquearem, volta sempre a isto:** qual é a pergunta, que técnica responde, porquê essa, e onde se vê no Raio-X.
