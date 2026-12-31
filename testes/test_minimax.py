@@ -78,6 +78,12 @@ def test_sem_nos_que_cheguem_fica_a_volta_anterior():
         procurar(arvore, 2, max_nos=1)
 
 
+def test_sem_tempo_ainda_responde():
+    """A primeira volta acaba sempre, mesmo com o prazo já passado."""
+    apressada = procurar([[1, 1], [5, 5]], 2, max_ms=0)
+    assert (apressada.profundidade, apressada.nos) == (1, 2)
+
+
 LINHAS = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 6), (1, 4, 7), (2, 5, 8), (0, 4, 8), (2, 4, 6)]
 
 

@@ -20,6 +20,7 @@ from ecocity.interface.disposicao import (
 )
 from ecocity.interface.sessao import Sessao
 from ecocity.nucleo.cenario import cenario_sorteado
+from ecocity.nucleo.regras import Regras
 from testes.fabrica import REGRAS
 
 MUITO = 10_000
@@ -125,9 +126,11 @@ def test_contra_ti_o_porque_do_rival_nao_se_confunde_com_a_kianda():
 
 def test_em_segundo_plano_a_janela_nao_espera_e_joga_igual():
     """Só joga quando o agente acaba de pensar, e a decisão é a mesma."""
-    normal = Sessao(REGRAS, 1, atraso_rival_ms=0)
+    # Sem prazo, para a jogada não depender da rapidez do computador.
+    regras = Regras(REGRAS.dados | {"minimax": REGRAS["minimax"] | {"prazo_ms": 10**9}})
+    normal = Sessao(regras, 1, atraso_rival_ms=0)
     with ThreadPoolExecutor(1) as executor:
-        fundo = Sessao(REGRAS, 1, atraso_rival_ms=0, executor=executor)
+        fundo = Sessao(regras, 1, atraso_rival_ms=0, executor=executor)
         for sessao in (normal, fundo):
             sessao.demonstrar(("minimax", "reactivo"), semente=3)
         for _ in range(3):

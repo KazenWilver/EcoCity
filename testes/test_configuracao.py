@@ -134,6 +134,7 @@ def test_engano_na_logica_da_erro_claro(monkeypatch, campo, valor, motivo):
         ("minimax", "profundidade", 0, "profundidade tem de ser um inteiro, 1 ou mais"),
         ("minimax", "cortes_alfa_beta", 1, "true ou false"),
         ("minimax", "max_nos_minimax", 3, "todas as candidatas"),
+        ("minimax", "prazo_ms", 1.5, "prazo_ms tem de ser um inteiro"),
         ("minimax", "peso_rio", -1, "peso_rio tem de ser um número"),
         ("sitios", "perto", "muito", "perto tem de ser um número"),
         ("sitios", "servir", None, "servir tem de ser um número"),

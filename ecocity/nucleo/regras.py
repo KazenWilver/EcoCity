@@ -132,10 +132,15 @@ def _validar_logica(logica: dict) -> None:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um número, {minimo} {ate}")
 
 
+INTEIROS_DO_MINIMAX = (
+    "profundidade", "max_candidatas", "max_nos_minimax", "prazo_ms", "casas_por_tipo",
+)  # fmt: skip
+
+
 def _validar_minimax(minimax: dict) -> None:
     if not isinstance(minimax.get("cortes_alfa_beta"), bool):
         raise ErroConfiguracao("ia.toml: cortes_alfa_beta tem de ser true ou false")
-    for nome in ("profundidade", "max_candidatas", "max_nos_minimax", "casas_por_tipo"):
+    for nome in INTEIROS_DO_MINIMAX:
         valor = minimax.get(nome)
         if type(valor) is not int or valor < 1:
             raise ErroConfiguracao(f"ia.toml: {nome} tem de ser um inteiro, 1 ou mais")

@@ -49,18 +49,19 @@ class Analise:
         return self.avaliadas[0]
 
 
-class _SemNos(Exception):
-    """Chegou-se ao limite de nós."""
+class _SemTempo(Exception):
+    """Chegou-se ao limite de nós ou ao prazo."""
 
 
 class _Procura:
     def __init__(self, jogo: Jogo, cortes: bool, max_nos: float):
         self.jogo, self.cortes, self.max_nos = jogo, cortes, max_nos
         self.nos = self.cortados = 0
+        self.prazo = inf  # a primeira volta acaba sempre, para haver uma resposta
 
     def _filho(self, estado: Any, jogada: Any) -> Any:
-        if self.nos >= self.max_nos:
-            raise _SemNos
+        if self.nos >= self.max_nos or perf_counter() > self.prazo:
+            raise _SemTempo
         self.nos += 1
         return self.jogo.aplicar(estado, jogada)
 
@@ -103,12 +104,19 @@ class _Procura:
 
 
 def minimax(
-    jogo: Jogo, estado: Any, profundidade: int, *, cortes: bool = True, max_nos: float = inf
+    jogo: Jogo,
+    estado: Any,
+    profundidade: int,
+    *,
+    cortes: bool = True,
+    max_nos: float = inf,
+    max_ms: float = inf,
 ) -> Analise:
     """A melhor jogada para quem joga em ``estado``, que tem de ser quem maximiza.
 
     Procura a 1 jogada, depois a 2, até ``profundidade``. Cada volta ordena a seguinte.
-    Se os nós acabarem a meio de uma volta, fica a resposta da anterior.
+    Se os nós ou o tempo acabarem a meio de uma volta, fica a resposta da anterior.
+    Só com ``max_ms`` é que a resposta depende da rapidez do computador.
     """
     comeco = perf_counter()
     procura = _Procura(jogo, cortes, max_nos)
@@ -117,9 +125,10 @@ def minimax(
     for nivel in range(1, profundidade + 1):
         try:
             avaliadas = procura.raiz(estado, jogadas, nivel)
-        except _SemNos:
+        except _SemTempo:
             break
         completa = nivel
+        procura.prazo = comeco + max_ms / 1000
         jogadas = [a.jogada for a in avaliadas]
     if not avaliadas:
         raise ValueError("Sem jogadas, ou sem nós para comparar uma vez cada jogada")

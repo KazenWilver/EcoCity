@@ -3,6 +3,7 @@
 from collections import defaultdict
 from concurrent.futures import Executor, Future
 from dataclasses import dataclass, replace
+from math import inf
 
 from ecocity.agentes.cidadao import Decisao, Opcao, bairros
 from ecocity.agentes.presidentes import AGENTES, criar
@@ -172,6 +173,8 @@ class Sessao:
         self.rival = rival
         self.demo: Demonstracao | None = None
         self._executor = executor
+        # Só com pressa é que se perde a garantia de repetir a partida: nos testes, nunca.
+        self._max_ms = regras["minimax"]["prazo_ms"] if executor else inf
         self._comecar()
 
     def jogar_contra(self, rival: str, semente: int) -> None:
@@ -187,7 +190,7 @@ class Sessao:
     def _comecar(self) -> None:
         agentes = self.demo.agentes if self.demo else (None, self.rival)
         self.presidentes = tuple(
-            criar(agente, self.base, f"{self.semente}-{papel}") if agente else None
+            criar(agente, self.base, f"{self.semente}-{papel}", self._max_ms) if agente else None
             for agente, papel in zip(agentes, ("cidade 1", "rival"), strict=True)
         )
         self.nomes = _nomes_da_demonstracao(agentes) if self.demo else CONTRA_O_RIVAL
