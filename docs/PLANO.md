@@ -185,13 +185,15 @@ No cooperativo, a equipa vale o que valer a cidade mais fraca: `min(IDS1, IDS2) 
 
 | Nível | Nome | O que ensina | Turnos | IA do rival |
 |:-:|---|---|:-:|---|
-| 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Reactivo simples |
+| 1 | Bairro Novo | Casas, água e energia (tutorial) | 10 | Aleatório |
 | 2 | Hora de Ponta | Transportes e distância ao trabalho | 15 | Utilidade |
 | 3 | Rio Partilhado | Poluição e bem comum | 20 | Minimax, profundidade 2 |
 | 4 | Cacimbo | Escassez de água e eventos | 20 | Minimax, profundidade 2, e missões adaptadas |
 | 5 | Cidade Equilibrada | Tudo; mundo gerado conforme o perfil do jogador | 20 | Minimax com profundidade adaptativa até 3 |
 
 **Nota da Parte 7.** Com profundidade 2, o Minimax joga quase igual ao de Utilidade (`DECISOES.md`, 12.4). O rival usa 3. A profundidade de cada nível decide-se na Parte 10.
+
+**Nota da Parte 10.** O nível 1 tinha o Reactivo e saía mais difícil do que o 2: passou a Aleatório. O que separa os níveis 2 a 5 é a **folga**, os pontos que o rival aceita perder (`DECISOES.md`, 15.1).
 
 ---
 
