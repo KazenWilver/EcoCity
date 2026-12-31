@@ -28,7 +28,8 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 11. [Parte 6: lógica, a conselheira Kianda](#11-parte-6-lógica-a-conselheira-kianda)
 12. [Parte 7: rival e modo demonstração](#12-parte-7-rival-e-modo-demonstração)
 13. [Parte 8: classificador e adaptação](#13-parte-8-classificador-e-adaptação)
-14. [Resumo para rever antes da defesa](#14-resumo-para-rever-antes-da-defesa)
+14. [Parte 9: Q-learning](#14-parte-9-q-learning)
+15. [Resumo para rever antes da defesa](#15-resumo-para-rever-antes-da-defesa)
 
 ---
 
@@ -60,6 +61,10 @@ Este documento serve para estudar e defender o projecto. Cada decisão responde 
 | **Estilo** | A maneira de jogar: Industrialista, Ecologista, Social ou Equilibrado |
 | **F1 macro** | Nota de um classificador, de 0 a 1, com o mesmo peso para cada estilo |
 | **Histerese** | Um limite para subir e outro, mais baixo, para descer |
+| **Situação** | Uma das 216 maneiras de resumir a cidade, para o Q-learning |
+| **Prioridade** | A área em que o Q-learning decide construir |
+| **Recompensa** | Os pontos que o Q-learning ganha ou perde num turno |
+| **Exploração (ε)** | A probabilidade de experimentar uma prioridade ao acaso durante o treino |
 | **Folga** | Quantos pontos o rival aceita perder ao escolher a jogada |
 | **Perfil** | O tipo de cidadão: estudante, trabalhador, idoso ou família |
 | **Utilidade** | A nota que um cidadão dá a uma opção, de 0 a 100 |
@@ -1761,7 +1766,111 @@ São 20 partidas por casa da tabela. Chega para ver os degraus, não para dizer 
 
 ---
 
-## 14. Resumo para rever antes da defesa
+## 14. Parte 9: Q-learning
+
+O jogo ganha um quinto presidente. Ninguém lhe diz o que é bom: joga milhares de partidas sozinho e fica com uma tabela do que resultou.
+
+| Ficheiro | O que faz |
+|---|---|
+| `ecocity/aprendizagem/situacao.py` | Resume a cidade numa de 216 situações |
+| `ecocity/aprendizagem/qlearning.py` | O Q-learning. Não conhece o jogo |
+| `ecocity/aprendizagem/ambiente.py` | Mostra o EcoCity ao treino, com a interface do Gymnasium |
+| `ecocity/agentes/aprendiz.py` | O presidente que usa a tabela |
+| `scripts/treinar_q.py` | Treina, mostra a curva e cria `modelos/q.json` |
+
+### 14.1 A cidade resume-se em seis perguntas 📝
+
+| Pergunta | Respostas |
+|---|---|
+| Quanto dinheiro tenho? | Menos de 100, menos de 200, ou mais |
+| Falta energia? | Sim ou não |
+| Falta água? | Sim ou não |
+| Quanto polui a minha cidade? | Nada, menos de 6, ou mais |
+| Faltam habitações? | Sim ou não |
+| Em que fase vai a partida? | Começo, meio ou fim |
+
+`3 × 2 × 2 × 3 × 2 × 3 = 216` situações.
+
+**Porquê resumir.** Uma cidade tem um número enorme de estados. Quase nunca se repete um, e só se aprende com o que se repete.
+
+**Porquê estes limites.** Com menos de 100 moedas não se paga quase nada. Com 200 paga-se tudo, incluindo a estrada. Uma indústria emite 6. Estão em `ia.toml`, em `[qlearning]`.
+
+**Limitação.** Duas cidades diferentes podem cair na mesma situação. A tabela não vê, por exemplo, se já há escola.
+
+### 14.2 Sete prioridades, e não 500 jogadas 📝
+
+| Prioridade | Edifícios |
+|---|---|
+| Habitação | Habitação |
+| Emprego | Comércio, indústria |
+| Energia | Parque solar, central a gasóleo |
+| Água | Estação de água |
+| Mobilidade | Paragem |
+| Verde | Parque, reciclagem |
+| Serviços | Escola, clínica |
+
+**Porquê.** 216 × 7 = 1512 notas. Com 500 jogadas eram mais de 100 mil, e quase todas ficavam por experimentar.
+
+### 14.3 Da prioridade ao edifício 📝
+
+1. A **tabela** diz a área. Por exemplo, energia.
+2. A **lógica** diz o edifício dentro da área: primeiro o que a Kianda pede, nunca o que ela manda evitar.
+3. As **regras do CSP** e os pontos de cada casa dizem onde. Também não se tranca (secção 12.8).
+4. O **A\*** faz a estrada.
+
+**Se não houver dinheiro para essa área, poupa.** Assim o rival também aprende quando vale a pena esperar.
+
+### 14.4 A recompensa 📝
+
+```text
+recompensa = (vantagem depois do turno) − (vantagem antes do turno)
+vantagem   = IDS do rival − IDS do adversário
+```
+
+**Exemplo.** Estava 5 pontos à frente e passou a estar 8. A recompensa é **+3**.
+
+**O castigo.** Se for à falência ou se o rio morrer, perde mais 100 pontos.
+
+**Porquê a variação e não só a vitória no fim.** Uma vitória só se sabe passados 20 turnos. Era difícil descobrir que jogada a deu.
+
+### 14.5 Como treina 📝
+
+- **Adversário:** o Reactivo. Joga razoavelmente e é rápido.
+- **Começos:** metade com o mapa vazio, como contra uma pessoa, e metade com o começo sorteado do torneio. Joga nas duas cidades.
+- **Exploração:** com probabilidade ε, escolhe uma prioridade ao acaso. ε começa alto e desce até 0,05.
+- **Rondas:** várias partidas jogam-se ao mesmo tempo, com a mesma tabela. No fim da ronda, a tabela aprende com todas, sempre pela mesma ordem. O resultado não depende do número de processos.
+- **Do fim para o princípio:** cada partida estuda-se a começar pela última jogada. Assim, o que aconteceu no fim chega ao começo numa só partida.
+- **Sementes próprias:** as do treino não aparecem na avaliação nem no torneio.
+
+**Pergunta provável.** *"Isto ainda é Q-learning?"* Sim. A fórmula é a mesma. O Q-learning pode aprender com jogadas feitas antes, por outra versão da tabela. Chama-se aprendizagem *off-policy*.
+
+### 14.6 A curva mede-se sem exploração 📝
+
+**O que é.** De tantas em tantas partidas, o treino pára. O rival joga partidas de avaliação com ε = 0, sempre as mesmas.
+
+**Porquê.** Durante o treino, ε desce. As recompensas subiam só por haver menos jogadas ao acaso, mesmo sem aprender nada.
+
+### 14.7 O mesmo código resolve a grelha do professor 📝
+
+**O que é.** Um teste usa `qlearning.py` na grelha 5 × 5 do mini tutorial, com os mesmos obstáculos, recompensas e parâmetros. Tem de chegar ao objectivo em 8 passos, o mínimo possível.
+
+**Porquê.** Ali sabe-se a resposta certa. É a mesma ideia do jogo do galo no Minimax (secção 12.2).
+
+### 14.8 Durante o jogo já não aprende 📝
+
+**O que é.** A tabela fica em `modelos/q.json`. O jogo só a lê.
+
+**Porquê.** A mesma semente tem de dar a mesma partida. E uma só partida tua quase não mudava notas feitas com milhares.
+
+**Sem o ficheiro,** todas as notas valem zero. Em caso de empate, sorteia. Joga como antes do treino, e o Raio-X di-lo.
+
+### 14.9 No Raio-X 📝
+
+O painel mostra a situação da cidade, as sete notas e quantas vezes o rival experimentou a escolhida.
+
+---
+
+## 15. Resumo para rever antes da defesa
 
 | Técnica | Responde a | Porquê esta | Limitação a assumir |
 |---|---|---|---|
