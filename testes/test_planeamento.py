@@ -5,6 +5,7 @@ from dataclasses import replace
 import pytest
 
 from ecocity.interface.sessao import DEMOLIR, HUMANO, PLANEAR, POUPAR, Sessao
+from ecocity.nucleo.regras import Regras
 from ecocity.nucleo.simulacao import receita
 from testes.fabrica import REGRAS, habitada, montar
 from testes.test_sessao import ATRASO
@@ -116,3 +117,19 @@ def test_contagem_dos_motivos_bate_certo_com_o_dominio(sessao):
     csp = plano.proposta.plano
     riscadas = sum(n for _, n in plano.contar_motivos())
     assert riscadas + len(csp.problema.dominios[0]) == len(csp.ruas)
+
+
+@pytest.mark.parametrize(
+    ("distancia", "ajudas", "nos"), [(3, True, 3), (12, True, 5), (12, False, 684)]
+)
+def test_demonstracao_da_defesa(distancia, ajudas, nos):
+    """DECISOES.md, secção 10.11: os nós que o painel mostra em cada passo."""
+    ligadas = dict.fromkeys(("mrv", "forward_checking", "ac3"), ajudas)
+    csp = REGRAS.dados["csp"] | {"distancia_poluentes": distancia} | ligadas
+    sessao = Sessao(Regras(REGRAS.dados | {"csp": csp}), semente=1, atraso_rival_ms=ATRASO)
+    sessao.escolher(PLANEAR)
+    plano = planear(sessao, "industria", "escola", "habitacao")
+    assert plano.casas
+    assert plano.proposta.resposta.nos == nos
+    plano.focar(0)
+    assert "poluicao" in plano.motivos.values()

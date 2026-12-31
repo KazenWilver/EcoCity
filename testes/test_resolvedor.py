@@ -138,6 +138,17 @@ def test_ajudas_gastam_menos_nos_em_media():
     assert nos[1] < nos[0] / 2
 
 
+def test_exemplo_da_jogada_completa():
+    """DECISOES.md, secção 3.3: indústria, habitação e solar nas casas 1, 2, 3 e 5."""
+    casas = {"I": (3, 1, 2, 5), "H": (1, 2, 3, 5), "S": (1, 2, 3, 5)}
+    espaco = [binaria("espaço", a, b, diferentes) for a, b in ("IH", "IS", "HS")]
+    longe = binaria("poluição", "I", "H", lambda i, h: abs(i - h) >= 3)
+    problema = Problema(casas, (*espaco, longe))
+    com = resolver(problema, mrv=False, forward_checking=True, ac3=False)
+    assert com.solucao == {"I": 1, "H": 5, "S": 2}
+    assert (com.nos, resolver(problema, **SIMPLES).nos, resolver(problema).nos) == (4, 12, 3)
+
+
 def test_desistir_nao_e_o_mesmo_que_nao_haver_solucao():
     resposta = resolver(australia(CORES[:2]), **SIMPLES, max_nos=3)
     assert resposta.solucao is None
