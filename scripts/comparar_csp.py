@@ -36,7 +36,7 @@ EDIFICIOS = 4
 Caso = tuple[Estado, list[str], Problema]
 
 
-def _casos(regras: Regras, planos: int, semente: int) -> list[Caso]:
+def casos_de_plano(regras: Regras, planos: int, semente: int) -> list[Caso]:
     """Quatro edifícios ao acaso, num momento ao acaso de uma partida."""
     acaso, casos = random.Random(semente), []
     for i in range(planos):
@@ -90,7 +90,7 @@ def main() -> None:
 
     dados = carregar_regras().dados
     csp = dados["csp"] | {"distancia_poluentes": opcoes.distancia}
-    casos = _casos(Regras(dados | {"csp": csp}), opcoes.planos, opcoes.semente)
+    casos = casos_de_plano(Regras(dados | {"csp": csp}), opcoes.planos, opcoes.semente)
     com, sem, tempos = [], [], []
     for caso in casos:
         comeco = perf_counter()

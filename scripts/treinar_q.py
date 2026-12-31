@@ -1,7 +1,7 @@
 """Treina o presidente Q-learning, mostra a curva e confirma a tabela guardada.
 
 Uso: ``python -m scripts.treinar_q``. Com ``--guardar``, substitui ``modelos/q.json``.
-Com ``--figura``, desenha a curva guardada, sem treinar.
+O gráfico da curva sai com ``python -m scripts.experiencias --desenhar``.
 """
 
 import argparse
@@ -29,7 +29,6 @@ TREINO = 1_000_000
 # a mesma partida.
 AVALIACAO = [(semente, lado) for semente in range(2_000_000, 2_000_050) for lado in (0, 1)]
 PONTOS = 10  # quantas vezes pára para avaliar
-FIGURA = Path(__file__).resolve().parents[1] / "docs" / "figuras" / "curva_q.png"
 
 
 @cache
@@ -109,42 +108,14 @@ def _mostrar(dados: dict) -> None:
     print(f"Jogadas no treino: {dados['treino']['passos']}")
 
 
-def _desenhar(curva: list[dict]) -> None:
-    import matplotlib
-
-    matplotlib.use("Agg")
-    from matplotlib import pyplot
-
-    x = [p["partidas"] for p in curva]
-    y = [p["recompensa"] for p in curva]
-    figura, eixos = pyplot.subplots(figsize=(7, 4))
-    baixo = [p["recompensa"] - p["erro"] for p in curva]
-    alto = [p["recompensa"] + p["erro"] for p in curva]
-    eixos.fill_between(x, baixo, alto, alpha=0.2, linewidth=0, label="Margem de erro (95 %)")
-    eixos.plot(x, y, marker="o", label="Recompensa média")
-    eixos.set_xlabel("Partidas de treino")
-    eixos.set_ylabel("Recompensa por partida")
-    eixos.set_title(f"Q-learning contra o Reactivo, {len(AVALIACAO)} partidas sem exploração")
-    eixos.spines[["top", "right"]].set_visible(False)
-    eixos.grid(axis="y", alpha=0.3)
-    eixos.legend(frameon=False, loc="lower right")
-    FIGURA.parent.mkdir(parents=True, exist_ok=True)
-    figura.savefig(FIGURA, dpi=150, bbox_inches="tight")
-    print(f"Curva em {FIGURA}")
-
-
 def main(argumentos: Iterable[str] | None = None) -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     leitor = argparse.ArgumentParser(description="Treina o presidente Q-learning.")
     leitor.add_argument("--guardar", action="store_true", help="substitui a tabela do jogo")
-    leitor.add_argument("--figura", action="store_true", help="só desenha a curva guardada")
     leitor.add_argument("--partidas", type=int, help="treino mais curto, para mostrar ao vivo")
     leitor.add_argument("--processos", type=int, default=max(1, cpu_count() - 4))
     leitor.add_argument("--ficheiro", type=Path, default=FICHEIRO)
     escolhas = leitor.parse_args(argumentos)
-    if escolhas.figura:
-        _desenhar(json.loads(escolhas.ficheiro.read_text(encoding="utf-8"))["curva"])
-        return
     opcoes = dict(carregar_regras()["qlearning"])
     opcoes["partidas"] = escolhas.partidas or opcoes["partidas"]
     if opcoes["partidas"] % (PONTOS * opcoes["ronda"]):

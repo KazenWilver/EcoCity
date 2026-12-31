@@ -21,7 +21,7 @@ PESOS = (0, 0.5, 1, 1.5, 2, 5)
 CASAS_POR_CIDADE = 10
 
 
-def _problemas(regras: Regras, cidades: int, semente: int) -> list[tuple[Estado, Casa]]:
+def problemas_de_estrada(regras: Regras, cidades: int, semente: int) -> list[tuple[Estado, Casa]]:
     """Casas ao acaso, cada uma num momento ao acaso de uma partida."""
     acaso = random.Random(semente)
     problemas = []
@@ -63,7 +63,7 @@ def main() -> None:
     dados = carregar_regras().dados
     # As cidades são sempre as mesmas, seja qual for o algoritmo escolhido em ia.toml.
     regras = Regras(dados | {"pesquisa": {"algoritmo": "a_estrela", "peso_heuristica": 1.0}})
-    problemas = _problemas(regras, opcoes.cidades, opcoes.semente)
+    problemas = problemas_de_estrada(regras, opcoes.cidades, opcoes.semente)
     optimos = [procurar_estrada(estado, 0, casa, "ucs").custo for estado, casa in problemas]
 
     print(f"{len(problemas)} estradas em {opcoes.cidades} cidades, semente {opcoes.semente}\n")

@@ -646,9 +646,9 @@ P = pequena, M = média, G = grande. **Na Parte 8 já existem os cinco domínios
 **Inclui:** as sete experiências da [secção 8](#8-experiências-para-o-relatório), cada uma com um script que gera tabela e gráfico.
 
 **Validação:**
-- [ ] Um só comando regenera todas as tabelas e figuras
-- [ ] Cada resultado indica semente, número de repetições e dispersão
-- [ ] Os resultados maus também são relatados e discutidos
+- [x] Um só comando regenera todas as tabelas e figuras: `python -m scripts.experiencias`. Um teste confirma que as tabelas publicadas vêm das medições
+- [x] Cada resultado indica semente, número de repetições e dispersão (`resultados/RESULTADOS.md`)
+- [x] Os resultados maus também são relatados e discutidos: "O que não correu bem", em cada experiência (`DECISOES.md`, 16.6 a 16.12)
 
 **Commits previstos:** um por experiência, por exemplo `test(experiencias): compara algoritmos de caminho`
 
