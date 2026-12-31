@@ -70,6 +70,15 @@ def test_candidatas_sao_poucas_permitidas_e_nunca_trancam_a_cidade():
                 assert contar_saidas(estado, estado.jogador, c.casa) >= 12
 
 
+@pytest.mark.parametrize("agente", ["utilidade", "minimax"])
+def test_uma_cidade_sem_casas_comeca_por_uma_habitacao(agente):
+    """A lógica pede primeiro água e luz. Sem gente, o IDS era zero e poupava-se até ao fim."""
+    estado = cenario_sorteado(REGRAS, 41)
+    assert "habitacao" not in {tipo for _, tipo in estado.do_jogador(0)}
+    accao = criar(agente, BASE, 1).decidir(estado).accao
+    assert isinstance(accao, Construir) and accao.tipo == "habitacao"
+
+
 def test_o_plano_do_csp_da_a_primeira_casa_de_cada_edificio():
     estado = habitada([("habitacao", (6, 5))], turno=4, cidades=(Cidade(2000), Cidade(600)))
     parecer, sitios = aconselhar(estado, 0, BASE), Sitios(estado)

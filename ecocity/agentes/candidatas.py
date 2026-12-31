@@ -10,7 +10,10 @@ from ecocity.csp.resolvedor import resolver
 from ecocity.logica.conhecimento import EVITA, Base
 from ecocity.logica.conselheiro import Parecer, aconselhar
 from ecocity.nucleo.accoes import Accao, Construir, Demolir, Melhorar, Poupar
+from ecocity.nucleo.balanco import balanco
 from ecocity.nucleo.estado import Estado
+
+CASA = "habitacao"
 
 
 def planear(estado: Estado, parecer: Parecer, sitios: Sitios) -> PlanoDoRival | None:
@@ -81,6 +84,11 @@ def gerar(
     def construcoes() -> Iterator[Construir]:
         """O que a lógica pede, em vários sítios. Depois, os outros edifícios."""
         pedidos, outros = tipos_a_pagar(estado, parecer, esperados)
+        if not balanco(estado, estado.jogador).lugares:
+            # Sem gente o IDS é sempre zero: sem esta jogada, poupar ganhava a todas as outras.
+            pagavel = estado.cidades[estado.jogador].saldo >= estado.regras.edificios[CASA].custo
+            pedidos = [CASA] * pagavel + [t for t in pedidos if t != CASA]
+            outros = [t for t in outros if t != CASA]
         por_tipo = [casas_para(tipo) for tipo in pedidos]
         for _ in range(opcoes["casas_por_tipo"]):
             for casas in por_tipo:
